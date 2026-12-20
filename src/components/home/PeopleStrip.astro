@@ -13,7 +13,7 @@ const { people } = Astro.props;
   <section class="people-zone"><div class="people-zone__inner">
   <div class="people glass" data-dof style="--d: 80ms">
     <div class="people__intro">
-      <span class="pill">Meet the team</span>
+      <img src="/images/home/meet-the-team.svg" alt="Meet the team" class="label-art" style="width:clamp(130px,11vw,180px);height:auto" width="700" height="470" loading="lazy" />
       <h2 class="people__title">A growing collective of creatives.</h2>
       <a href="/team" class="people__link">
         Get to know us
@@ -63,6 +63,7 @@ const { people } = Astro.props;
     color: #8453C4;
   }
   .pill__dot { display: none; }
+  .label-art { display: block; width: clamp(170px, 15vw, 240px); height: auto; margin: -0.5rem 0 -0.4rem -0.4rem; }
 
   /* ── Section ── */
   .people-zone { position: relative; padding: 0 3vw 96px; }

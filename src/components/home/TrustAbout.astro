@@ -65,7 +65,7 @@ const tones: Record<string, string> = { decode: 'pink', create: 'teal', inspire:
       </div>
 
       <div class="about__copy">
-        <span class="pill">{zone.about.label}</span>
+        <img src="/images/home/about-24fps.svg" alt={zone.about.label} class="label-art label-art--about" style="width:clamp(150px,13vw,210px);height:auto" width="760" height="440" loading="lazy" />
         <h2 class="about__title">{zone.about.title} <span>{zone.about.titleAccent}</span></h2>
         <p class="about__body">{zone.about.body}</p>
         <a href={zone.about.cta.href} class="zbtn">
@@ -146,6 +146,7 @@ const tones: Record<string, string> = { decode: 'pink', create: 'teal', inspire:
     color: #8453C4;
   }
   .pill__dot { display: none; }
+  .label-art { display: block; width: clamp(190px, 17vw, 270px); height: auto; margin: -0.6rem 0 -0.2rem -0.6rem; }
 
   /* ── Tones ── */
   .tone-pink   { color: #E9295D; background: rgba(233, 41, 93, 0.1); }
