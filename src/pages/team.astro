@@ -72,7 +72,7 @@ const SOCIAL_ICONS: Record<string, string> = {
 <BaseLayout title="Team">
   <div class="team-page">
     <section class="team-hero">
-      <h1 class="team-hero__title">OUR<br/><span class="team-hero__title--pink">TEAM</span></h1>
+      <h1 class="team-hero__title"><img src="/images/home/meet-the-team.svg" alt="Meet the team" class="team-hero__art" width="700" height="470" /></h1>
       <p class="team-hero__sub">The people behind 24fps — faculty, alumni, and the students building every production.</p>
     </section>
 
@@ -181,7 +181,7 @@ const SOCIAL_ICONS: Record<string, string> = {
     color: var(--black);
     margin-bottom: 16px;
   }
-  .team-hero__title--pink { color: var(--pink); }
+  .team-hero__art { display: block; width: clamp(190px, 24vw, 300px); height: auto; margin: -0.5rem auto 0; }
   .team-hero__sub {
     font-size: 0.82rem;
     font-weight: 500;

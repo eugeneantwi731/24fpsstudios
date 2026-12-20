@@ -31,7 +31,7 @@ const year = new Date().getFullYear();
   <img src="/images/comic-shade.svg" alt="" class="deco deco--shade" width="400" height="400" aria-hidden="true" />
   <img src="/images/footer/film-strip.svg" alt="" class="deco deco--strip" width="800" height="480" aria-hidden="true" />
   <img src="/images/star-line-scribble.svg" alt="" class="deco deco--sparkle" width="160" height="160" aria-hidden="true" />
-  <img src="/images/line-scribble.svg" alt="" class="deco deco--wave" width="160" height="80" aria-hidden="true" />
+  <svg class="deco deco--wave" viewBox="0 0 120 60" fill="none" aria-hidden="true"><path d="M8 48C30 32 46 16 60 20S40 44 66 34 98 14 112 22" stroke="#00C8FF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <img src="/images/cross-scribble-1.svg" alt="" class="deco deco--cross" width="40" height="40" aria-hidden="true" />
 
   <div class="footer__inner">
@@ -88,7 +88,7 @@ const year = new Date().getFullYear();
   </div>
 
   <div class="footer__bar">
-    <p><span class="copy" aria-hidden="true">©</span> {year} 24fps. All rights reserved.</p>
+    <p><span class="copy" aria-hidden="true">©</span> {year} <img src="/images/footer/wordmark.svg" alt="24fpsstudios.com" class="copy-logo" style="height:1.15em;width:auto;vertical-align:-0.2em;margin:0 0.25rem" width="640" height="75" /> All rights reserved.</p>
     <p class="made">Made at <strong>KNUST</strong><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20.500S3.500 15 3.500 9.200A4.700 4.700 0 0 1 12 6.800a4.700 4.700 0 0 1 8.500 2.400C20.500 15 12 20.500 12 20.500Z" stroke="#E9295D" stroke-width="2" stroke-linejoin="round"/></svg></p>
   </div>
 </footer>
@@ -272,6 +272,7 @@ const year = new Date().getFullYear();
   }
   .footer__bar p { margin: 0; font: 600 clamp(0.95rem, 1.1vw, 1.15rem)/1.4 'Raleway', sans-serif; color: rgba(255, 255, 255, 0.78); }
   .copy { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: 0.5rem; border: 2px solid #FF2D5F; border-radius: 50%; color: #FF2D5F; font-size: 0.85em; }
+  .copy-logo { display: inline-block; height: 1.15em; width: auto; vertical-align: -0.2em; margin: 0 0.25rem; }
   .made { display: inline-flex; align-items: center; gap: 0.7rem; color: #fff !important; font-weight: 700 !important; }
   .made strong { font: 400 1.35em/1 'Anton', 'Raleway', sans-serif; letter-spacing: 0.03em; border-bottom: 3px solid #FF2D5F; padding-bottom: 2px; }
   .made svg { width: 34px; height: 34px; filter: drop-shadow(0 0 6px rgba(255, 45, 95, 0.6)); }
