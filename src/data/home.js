@@ -37,8 +37,8 @@ export const zone = {
 
   // The three pillars (same wording as the member ID-badge concept).
   pillars: [
-    { key: 'decode',  title: 'Decode.',  text: 'We explore stories.' },
-    { key: 'create',  title: 'Create.',  text: 'We craft with purpose.' },
-    { key: 'inspire', title: 'Inspire.', text: 'We grow together.' },
+    { key: 'decode',  title: 'Decode.',  text: 'We explore stories.', more: 'We break down how great animation works, from script and storyboard to the final frame.' },
+    { key: 'create',  title: 'Create.',  text: 'We craft with purpose.', more: 'We make original films together, with every member owning a real role in production.' },
+    { key: 'inspire', title: 'Inspire.', text: 'We grow together.', more: 'Mentorship and shared projects turn beginners into confident animators and storytellers.' },
   ],
 };
