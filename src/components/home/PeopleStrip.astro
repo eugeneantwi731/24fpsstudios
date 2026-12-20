@@ -13,7 +13,7 @@ const { people } = Astro.props;
   <section class="people-zone"><div class="people-zone__inner">
   <div class="people glass" data-dof style="--d: 80ms">
     <div class="people__intro">
-      <span class="pill"><i class="pill__dot" aria-hidden="true"></i>Meet the team</span>
+      <span class="pill">Meet the team</span>
       <h2 class="people__title">A growing collective of creatives.</h2>
       <a href="/team" class="people__link">
         Get to know us
@@ -54,27 +54,15 @@ const { people } = Astro.props;
       0 4px 12px rgba(90, 60, 170, 0.05);
   }
 
+  /* ── plain label (no pill, no dot) ── */
   .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.5rem 0.95rem 0.5rem 0.8rem;
-    font: 800 0.72rem/1 'Raleway', sans-serif;
-    letter-spacing: 0.12em;
+    display: inline-block;
+    font: 800 0.78rem/1 'Raleway', sans-serif;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #1A1A1A;
-    background: #fff;
-    border: 1px solid rgba(124, 77, 255, 0.16);
-    border-radius: 999px;
-    box-shadow: 0 6px 16px -8px rgba(90, 60, 170, 0.3);
+    color: #8453C4;
   }
-  .pill__dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #9F6ACD;
-    box-shadow: 0 0 0 3px rgba(159, 106, 205, 0.18);
-  }
+  .pill__dot { display: none; }
 
   /* ── Section ── */
   .people-zone { position: relative; padding: 0 3vw 96px; }
@@ -106,12 +94,24 @@ const { people } = Astro.props;
     font: 800 0.95rem/1 'Raleway', sans-serif;
     color: #E9295D;
     text-decoration: none;
-    padding-bottom: 3px;
-    border-bottom: 2px solid rgba(233, 41, 93, 0.3);
-    transition: border-color 0.3s ease, gap 0.3s ease;
+    position: relative;
+    padding-bottom: 12px;
+    transition: gap 0.3s ease;
+  }
+  /* hand-drawn line sketch underline (brand SVG) */
+  .people__link::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 9px;
+    background: #E9295D;
+    -webkit-mask: url('/images/footer/underline.svg') center / 100% 100% no-repeat;
+            mask: url('/images/footer/underline.svg') center / 100% 100% no-repeat;
+    transform-origin: left center;
+    transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.5, 1);
   }
   .people__link svg { width: 15px; height: 15px; transition: transform 0.3s ease; }
-  .people__link:hover { border-color: #E9295D; }
+  .people__link:hover::after { transform: scaleX(1.06); }
   .people__link:hover svg { transform: translateX(4px); }
   .people__link:focus-visible { outline: 3px solid #3FD3D5; outline-offset: 4px; border-radius: 4px; }
 

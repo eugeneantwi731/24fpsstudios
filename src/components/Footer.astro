@@ -27,13 +27,12 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="footer">
-  <!-- doodles -->
-  <svg class="deco deco--sparkle" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 3c.5 8 4 13 13 17-9 4-12.500 9-13 17-.5-8-4-13-13-17 9-4 12.500-9 13-17Z" stroke="#3FD3D5" stroke-width="2" stroke-linejoin="round"/></svg>
-  <svg class="deco deco--zig" viewBox="0 0 90 30" fill="none" aria-hidden="true"><path d="M4 22 18 6l8 14 12-16 9 17 14-14 7 12" stroke="#FFD600" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <svg class="deco deco--strip" viewBox="0 0 220 110" fill="none" aria-hidden="true"><path d="M8 12c40-14 70 24 110 14s56-30 94-8l-6 34c-38-20-62 6-100 16S42 70 4 84L8 12Z" stroke="#E9295D" stroke-width="3" stroke-linejoin="round"/><g stroke="#E9295D" stroke-width="3" stroke-linecap="round"><path d="M30 24l-2 12M52 30l-2 12M74 34l-2 12M96 32l-2 12M118 28l-2 12M140 26l-2 12M162 26l-2 12M184 24l-2 12"/></g></svg>
-  <svg class="deco deco--ring" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="#FFD600" stroke-width="3"/></svg>
-  <svg class="deco deco--cross" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" stroke="#3FD3D5" stroke-width="3" stroke-linecap="round"/></svg>
-  <svg class="deco deco--scribble" viewBox="0 0 120 40" fill="none" aria-hidden="true"><path d="M4 30c20-14 30-18 42-14s-18 16 4 12 30-18 46-16-8 12 22 6" stroke="#9F6ACD" stroke-width="3" stroke-linecap="round"/></svg>
+  <!-- ── art: the brand's own SVGs (film strip, halftone, sparkles, ticks, crosses, crown) ── -->
+  <img src="/images/comic-shade.svg" alt="" class="deco deco--shade" width="400" height="400" aria-hidden="true" />
+  <img src="/images/footer/film-strip.svg" alt="" class="deco deco--strip" width="800" height="480" aria-hidden="true" />
+  <img src="/images/star-line-scribble.svg" alt="" class="deco deco--sparkle" width="160" height="160" aria-hidden="true" />
+  <img src="/images/line-scribble.svg" alt="" class="deco deco--wave" width="160" height="80" aria-hidden="true" />
+  <img src="/images/cross-scribble-1.svg" alt="" class="deco deco--cross" width="40" height="40" aria-hidden="true" />
 
   <div class="footer__inner">
 
@@ -82,6 +81,8 @@ const year = new Date().getFullYear();
       </a>
       <p class="touch__text">We're always open to new stories, collaborations and good ideas.</p>
       <p class="touch__cta">Let's animate the future, together!</p>
+      <span class="touch__rule" aria-hidden="true"></span>
+      <img src="/images/footer/clapperboard.svg" alt="" class="clapper" width="640" height="520" loading="lazy" aria-hidden="true" />
     </div>
 
   </div>
@@ -93,6 +94,8 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
+
   .footer {
     position: relative;
     isolation: isolate;
@@ -104,28 +107,38 @@ const year = new Date().getFullYear();
     margin-top: 24px;
   }
 
-  /* ── doodles ── */
-  .deco { position: absolute; z-index: -1; pointer-events: none; }
-  .deco--sparkle  { top: 34px;  left: 3.5%;  width: 56px; }
-  .deco--zig      { top: 38px;  left: 24%;   width: 82px; opacity: 0.95; }
-  .deco--strip    { top: -6px;  right: 2%;   width: clamp(150px, 17vw, 260px); opacity: 0.9; }
-  .deco--ring     { top: 70px;  right: 25%;  width: 22px; }
-  .deco--cross    { bottom: 96px; left: 33%; width: 22px; }
-  .deco--scribble { bottom: 70px; left: 11%; width: 112px; opacity: 0.9; }
+  /* ── art (all from the brand's SVG set) ── */
+  .deco { position: absolute; z-index: -1; pointer-events: none; user-select: none; }
+  .deco--strip  { top: -9%;  right: -3%;  width: clamp(300px, 38vw, 720px); height: auto; filter: drop-shadow(0 0 10px rgba(159, 106, 205, 0.45)); }
+  .deco--shade  { top: -6%;  right: 4%;   width: clamp(170px, 19vw, 360px);  height: auto; opacity: 0.55; }
+  .deco--sparkle{ top: 3%;   left: 2.2%;  width: clamp(78px, 8vw, 150px);    height: auto; }
+  .deco--wave   { top: 4%;   left: 34%;   width: clamp(80px, 7.5vw, 140px);  height: auto; }
+  .deco--cross  { bottom: 14%; left: 31%; width: clamp(24px, 2.2vw, 40px);   height: auto; }
 
   .footer__inner {
     max-width: 1600px;
     margin: 0 auto;
-    padding: clamp(3rem, 6vw, 5.5rem) clamp(1.5rem, 5vw, 5rem) clamp(2.2rem, 4vw, 3.5rem);
+    padding: clamp(3.4rem, 7vw, 7rem) clamp(1.5rem, 5vw, 5rem) clamp(2.6rem, 4.5vw, 4.5rem);
     display: grid;
-    grid-template-columns: 1.05fr 0.8fr 1.1fr;
+    grid-template-columns: 1.05fr 0.82fr 1.13fr;
     gap: 0;
   }
 
-  .footer__col { padding: 0 clamp(1.2rem, 3.2vw, 3.5rem); min-width: 0; }
+  .footer__col { position: relative; padding: 0 clamp(1.2rem, 3.4vw, 4rem); min-width: 0; }
   .footer__col:first-child { padding-left: 0; }
   .footer__col:last-child { padding-right: 0; }
-  .footer__col + .footer__col { border-left: 2px solid rgba(233, 41, 93, 0.75); }
+
+  /* the supplied chalk-pink divider between columns */
+  .footer__col + .footer__col::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 2%;
+    bottom: 2%;
+    width: 12px;
+    background: url('/images/footer/divider.svg') center / 100% 100% no-repeat;
+  }
+  .footer__links::before { top: 4% !important; bottom: 0 !important; }
 
   /* ── brand ── */
   .wordmark {
@@ -133,128 +146,148 @@ const year = new Date().getFullYear();
     align-items: baseline;
     text-decoration: none;
     font-weight: 900;
-    font-size: clamp(3.6rem, 6vw, 5.6rem);
-    line-height: 0.9;
-    letter-spacing: -0.045em;
+    font-size: clamp(4.4rem, 8vw, 8rem);
+    line-height: 0.88;
+    letter-spacing: -0.05em;
   }
-  .wordmark__24  { color: #E9295D; }
-  .wordmark__fps { color: #fff; margin-left: 0.04em; }
-  .wordmark__dot { width: 0.13em; height: 0.13em; border-radius: 50%; background: #E9295D; align-self: flex-start; margin: 0.12em 0 0 0.05em; }
+  .wordmark__24  { color: #FF2D5F; }
+  .wordmark__fps { color: #fff; margin-left: 0.03em; }
+  .wordmark__dot { width: 0.14em; height: 0.14em; border-radius: 50%; background: #FF2D5F; align-self: flex-start; margin: 0.1em 0 0 0.04em; }
 
   .tagpill {
     display: inline-block;
-    margin-top: 0.85rem;
-    padding: 0.42rem 1.05rem;
-    font: 800 0.72rem/1 'Raleway', sans-serif;
-    letter-spacing: 0.22em;
+    margin-top: 1rem;
+    padding: 0.5rem 1.4rem;
+    font: 800 clamp(0.78rem, 0.9vw, 1rem)/1 'Raleway', sans-serif;
+    letter-spacing: 0.26em;
     text-transform: uppercase;
     color: #fff;
-    border: 1.5px solid rgba(255, 255, 255, 0.85);
-    border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    border-radius: 10px;
   }
 
   .brand__line {
-    margin: 1.2rem 0 0;
-    font: 600 clamp(0.85rem, 0.95vw, 1rem)/1.5 'Raleway', sans-serif;
-    letter-spacing: 0.12em;
+    margin: 1.4rem 0 0;
+    font: 600 clamp(0.95rem, 1.2vw, 1.25rem)/1.5 'Raleway', sans-serif;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.72);
+    color: rgba(255, 255, 255, 0.7);
   }
-  .brand__rule { display: block; width: 58%; height: 3px; margin: 1rem 0; border-radius: 3px; background: #E9295D; transform: rotate(-0.6deg); }
-  .brand__motto { margin: 0 0 1.3rem; font: 800 clamp(1.1rem, 1.5vw, 1.5rem)/1.2 'Raleway', sans-serif; color: #fff; }
+  .brand__rule { display: block; width: 62%; height: 10px; margin: 1rem 0; background: #FF2D5F; }
+  .brand__motto { margin: 0 0 1.6rem; font: 800 clamp(1.4rem, 2vw, 2.1rem)/1.15 'Raleway', sans-serif; color: #fff; }
 
-  .socials { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .socials { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.9rem; }
   .social {
-    width: 50px;
-    height: 50px;
+    width: clamp(54px, 4.4vw, 72px);
+    height: clamp(54px, 4.4vw, 72px);
     display: grid;
     place-items: center;
     color: #fff;
-    border: 2px solid #E9295D;
+    border: 2.5px solid #FF2D5F;
     border-radius: 50%;
-    background: rgba(233, 41, 93, 0.06);
-    box-shadow: 0 0 14px -2px rgba(233, 41, 93, 0.5);
+    background: rgba(255, 45, 95, 0.05);
+    box-shadow: 0 0 16px rgba(255, 45, 95, 0.55), inset 0 0 12px rgba(255, 45, 95, 0.18);
     transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), background-color 0.3s ease, box-shadow 0.3s ease;
   }
-  .social svg { width: 22px; height: 22px; display: block; }
-  .social:hover { transform: translateY(-4px); background: #E9295D; box-shadow: 0 10px 22px -6px rgba(233, 41, 93, 0.7); }
+  .social svg { width: 44%; height: 44%; display: block; }
+  .social:hover { transform: translateY(-5px); background: #FF2D5F; box-shadow: 0 12px 26px -6px rgba(255, 45, 95, 0.8); }
   .social:focus-visible, .flink:focus-visible, .mail:focus-visible { outline: 3px solid #3FD3D5; outline-offset: 4px; border-radius: 10px; }
 
-  /* ── headings ── */
+  /* ── headings: tall condensed lettering like the concept ── */
   .heading {
     position: relative;
     display: inline-block;
-    margin: 0 0 1.6rem;
+    margin: 0 0 clamp(1.6rem, 2.4vw, 2.6rem);
     padding-bottom: 0.7rem;
-    font: 900 clamp(1.7rem, 2.4vw, 2.5rem)/1 'Raleway', sans-serif;
-    letter-spacing: -0.02em;
+    font: 400 clamp(2.6rem, 4.3vw, 4.6rem)/0.95 'Anton', 'Raleway', sans-serif;
+    letter-spacing: 0.005em;
     text-transform: uppercase;
     color: #fff;
   }
-  .heading__line { position: absolute; left: 0; right: -4%; bottom: 0; height: 4px; border-radius: 4px; transform: rotate(-0.8deg); }
-  .heading__line--pink { background: #E9295D; }
-  .heading__line--teal { background: #3FD3D5; }
+    /* the brand underline SVG, tinted per use through a mask */
+  .heading__line, .brand__rule, .touch__rule {
+    -webkit-mask: url('/images/footer/underline.svg') center / 100% 100% no-repeat;
+            mask: url('/images/footer/underline.svg') center / 100% 100% no-repeat;
+  }
+  .heading__line { position: absolute; left: 0; right: -3%; bottom: -4px; height: 12px; }
+  .heading__line--pink { background: #FF2D5F; filter: drop-shadow(0 0 5px rgba(255, 45, 95, 0.6)); }
+  .heading__line--teal { background: #3FD3D5; filter: drop-shadow(0 0 5px rgba(63, 211, 213, 0.55)); }
 
   /* ── quick links ── */
-  .footer__links ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+  .footer__links ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
   .flink {
     display: inline-flex;
     align-items: center;
-    gap: 1rem;
-    padding: 0.42rem 0;
-    font: 700 clamp(1rem, 1.15vw, 1.2rem)/1.2 'Raleway', sans-serif;
+    gap: clamp(1rem, 1.6vw, 1.6rem);
+    padding: 0.5rem 0;
+    font: 600 clamp(1.15rem, 1.55vw, 1.6rem)/1.2 'Raleway', sans-serif;
     color: #fff;
     text-decoration: none;
     transition: color 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.5, 0.5, 1);
   }
-  .flink svg { width: 22px; height: 22px; color: #E9295D; flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.5, 1); }
+  .flink svg { width: clamp(24px, 2vw, 32px); height: clamp(24px, 2vw, 32px); color: #FF2D5F; flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.5, 1); }
   .flink:hover { color: #FF7DA3; transform: translateX(4px); }
-  .flink:hover svg { transform: translateX(5px); }
+  .flink:hover svg { transform: translateX(6px); }
 
   /* ── get in touch ── */
   .mail {
     display: inline-flex;
     align-items: center;
-    gap: 0.8rem;
-    margin-bottom: 1.1rem;
-    font: 800 clamp(1.05rem, 1.5vw, 1.6rem)/1.2 'Raleway', sans-serif;
-    color: #FF4D82;
+    gap: 0.9rem;
+    margin-bottom: 1.2rem;
+    font: 800 clamp(1.25rem, 1.95vw, 2.1rem)/1.2 'Raleway', sans-serif;
+    color: #FF2D5F;
     text-decoration: none;
     overflow-wrap: anywhere;
     transition: color 0.25s ease;
   }
-  .mail svg { width: 32px; height: 32px; flex-shrink: 0; }
+  .mail svg { width: clamp(30px, 2.6vw, 44px); height: clamp(30px, 2.6vw, 44px); flex-shrink: 0; }
   .mail:hover { color: #fff; }
-  .touch__text { margin: 0 0 0.9rem; max-width: 34ch; font: 500 clamp(0.95rem, 1.05vw, 1.1rem)/1.6 'Raleway', sans-serif; color: rgba(255, 255, 255, 0.72); }
-  .touch__cta { margin: 0; font: 800 clamp(1rem, 1.15vw, 1.2rem)/1.3 'Raleway', sans-serif; color: #fff; }
+  .touch__text { margin: 0 0 1rem; max-width: 34ch; font: 500 clamp(1.05rem, 1.35vw, 1.4rem)/1.6 'Raleway', sans-serif; color: rgba(255, 255, 255, 0.72); }
+  .touch__cta { margin: 0; font: 800 clamp(1.1rem, 1.45vw, 1.5rem)/1.3 'Raleway', sans-serif; color: #fff; }
+  .touch__rule { display: block; width: 62%; height: 10px; margin-top: 0.6rem; background: #3FD3D5; }
+
+  .clapper {
+    position: absolute;
+    right: -3%;
+    bottom: -9%;
+    width: clamp(230px, 24vw, 440px);
+    height: auto;
+    pointer-events: none;
+  }
 
   /* ── bottom bar ── */
   .footer__bar {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
     max-width: 1600px;
     margin: 0 auto;
-    padding: 1.3rem clamp(1.5rem, 5vw, 5rem);
-    border-top: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 1.5rem clamp(1.5rem, 5vw, 5rem);
+    border-top: 1px solid rgba(255, 255, 255, 0.34);
   }
-  .footer__bar p { margin: 0; font: 600 0.92rem/1.4 'Raleway', sans-serif; color: rgba(255, 255, 255, 0.78); }
-  .copy { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin-right: 0.45rem; border: 1.5px solid #E9295D; border-radius: 50%; color: #E9295D; font-size: 0.8em; }
-  .made { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff !important; font-weight: 700 !important; }
-  .made strong { font-weight: 900; border-bottom: 2px solid #E9295D; padding-bottom: 1px; }
-  .made svg { width: 28px; height: 28px; }
+  .footer__bar p { margin: 0; font: 600 clamp(0.95rem, 1.1vw, 1.15rem)/1.4 'Raleway', sans-serif; color: rgba(255, 255, 255, 0.78); }
+  .copy { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: 0.5rem; border: 2px solid #FF2D5F; border-radius: 50%; color: #FF2D5F; font-size: 0.85em; }
+  .made { display: inline-flex; align-items: center; gap: 0.7rem; color: #fff !important; font-weight: 700 !important; }
+  .made strong { font: 400 1.35em/1 'Anton', 'Raleway', sans-serif; letter-spacing: 0.03em; border-bottom: 3px solid #FF2D5F; padding-bottom: 2px; }
+  .made svg { width: 34px; height: 34px; filter: drop-shadow(0 0 6px rgba(255, 45, 95, 0.6)); }
 
   /* ── smaller screens ── */
   @media (max-width: 960px) {
     .footer { border-radius: 28px 28px 0 0; }
-    .footer__inner { grid-template-columns: 1fr; gap: 2.4rem; padding-top: 3.2rem; }
+    .footer__inner { grid-template-columns: 1fr; gap: 2.6rem; padding-top: 3.4rem; }
     .footer__col { padding: 0; }
-    .footer__col + .footer__col { border-left: 0; border-top: 2px solid rgba(233, 41, 93, 0.6); padding-top: 2.2rem; }
+    .footer__col + .footer__col { padding-top: 2.4rem; }
+    .footer__col + .footer__col::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 3px; background: #FF2D5F; }
+    .footer__links::before { top: 0 !important; bottom: auto !important; }
     .footer__links ul { grid-template-columns: 1fr 1fr; column-gap: 1.2rem; }
-    .deco--strip { width: 120px; opacity: 0.7; }
-    .deco--sparkle { top: 22px; left: auto; right: 34%; width: 36px; }
-    .deco--zig, .deco--scribble, .deco--cross, .deco--ring { display: none; }
+    .footer__touch { padding-bottom: 7.5rem; }
+    .clapper { width: 230px; right: -4%; bottom: -12px; }
+    .deco--strip { width: 270px; top: -16px; right: -8%; opacity: 0.8; }
+    .deco--sparkle { top: 18px; left: auto; right: 30%; width: 64px; }
+    .deco--wave, .deco--cross { display: none; }
     .footer__bar { flex-direction: column; align-items: flex-start; }
   }
 

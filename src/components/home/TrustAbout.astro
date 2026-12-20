@@ -65,7 +65,7 @@ const tones: Record<string, string> = { decode: 'pink', create: 'teal', inspire:
       </div>
 
       <div class="about__copy">
-        <span class="pill"><i class="pill__dot" aria-hidden="true"></i>{zone.about.label}</span>
+        <span class="pill">{zone.about.label}</span>
         <h2 class="about__title">{zone.about.title} <span>{zone.about.titleAccent}</span></h2>
         <p class="about__body">{zone.about.body}</p>
         <a href={zone.about.cta.href} class="zbtn">
@@ -137,28 +137,15 @@ const tones: Record<string, string> = { decode: 'pink', create: 'teal', inspire:
       0 4px 12px rgba(90, 60, 170, 0.05);
   }
 
-  /* ── Pill label ── */
+  /* ── plain label (no pill, no dot) ── */
   .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.5rem 0.95rem 0.5rem 0.8rem;
-    font: 800 0.72rem/1 'Raleway', sans-serif;
-    letter-spacing: 0.12em;
+    display: inline-block;
+    font: 800 0.78rem/1 'Raleway', sans-serif;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #1A1A1A;
-    background: #fff;
-    border: 1px solid rgba(124, 77, 255, 0.16);
-    border-radius: 999px;
-    box-shadow: 0 6px 16px -8px rgba(90, 60, 170, 0.3);
+    color: #8453C4;
   }
-  .pill__dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #9F6ACD;
-    box-shadow: 0 0 0 3px rgba(159, 106, 205, 0.18);
-  }
+  .pill__dot { display: none; }
 
   /* ── Tones ── */
   .tone-pink   { color: #E9295D; background: rgba(233, 41, 93, 0.1); }
