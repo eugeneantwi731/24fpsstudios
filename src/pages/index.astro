@@ -632,7 +632,11 @@ const heroIllustration = '/images/24fps-illustration-trim.png'; // artwork only,
   cue?.addEventListener('focus', draw);
 
   cue?.addEventListener('click', () => {
-    const top = heroEl ? heroEl.offsetTop + heroEl.offsetHeight : window.innerHeight;
+    // Land on the trust bar (it overlaps the hero's foot), just clear of the floating nav.
+    const trust = document.querySelector('.trust-wrap') as HTMLElement | null;
+    const top = trust
+      ? trust.getBoundingClientRect().top + window.scrollY - 110
+      : (heroEl ? heroEl.offsetTop + heroEl.offsetHeight : window.innerHeight);
     window.scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
   });
 
