@@ -72,7 +72,7 @@ const { people } = Astro.props;
   /* ── Layout ── */
   .people {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.9fr);
     align-items: center;
     gap: clamp(1.5rem, 3vw, 3.5rem);
     padding: clamp(1.8rem, 3vw, 3rem) clamp(1.6rem, 3.5vw, 3.5rem);
@@ -108,17 +108,14 @@ const { people } = Astro.props;
     background: #E9295D;
     -webkit-mask: url('/images/footer/underline.svg') center / 100% 100% no-repeat;
             mask: url('/images/footer/underline.svg') center / 100% 100% no-repeat;
-    transform-origin: left center;
-    transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.5, 1);
   }
   .people__link svg { width: 15px; height: 15px; transition: transform 0.3s ease; }
-  .people__link:hover::after { transform: scaleX(1.06); }
   .people__link:hover svg { transform: translateX(4px); }
   .people__link:focus-visible { outline: 3px solid #3FD3D5; outline-offset: 4px; border-radius: 4px; }
 
   /* ── People ── */
   .people__list {
-    --size: clamp(104px, 8.6vw, 150px);
+    --size: clamp(100px, 11.2vw, 210px);
     list-style: none;
     margin: 0;
     padding: 0;
@@ -186,12 +183,12 @@ const { people } = Astro.props;
   }
 
   .person__name {
-    font: 800 clamp(0.95rem, 1.05vw, 1.1rem)/1.2 'Raleway', sans-serif;
+    font: 800 clamp(1rem, 1.2vw, 1.3rem)/1.2 'Raleway', sans-serif;
     color: #1A1A1A;
     transition: color 0.3s ease;
   }
   .person__role {
-    font: 600 clamp(0.8rem, 0.85vw, 0.9rem)/1.3 'Raleway', sans-serif;
+    font: 600 clamp(0.85rem, 0.95vw, 1.05rem)/1.3 'Raleway', sans-serif;
     color: #6B7280;
   }
 
