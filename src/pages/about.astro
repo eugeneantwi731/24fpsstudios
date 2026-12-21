@@ -24,6 +24,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <symbol id="ab-s-in" viewBox="0 0 24 24"><path d="M4.5 9h3v10.5h-3V9Zm1.5-4.8a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5ZM10 9h2.9v1.5h.1c.4-.8 1.4-1.7 3-1.7 3.1 0 3.7 2 3.7 4.7v6h-3v-5.3c0-1.3 0-2.9-1.8-2.9s-2 1.4-2 2.8v5.4h-3V9Z" fill="currentColor"/></symbol>
   <symbol id="ab-s-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3.8 7 8.2 6 8.2-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="ab-i-pin2" viewBox="0 0 24 24"><path d="M12 22s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></symbol>
+  <symbol id="ab-d-mail" viewBox="0 0 48 40"><path d="M6.5 10.2c11.6-.5 23.3-.6 35-.2.5 6.6.6 13.2.2 19.8-11.7.6-23.4.6-35 .1-.5-6.6-.6-13.2-.2-19.7Z" fill="#fff" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 10.4c5.8 4.4 11.6 8.6 17.3 12.6 5.9-4.1 11.7-8.4 17.4-12.9" fill="#FFCCD9" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24.1 25.6c-1.9-1.4-3.6-2.8-3.6-4.6 0-1.2 1-2 2-2 .8 0 1.3.4 1.6 1 .3-.6.9-1 1.7-1 1 0 1.9.8 1.9 2 0 1.8-1.7 3.2-3.6 4.6Z" fill="#E8386D" stroke="#1A1A1A" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="ab-d-pin" viewBox="0 0 48 40"><path d="M5 33.5c5-1.8 8.4-.2 12.2 1.2 3.4 1.3 6.6 1.6 9.4.4" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.4 4"/><ellipse cx="30.5" cy="35" rx="6.5" ry="2" fill="#F5C842"/><path d="M30.5 34.6c-4.6-5.3-9.3-10.4-9.3-16.6 0-5.4 4.1-9.6 9.3-9.6s9.4 4.2 9.4 9.6c0 6.2-4.8 11.3-9.4 16.6Z" fill="#E8386D" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30.5" cy="18" r="3.4" fill="#fff" stroke="#1A1A1A" stroke-width="2.2"/></symbol>
+  <symbol id="ab-d-plane" viewBox="0 0 80 56"><path d="M46.2 30.4c1.9 5.8 3.9 11.6 5.8 17.4C60 34 68 20 76 6.2 66 14.3 56.1 22.4 46.2 30.4Z" fill="rgba(255,255,255,.35)" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M76 6.2C62 11.3 48 16.6 34 21.9c4.1 2.8 8.1 5.6 12.2 8.5C56.1 22.4 66 14.3 76 6.2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="trail" d="M4 52.5c7.6-1.6 15.5-5.1 19.6-11.3 3.4-5.2-.6-10.6-5.4-7.6-4.6 2.9-1.4 10.4 5.3 8.1 3.6-1.2 6.2-4 8.2-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="3.2 5.2"/></symbol>
   <symbol id="ab-i-send" viewBox="0 0 24 24"><path d="M3.5 11.5 20.5 4l-6 16.5-3-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m11.5 13.5 9-9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="ab-i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
@@ -104,8 +107,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <img loading="lazy" decoding="async" class="ab-sticker" src="/images/headings/lets-connect.svg" alt="Let's connect">
       <p class="ab-connect__text">Have a question, a collaboration idea, or just want to say hi? We would love to hear from you.</p>
       <div class="ab-info">
-        <a class="ab-info__card" href="mailto:info@24fpsstudios.com"><span class="ab-info__ico"><svg aria-hidden="true"><use href="#ab-s-mail"/></svg></span><span><b>info@24fpsstudios.com</b>Drop us a mail</span></a>
-        <div class="ab-info__card"><span class="ab-info__ico"><svg aria-hidden="true"><use href="#ab-i-pin2"/></svg></span><span><b>KNUST, Kumasi, Ghana</b>Dept. of Communication Design</span></div>
+        <a class="ab-info__card" href="mailto:info@24fpsstudios.com"><span class="ab-info__ico"><svg aria-hidden="true" viewBox="0 0 48 40"><use href="#ab-d-mail"/></svg></span><span><b>info@24fpsstudios.com</b>Drop us a mail</span></a>
+        <div class="ab-info__card"><span class="ab-info__ico"><svg aria-hidden="true" viewBox="0 0 48 40"><use href="#ab-d-pin"/></svg></span><span><b>KNUST, Faculty of Art, Kumasi</b>Department of Communication Design</span></div>
       </div>
       <div class="ab-social-wrap"><p class="ab-social__title">Follow us on</p><div class="ab-social">
         <a href="https://www.instagram.com/24fps.studio" target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#ab-s-ig"/></svg></a>
@@ -127,7 +130,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <div class="ab-field"><label for="f-subject">Subject <i>*</i></label><div class="ab-box"><input id="f-subject" name="subject" required placeholder="What is this about?"></div></div>
         <div class="ab-field"><label for="f-msg">Message <i>*</i></label><div class="ab-box ab-box--area"><textarea id="f-msg" name="message" rows="4" required placeholder="Tell us what's on your mind"></textarea></div></div>
         <p class="ab-form__err" id="ab-formError" role="alert"></p>
-        <button class="ab-send" type="submit" id="ab-send"><span>Send message</span><img class="ab-plane" src="/images/paper-plane-white.svg" alt="" aria-hidden="true"></button>
+        <button class="ab-send" type="submit" id="ab-send"><span>Send message</span><svg class="ab-plane" viewBox="0 0 80 56" aria-hidden="true"><use href="#ab-d-plane"/></svg></button>
       </form>
       <div class="ab-done" id="ab-done" hidden><svg aria-hidden="true"><use href="#ab-i-check"/></svg><b>Almost there.</b><p>Your email app should have opened with your message ready. Press send there and we will reply soon.</p></div>
     </div>
@@ -281,10 +284,12 @@ html{scroll-behavior:smooth}
   box-shadow:0 14px 30px -20px rgba(232,56,109,.45),0 2px 6px rgba(26,26,26,.05),0 0 0 1px rgba(232,56,109,.1),inset 0 0 14px rgba(255,255,255,.6);
   transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .55s cubic-bezier(.22,1,.36,1)}
 a.ab-info__card:hover{transform:scale(1.03);box-shadow:0 24px 40px -20px rgba(232,56,109,.6),0 4px 10px rgba(26,26,26,.06),0 0 0 1px rgba(232,56,109,.16),inset 0 0 14px rgba(255,255,255,.6)}
-.ab-info__ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#FFE3EA;color:var(--pink);flex:none}
-.ab-info__ico svg{width:22px;height:22px}
+/* sketched icons, same line and fill style as the storyboard scenes; no tile behind them */
+.ab-info__ico{width:52px;height:44px;display:grid;place-items:center;flex:none}
+.ab-info__ico svg{width:52px;height:44px}
 .ab-info__card span:last-child{display:flex;flex-direction:column;font-size:13.5px;font-weight:600;color:#777;line-height:1.35}
-.ab-info__card b{font-size:15.5px;font-weight:800;color:var(--black)}
+.ab-info__card b{font-size:15.5px;font-weight:800;color:var(--black);transition:color .25s}
+a.ab-info__card:hover b,a.ab-info__card:focus-visible b{color:var(--pink)}
 .ab-social-wrap{margin-top:30px;max-width:400px}
 .ab-social-wrap>span{display:block;margin-bottom:12px;font-family:"DM Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#888}
 .ab-social__title{font-size:17px;font-weight:900;color:var(--black);margin-bottom:14px;line-height:1.3}
@@ -313,13 +318,15 @@ a.ab-info__card:hover{transform:scale(1.03);box-shadow:0 24px 40px -20px rgba(23
 .ab-field{margin-bottom:18px}
 .ab-field label{display:block;font-size:14px;font-weight:800;margin-bottom:8px}
 .ab-field label i{font-style:normal;color:var(--pink)}
-.ab-box{position:relative;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;background:#fff;
-  box-shadow:0 0 0 1px rgba(26,26,26,.12);transition:box-shadow .2s}
-.ab-box:focus-within{box-shadow:0 0 0 2px var(--pink),0 6px 18px -10px rgba(232,56,109,.5)}
+/* fields sit a shade darker than the card so they read as places to type; they turn white with the pink ring when focused */
+.ab-box{position:relative;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;background:#F4F2F6;
+  box-shadow:inset 0 1px 2px rgba(26,26,26,.06),0 0 0 1px rgba(26,26,26,.1);transition:box-shadow .2s,background .2s}
+.ab-box:hover{background:#EFECF2}
+.ab-box:focus-within{background:#fff;box-shadow:0 0 0 2px var(--pink),0 6px 18px -10px rgba(232,56,109,.5)}
 .ab-field.ab-is-bad .ab-box{box-shadow:0 0 0 2px #d23b3b}
 .ab-box > svg{width:19px;height:19px;color:#2a2a35;flex:none}
 .ab-box input,.ab-box select,.ab-box textarea{flex:1;min-width:0;border:0;background:transparent;outline:none;padding:15px 0;font-size:15px;font-weight:600;color:var(--black)}
-.ab-box input::placeholder,.ab-box textarea::placeholder{color:#999;font-weight:500}
+.ab-box input::placeholder,.ab-box textarea::placeholder{color:#8a8792;font-weight:500}
 .ab-box select{appearance:none;cursor:pointer}
 .ab-box select:invalid{color:#999;font-weight:500}
 .ab-box .ab-chev{width:18px;height:18px;color:#444;pointer-events:none}
@@ -332,7 +339,7 @@ a.ab-info__card:hover{transform:scale(1.03);box-shadow:0 24px 40px -20px rgba(23
 .ab-send:hover{background:#d42a5d;box-shadow:0 14px 30px -8px rgba(232,56,109,.7)}
 .ab-send[disabled]{opacity:.7;cursor:wait}
 .ab-send svg{width:20px;height:20px}
-.ab-send .ab-plane{width:34px;height:auto;display:block}
+.ab-send svg.ab-plane{width:50px;height:35px;overflow:visible;margin:-6px 0}
 /* the paper plane is the arrow: it lifts off on hover and flies away when the message is sent */
 .ab-send{overflow:hidden}
 .ab-send .ab-plane{transition:transform .45s cubic-bezier(.22,1,.36,1)}

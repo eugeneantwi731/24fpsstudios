@@ -226,7 +226,8 @@ const SOCIAL_ICONS: Record<string, string> = {
   .tm-card:hover .tm-soft::before, .tm-card:focus-within .tm-soft::before { opacity: 1; }
 
   .tm-ph { position: relative; overflow: hidden; background: var(--tag-bg); aspect-ratio: 1; border-radius: 16px; }
-  .tm-kind { position: absolute; left: 10px; top: 10px; z-index: 2; font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #1A1A1A; background: rgba(255,255,255,.92); padding: 4px 9px; border-radius: 999px; }
+  .tm-kind { position: absolute; left: 10px; top: 10px; z-index: 2; font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: var(--c); padding: 4px 9px; border-radius: 999px; }
+  .tm-yellow .tm-kind { color: #1A1A1A; }
   .tm-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .tm-ph i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 44px; color: var(--c); letter-spacing: .02em; }
   .tm-yellow .tm-ph i { color: #D9A400; }

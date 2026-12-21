@@ -232,8 +232,10 @@ const tones: Record<string, string> = { decode: 'pink', create: 'teal', inspire:
   .trust__school { margin-top: 6px !important; font: 700 12.5px/1 'Raleway', sans-serif; letter-spacing: .42em; color: var(--purple); }
   .trust__item--about { justify-content: flex-start; }
   .trust__blurb { font: 500 14px/1.45 'Raleway', sans-serif; color: var(--ink); max-width: 24ch; }
-  .trust__link { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font: 700 13.5px/1 'Raleway', sans-serif; color: var(--pink); text-decoration: none; }
-  .trust__link svg { width: 16px; height: 16px; transition: transform .2s ease; }
+  /* the hand-drawn underline stays put; only the arrow moves on hover */
+  .trust__link { display: inline-flex; align-items: center; gap: .5rem; position: relative; margin-top: 10px; padding-bottom: 10px; font: 800 14px/1 'Raleway', sans-serif; color: var(--pink); text-decoration: none; }
+  .trust__link::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: var(--pink); -webkit-mask: url('/images/footer/underline.svg') center/100% 100% no-repeat; mask: url('/images/footer/underline.svg') center/100% 100% no-repeat; }
+  .trust__link svg { width: 14px; height: 14px; transition: transform .2s ease; }
   .trust__link:hover svg { transform: translateX(4px); }
   .trust__link:focus-visible { outline: 2px solid var(--pink); outline-offset: 4px; border-radius: 4px; }
 
