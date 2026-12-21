@@ -52,7 +52,7 @@ const arrow = '<svg aria-hidden="true"><use href="#fd-i-arrow"/></svg>';
   </svg>
 
   <main class="fd-feed">
-    <header class="fd-head" data-dof>
+    <header class="fd-head">
       <img src="/images/headings/feed.svg" alt="Feed" />
       <p>Stories, ideas and what the crew is working on at <b>24fps</b>.</p>
     </header>
@@ -134,8 +134,8 @@ const arrow = '<svg aria-hidden="true"><use href="#fd-i-arrow"/></svg>';
 
 /* head */
 .fd-head{display:grid;grid-template-columns:auto 1fr;gap:20px 64px;align-items:center;margin-bottom:44px}
-.fd-head img{height:128px;display:block}
-.fd-head p{font-size:19.2px;font-weight:800;line-height:1.5;max-width:470px;justify-self:end}
+.fd-head img{height:clamp(120px,14.5vw,200px);width:auto;display:block}
+.fd-head p{font-size:clamp(1.2rem,1.8vw,1.7rem);font-weight:800;line-height:1.45;max-width:520px;justify-self:end}
 .fd-head p b{color:var(--pink);font-weight:800}
 
 /* toolbar: type tabs + search */
@@ -275,7 +275,7 @@ const arrow = '<svg aria-hidden="true"><use href="#fd-i-arrow"/></svg>';
   .fd-t-clip .fd-media{flex:none;min-height:0;aspect-ratio:16/10}
   .fd-item--strip .fd-soft{flex-wrap:wrap;padding:12px 16px 14px 12px;gap:14px}.fd-item--strip .fd-meta{flex-direction:column;gap:6px}.fd-item--strip .fd-go{width:100%;padding-left:92px}
   .fd-feed{padding:6.5rem 16px 80px}
-  .fd-head{grid-template-columns:1fr;gap:12px}.fd-head img{height:100px}.fd-head p{justify-self:start;font-size:17px}
+  .fd-head{grid-template-columns:1fr;gap:12px}.fd-head img{height:120px}.fd-head p{justify-self:start;font-size:1.15rem}
   .fd-bar{flex-direction:column;align-items:stretch}.fd-search{width:100%}
   .fd-tabs{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding:4px 16px 8px 2px;scrollbar-width:none}.fd-tab{flex:none}
   .fd-grid{grid-template-columns:1fr;gap:22px}.fd-item--wide{grid-column:auto}

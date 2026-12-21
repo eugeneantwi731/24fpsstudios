@@ -1,121 +1,467 @@
 ---
+// About: opening collage, who we are, why it started, how we work, behind the scenes,
+// supporters and a contact form. The photos (crew-1..4.jpg, in public/images/about) are
+// PLACEHOLDERS from the design: replace them with real photos of the crew.
 import BaseLayout from '../layouts/BaseLayout.astro';
-
-const decodeCreateInspire = '/images/decode-create-inpire.svg';
-const heroIllustration = '/images/24fps-illustration.png';
 ---
 
-<BaseLayout title="Home">
-  <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <img
-          src={decodeCreateInspire}
-          alt="Decode. Create. Inspire."
-          class="hero-headline"
-          width="1200"
-          height="750"
-        />
-      </div>
+<BaseLayout title="About" description="24fps is a student-led animation club and studio at KNUST, making films the way real studios do.">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ab-pin" viewBox="0 0 40 40"><ellipse cx="22" cy="30" rx="9" ry="3.2" fill="#3a2410" opacity=".25"/><path d="M20 22 L23 31" stroke="#c9c9cf" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="17" r="9.5" fill="currentColor" stroke="#141414" stroke-width="2.2"/><path d="M15.5 13.5 q2.5 -3 6 -2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".85"/></symbol>
+  <symbol id="ab-sb-arrow" viewBox="0 0 48 30"><path d="M4 20c10-14 26-16 38-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M33 8l10 6-9 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ab-arrow" viewBox="0 0 24 24"><path d="M3 12.4c5-.5 10-.3 16 .1M13 6.4c2 1.9 4 3.8 6 6-1.9 1.9-3.9 3.7-5.7 5.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- hand-drawn doodles for the storyboard panels -->
+  <symbol id="ab-d-grow" viewBox="0 0 240 150"><circle cx="120" cy="86" r="62" fill="#FFCCD9"/><circle cx="190" cy="34" r="11" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M190 14v-6M206 20l5-4M174 20l-5-4" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="64" y="96" width="30" height="34" rx="3" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="104" y="76" width="34" height="54" rx="3" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="148" y="52" width="38" height="78" rx="3" fill="#E8386D" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 106h14M72 116h14M112 86h18M112 96h18M112 106h18M112 116h18" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" opacity=".35"/><path d="M156 62h8M170 62h8M156 74h8M170 74h8M156 86h8M170 86h8M156 98h8M170 98h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M167 52V36l16 5-16 5" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 92c20-6 36-14 54-28s34-26 58-44" fill="none" stroke="#E8386D" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><path d="M36 130c40-1 120-1 170 0" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ab-d-grad" viewBox="0 0 240 150"><circle cx="120" cy="86" r="62" fill="#E8D5F5"/><rect x="138" y="42" width="52" height="88" rx="3" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="146" y="50" width="36" height="16" rx="2" fill="#1A1A1A"/><text x="164" y="62" text-anchor="middle" font-family="Raleway,sans-serif" font-weight="900" font-size="9" letter-spacing="1" fill="#fff">STUDIO</text><circle cx="180" cy="90" r="2.6" fill="#1A1A1A"/><path d="M156 90a8 8 0 0 1 16 0" fill="none" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="152" y="90" width="24" height="18" rx="3" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M76 130c0-26 6-40 22-40s22 14 22 40z" fill="#9F6ACD" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="98" cy="74" r="13" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M76 58l22-9 22 9-22 9z" fill="#1A1A1A" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M118 59v12" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="118" cy="74" r="3" fill="#F5C842" stroke="#1A1A1A" stroke-width="2"/><path d="M112 108l18-8" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="124" y="94" width="16" height="9" rx="4.5" transform="rotate(-24 132 98)" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 36c0-10 10-16 22-16s22 6 22 16-10 16-22 16c-4 0-8-1-11-2l-9 6 3-9c-4-3-5-7-5-11z" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="82" y="45" text-anchor="middle" font-family="Gochi Hand, cursive" font-size="26" fill="#9F6ACD">?</text><path d="M36 130c40-1 120-1 170 0" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ab-d-clap" viewBox="0 0 240 150"><circle cx="120" cy="86" r="62" fill="#C4F2F2"/><rect x="78" y="70" width="84" height="56" rx="5" fill="#1A1A1A" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M78 84h84" stroke="#fff" stroke-width="2.4"/><text x="90" y="80" font-family="Raleway,sans-serif" font-weight="900" font-size="8" letter-spacing="1" fill="#fff">SCENE</text><text x="90" y="112" font-family="Raleway,sans-serif" font-weight="900" font-size="24" fill="#fff">24</text><text x="124" y="112" font-family="Raleway,sans-serif" font-weight="900" font-size="24" fill="#E8386D">fps</text><g transform="rotate(-16 80 66)"><rect x="78" y="54" width="86" height="14" rx="2" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M90 55l-8 12M106 55l-8 12M122 55l-8 12M138 55l-8 12M154 55l-8 12" stroke="#1A1A1A" stroke-width="5"/></g><rect x="76" y="66" width="88" height="6" fill="#fff" stroke="#1A1A1A" stroke-width="3"/><path d="M76 66l4 0" stroke="#1A1A1A" stroke-width="3"/><circle cx="54" cy="106" r="9" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 130c0-10 6-15 14-15s14 5 14 15" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="186" cy="106" r="9" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M172 130c0-10 6-15 14-15s14 5 14 15" fill="#E8386D" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M176 52l7-8M186 60h10M168 46l1-10" stroke="#F5C842" stroke-width="3.5" stroke-linecap="round"/><path d="M36 130c40-1 120-1 170 0" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ab-s-pre" viewBox="0 0 240 120"><circle cx="120" cy="64" r="54" fill="#C4F2F2"/><rect x="62" y="22" width="104" height="80" rx="4" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="72" y="32" width="38" height="26" rx="2" fill="#fff" stroke="#1A1A1A" stroke-width="2.4"/><rect x="118" y="32" width="38" height="26" rx="2" fill="#3FD3D5" stroke="#1A1A1A" stroke-width="2.4"/><rect x="72" y="66" width="38" height="26" rx="2" fill="#F5C842" stroke="#1A1A1A" stroke-width="2.4"/><rect x="118" y="66" width="38" height="26" rx="2" fill="#fff" stroke="#1A1A1A" stroke-width="2.4"/><circle cx="86" cy="45" r="5" fill="none" stroke="#1A1A1A" stroke-width="2.2"/><path d="M78 54c3-4 13-4 16 0" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round"/><path d="M124 52l8-10 6 7 6-5 8 8" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linejoin="round"/><path d="M126 78h22M126 84h14" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round" opacity=".4"/><g transform="rotate(38 180 70)"><rect x="174" y="30" width="12" height="62" rx="2" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M174 92l6 12 6-12" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M174 40h12" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="ab-s-prod" viewBox="0 0 240 120"><circle cx="120" cy="64" r="54" fill="#FFCCD9"/><circle cx="104" cy="32" r="12" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M104 44v30M104 52l-18 12M104 52l20-8 10-14M104 74l-14 24M104 74l16 22" fill="none" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="104" cy="52" r="4" fill="#E8386D" stroke="#1A1A1A" stroke-width="2"/><circle cx="124" cy="44" r="4" fill="#E8386D" stroke="#1A1A1A" stroke-width="2"/><circle cx="104" cy="74" r="4" fill="#E8386D" stroke="#1A1A1A" stroke-width="2"/><circle cx="90" cy="98" r="4" fill="#E8386D" stroke="#1A1A1A" stroke-width="2"/><circle cx="120" cy="96" r="4" fill="#E8386D" stroke="#1A1A1A" stroke-width="2"/><circle cx="86" cy="64" r="4" fill="#E8386D" stroke="#1A1A1A" stroke-width="2"/><path d="M146 34c8 4 10 10 8 18M150 26c12 6 16 16 12 30" fill="none" stroke="#E8386D" stroke-width="3" stroke-linecap="round"/><path d="M56 108h128" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 102l6 6-6 6-6-6zM110 102l6 6-6 6-6-6zM160 102l6 6-6 6-6-6z" fill="#F5C842" stroke="#1A1A1A" stroke-width="2.2" stroke-linejoin="round"/></symbol><symbol id="ab-s-post" viewBox="0 0 240 120"><circle cx="120" cy="64" r="54" fill="#E8D5F5"/><rect x="50" y="28" width="140" height="76" rx="6" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 44h140" stroke="#1A1A1A" stroke-width="2.4"/><circle cx="60" cy="36" r="2.5" fill="#E8386D"/><circle cx="69" cy="36" r="2.5" fill="#F5C842"/><circle cx="78" cy="36" r="2.5" fill="#3FD3D5"/><rect x="60" y="52" width="46" height="12" rx="3" fill="#9F6ACD" stroke="#1A1A1A" stroke-width="2.2"/><rect x="110" y="52" width="30" height="12" rx="3" fill="#3FD3D5" stroke="#1A1A1A" stroke-width="2.2"/><rect x="144" y="52" width="36" height="12" rx="3" fill="#E8386D" stroke="#1A1A1A" stroke-width="2.2"/><path d="M62 84v-6M68 88v-14M74 84v-6M80 90v-18M86 86v-10M92 82v-2M98 88v-14M104 84v-6M110 90v-18M116 86v-10M122 84v-6M128 88v-14M134 82v-2M140 86v-10M146 90v-18M152 84v-6M158 88v-14M164 84v-6M170 86v-10M176 82v-2" stroke="#9F6ACD" stroke-width="3" stroke-linecap="round"/><path d="M126 46v56" stroke="#E8386D" stroke-width="3" stroke-linecap="round"/><path d="M120 44h12l-6 7z" fill="#E8386D"/><g transform="translate(182 76) rotate(-25)"><circle cx="6" cy="30" r="6" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22" cy="30" r="6" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 25L24 4M19 25L4 4" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></symbol>
+  <symbol id="ab-f-story" viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="22" rx="3" fill="#C4F2F2" stroke="#1A1A1A" stroke-width="2.4"/><path d="M6 19h28M20 8v22" stroke="#1A1A1A" stroke-width="2"/></symbol>
+  <symbol id="ab-f-make" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="#FFCCD9" stroke="#1A1A1A" stroke-width="2.4"/><path d="M17 14.5 L26 20 L17 25.5Z" fill="#1A1A1A"/></symbol>
+  <symbol id="ab-f-cut" viewBox="0 0 40 40"><circle cx="12" cy="28" r="5" fill="#E8D5F5" stroke="#1A1A1A" stroke-width="2.4"/><circle cx="28" cy="28" r="5" fill="#E8D5F5" stroke="#1A1A1A" stroke-width="2.4"/><path d="M15 24 L28 8M25 24 L12 8" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="ab-s-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="ab-s-tt" viewBox="0 0 24 24"><path d="M16.6 3c.3 2.3 1.7 3.8 4 4v3.1c-1.5.1-2.9-.4-4-1.2v6.4a5.8 5.8 0 1 1-5.8-5.8c.3 0 .6 0 .9.1v3.2a2.7 2.7 0 1 0 1.8 2.5V3h3.1Z" fill="currentColor"/></symbol>
+  <symbol id="ab-s-yt" viewBox="0 0 24 24"><path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8Z" fill="currentColor"/><path d="m10 15 5-3-5-3v6Z" style="fill:var(--cut,#fff)"/></symbol>
+  <symbol id="ab-s-in" viewBox="0 0 24 24"><path d="M4.5 9h3v10.5h-3V9Zm1.5-4.8a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5ZM10 9h2.9v1.5h.1c.4-.8 1.4-1.7 3-1.7 3.1 0 3.7 2 3.7 4.7v6h-3v-5.3c0-1.3 0-2.9-1.8-2.9s-2 1.4-2 2.8v5.4h-3V9Z" fill="currentColor"/></symbol>
+  <symbol id="ab-s-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3.8 7 8.2 6 8.2-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ab-i-pin2" viewBox="0 0 24 24"><path d="M12 22s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></symbol>
+  <symbol id="ab-i-send" viewBox="0 0 24 24"><path d="M3.5 11.5 20.5 4l-6 16.5-3-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m11.5 13.5 9-9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ab-i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
 
-      <div class="hero-visual">
-        <img
-          src={heroIllustration}
-          alt="24fps animators and illustrators at work, sketching on tablets"
-          class="hero-illustration"
-          width="1080"
-          height="1080"
-        />
-      </div>
+<main class="ab-main">
+  <!-- 1. opening -->
+  <header class="ab-open">
+    <figure class="ab-polaroid ab-p1"><svg class="ab-pin" style="color:#E8386D"><use href="#ab-pin"/></svg><img src="/images/about/crew-1.jpg" alt=""><figcaption>storyboard night</figcaption></figure>
+    <figure class="ab-polaroid ab-p2"><span class="ab-tape" style="--tp:#3FD3D5"></span><img src="/images/about/crew-2.jpg" alt=""><figcaption>3D jam</figcaption></figure>
+    <figure class="ab-polaroid ab-p3"><svg class="ab-pin" style="color:#F5C842"><use href="#ab-pin"/></svg><img src="/images/about/crew-3.jpg" alt=""><figcaption>character day</figcaption></figure>
+    <figure class="ab-polaroid ab-p4"><span class="ab-tape" style="--tp:#9F6ACD;--tr:4deg"></span><img src="/images/about/crew-4.jpg" alt=""><figcaption>concept sketches</figcaption></figure>
+    <div class="ab-open__center">
+      <img src="/images/about/about-24fps.svg" alt="About 24fps">
+      <p>A student-led animation club and studio at KNUST, making films the way <b>real studios</b> do.</p>
+      <a class="ab-explore" href="#ab-who"><svg class="ab-explore__arrow" viewBox="0 0 15.89 39.23" fill="none" aria-hidden="true"><path class="ab-explore__line" pathLength="1" d="M1.68 0.87c-1.16,6.38 -2.28,16.94 5.91,19.17 8.3,2.26 10.25,-11.77 2.78,-8.44 -4.81,2.15 -4.68,9.95 -3.75,14.26 0.91,4.24 2.54,8.58 4.4,12.49" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path class="explore__head" d="M14.6 29.4C13.56 31.69 11.52 36.09 11.02 38.35C11.02 38.35 3.6 34.26 2.58 33.23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Explore our story</span></a>
+    </div>
+  </header>
+
+  <!-- 2. who we are -->
+  <section data-dof class="ab-wrap ab-who" id="ab-who">
+    <img loading="lazy" decoding="async" class="ab-sticker" src="/images/about/who-we-are.svg" alt="Who we are">
+    <p class="ab-statement">Since <span class="ab-chip ab-chip--y">2025</span>, <span class="ab-chip ab-chip--t">30+</span> students in <img loading="lazy" decoding="async" class="ab-crest" src="/images/knust-crest.svg" alt="KNUST"> KNUST's Department of Communication Design have been making original films together, <em>each one owning a real role in production.</em></p>
+    <p class="ab-who__note">Beginners learn next to more experienced animators, and everyone leaves with work they can show and the habits studios look for.</p>
+  </section>
+
+  <!-- 3. why it started -->
+  <section data-dof class="ab-wrap ab-why">
+    <img loading="lazy" decoding="async" class="ab-sticker" src="/images/about/why-it-started.svg" alt="Why it started">
+    <div class="ab-board">
+      <article class="ab-panel"><div class="ab-panel__slug"><b>SC. 01</b><span>Then</span></div><div class="ab-panel__frame"><svg aria-hidden="true" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice"><use href="#ab-d-grow"/></svg></div>
+        <div class="ab-panel__cap"><b>Ghana's animation industry starts to grow.</b><span>more studios, more work, more stories to tell</span></div>
+        <svg class="ab-panel__arrow" aria-hidden="true"><use href="#ab-sb-arrow"/></svg></article>
+      <article class="ab-panel"><div class="ab-panel__slug"><b>SC. 02</b><span>The gap</span></div><div class="ab-panel__frame"><svg aria-hidden="true" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice"><use href="#ab-d-grad"/></svg></div>
+        <div class="ab-panel__cap"><b>But students graduate without ever working on a real production.</b><span>no pipeline, no deadlines, no feedback loop</span></div>
+        <svg class="ab-panel__arrow" aria-hidden="true"><use href="#ab-sb-arrow"/></svg></article>
+      <article class="ab-panel"><div class="ab-panel__slug"><b>SC. 03</b><span>Now</span></div><div class="ab-panel__frame"><svg aria-hidden="true" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice"><use href="#ab-d-clap"/></svg></div>
+        <div class="ab-panel__cap"><b>2025: 24fps opens a studio on campus.</b><span>so members learn it while they are still students</span></div></article>
+    </div>
+    <blockquote class="ab-note"><span class="ab-tape" style="--tp:#E8386D;--tr:-4deg"></span>
+      <p>We wanted a place where students could practise the way studios actually work, before they ever have to.</p>
+      <footer>Eugene Ampadu Antwi &amp; Kofi Badu Eshun, co-founders</footer>
+    </blockquote>
+  </section>
+
+  <!-- 4. how we work -->
+  <section data-dof class="ab-wrap ab-how">
+    <div class="ab-how__head">
+      <img loading="lazy" decoding="async" class="ab-sticker" src="/images/about/how-we-work.svg" alt="How we work">
+      <p>Every 24fps film moves through the same three stages a professional studio uses, and every member works inside one of them.</p>
+    </div>
+    <div class="ab-strip"><div class="ab-frames">
+      <article class="ab-frame"><div class="ab-frame__top"><i>FRAME 01</i></div><svg class="ab-frame__art" viewBox="0 0 240 120" aria-hidden="true"><use href="#ab-s-pre"/></svg><h3>Pre-Production</h3><p>The story and the look of the film are worked out before anything is animated.</p><ul><li>Story and scripts</li><li>Storyboards</li><li>Concept art</li></ul></article>
+      <article class="ab-frame"><div class="ab-frame__top"><i>FRAME 02</i></div><svg class="ab-frame__art" viewBox="0 0 240 120" aria-hidden="true"><use href="#ab-s-prod"/></svg><h3>Production</h3><p>Characters and worlds are built and brought to life, shot by shot.</p><ul><li>3D modelling</li><li>Rigging</li><li>Animation</li></ul></article>
+      <article class="ab-frame"><div class="ab-frame__top"><i>FRAME 03</i></div><svg class="ab-frame__art" viewBox="0 0 240 120" aria-hidden="true"><use href="#ab-s-post"/></svg><h3>Post-Production</h3><p>The film is cut, scored and finished, ready for the screening.</p><ul><li>Editing</li><li>Sound and music</li><li>Final output</li></ul></article>
+    </div></div>
+  </section>
+
+  <!-- 5. behind the scenes -->
+  <section data-dof class="ab-wrap ab-bts">
+    <div class="ab-bts__head"><img loading="lazy" decoding="async" class="ab-sticker" src="/images/about/behind-the-scenes.svg" alt="Behind the scenes"><p class="ab-count" id="ab-count"></p></div>
+    <div class="ab-show" id="ab-show" aria-roledescription="slideshow" aria-label="Photos of the 24fps crew"></div>
+    <div class="ab-thumbs" id="ab-thumbs"></div>
+  </section>
+
+  <!-- 6. supporters -->
+  <section data-dof class="ab-wrap ab-sup">
+    <div class="ab-sup__head"><img loading="lazy" decoding="async" class="ab-sticker" src="/images/headings/supporters.svg" alt="Supporters"><p>The people and organisations who back the crew and help the work happen.</p></div>
+    <div class="ab-logos">
+      <div class="ab-logo ab-glass ab-c-gasa"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/gasa.svg" alt="GASA" style="height:64px"></div><b>GASA</b><span>Graphic Art Students' Association</span></div>
+      <div class="ab-logo ab-glass ab-c-ea"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/eugene-antwi-mark.svg" alt="Eugene Antwi logo" style="height:84px"></div><img loading="lazy" decoding="async" class="ab-wordmark" src="/images/about/partners/eugene-antwi-wordmark-white.svg" alt="Eugene Antwi"><span>Creative technologist</span></div>
+      <div class="ab-logo ab-glass ab-c-kobesh"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/kobesh-pictures.svg" alt="Kobesh Pictures" style="height:60px"></div><b>Kobesh Pictures</b><span>Film and animation</span></div>
     </div>
   </section>
+
+  <!-- 7. let's connect -->
+  <section data-dof class="ab-wrap ab-connect" id="ab-contact">
+    <div class="connect__left">
+      <img loading="lazy" decoding="async" class="ab-sticker" src="/images/headings/lets-connect.svg" alt="Let's connect">
+      <p class="ab-connect__text">Have a question, a collaboration idea, or just want to say hi? We would love to hear from you.</p>
+      <div class="ab-info">
+        <a class="ab-info__card" href="mailto:info@24fpsstudios.com"><span class="ab-info__ico"><svg aria-hidden="true"><use href="#ab-s-mail"/></svg></span><span><b>info@24fpsstudios.com</b>Drop us a mail</span></a>
+        <div class="ab-info__card"><span class="ab-info__ico"><svg aria-hidden="true"><use href="#ab-i-pin2"/></svg></span><span><b>KNUST, Kumasi, Ghana</b>Dept. of Communication Design</span></div>
+      </div>
+      <div class="ab-social-wrap"><p class="ab-social__title">Follow us on</p><div class="ab-social">
+        <a href="https://www.instagram.com/24fps.studio" target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#ab-s-ig"/></svg></a>
+        <a href="https://www.tiktok.com/@24fps.studio" target="_blank" rel="noopener" aria-label="TikTok"><svg><use href="#ab-s-tt"/></svg></a>
+        <a href="https://www.youtube.com/@24fps.studio" target="_blank" rel="noopener" aria-label="YouTube"><svg><use href="#ab-s-yt"/></svg></a>
+        <a href="https://www.linkedin.com/company/24fps-studio" target="_blank" rel="noopener" aria-label="LinkedIn"><svg><use href="#ab-s-in"/></svg></a>
+      </div></div>
+    </div>
+
+    <div class="ab-formcard">
+      <form class="ab-form" id="ab-form" novalidate>
+        <p class="ab-form__kicker">Send a message</p>
+        <h3>Let's Talk.<svg class="ab-scribble" viewBox="0 0 160 22" aria-hidden="true"><path d="M4 14 C40 6 80 6 118 9 M70 18 C95 13 125 12 156 13" fill="none" stroke="#E8386D" stroke-width="4" stroke-linecap="round"/></svg></h3>
+        <p class="ab-form__sub">Fill out the form and we will get back to you as soon as we can.</p>
+        <div class="ab-row2">
+          <div class="ab-field"><label for="f-name">Full name <i>*</i></label><div class="ab-box"><input id="f-name" name="name" autocomplete="name" required placeholder="Your name"></div></div>
+          <div class="ab-field"><label for="f-email">Email address <i>*</i></label><div class="ab-box"><input id="f-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div></div>
+        </div>
+        <div class="ab-field"><label for="f-subject">Subject <i>*</i></label><div class="ab-box"><input id="f-subject" name="subject" required placeholder="What is this about?"></div></div>
+        <div class="ab-field"><label for="f-msg">Message <i>*</i></label><div class="ab-box ab-box--area"><textarea id="f-msg" name="message" rows="4" required placeholder="Tell us what's on your mind"></textarea></div></div>
+        <p class="ab-form__err" id="ab-formError" role="alert"></p>
+        <button class="ab-send" type="submit" id="ab-send"><span>Send message</span><svg class="ab-plane" aria-hidden="true"><use href="#ab-i-send"/></svg></button>
+      </form>
+      <div class="ab-done" id="ab-done" hidden><svg aria-hidden="true"><use href="#ab-i-check"/></svg><b>Almost there.</b><p>Your email app should have opened with your message ready. Press send there and we will reply soon.</p></div>
+    </div>
+  </section>
+</main>
+
+
 </BaseLayout>
 
-<style>
-  .hero {
-    position: relative;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    padding: 140px 3vw 2rem;
-  }
+<style is:global>
+.ab-main{--pink:#E8386D;--teal:#3FD3D5;--yellow:#F5C842;--purple:#9F6ACD;--black:#1A1A1A;--ink:#2b2620;--grey:#888;--font:"Raleway",sans-serif;--hand:"Gochi Hand",cursive;font-family:var(--font);background:#fff;color:var(--black);overflow-x:hidden}
+.ab-main *{box-sizing:border-box;margin:0;padding:0}
+.ab-main a{color:inherit;text-decoration:none}
+.ab-main button,.ab-main input,.ab-main textarea,.ab-main select{font:inherit;color:inherit}
+.ab-main button{background:none;border:0;cursor:pointer}
+@font-face{font-family:"Gochi Hand";src:url(/fonts/GochiHand.ttf) format("truetype");font-display:swap}
+.ab-wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.ab-sticker{display:block;height:170px;margin-left:-16px}
+.ab-hand{font-family:var(--hand);color:var(--ink)}
 
-  .hero-inner {
-    width: 100%;
-    max-width: 1600px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    align-items: center;
-    gap: 0;
-  }
+/* pinned paper pieces (same language as What's On) */
+.ab-pin{position:absolute;top:-15px;left:50%;width:38px;height:38px;margin-left:-19px;z-index:4}
+.ab-tape{position:absolute;top:-12px;left:50%;width:90px;height:24px;margin-left:-45px;z-index:4;opacity:.9;transform:rotate(var(--tr,-3deg));
+  background:color-mix(in srgb,var(--tp,var(--yellow)) 62%,rgba(255,255,255,.35));
+  clip-path:polygon(3% 8%,10% 0,22% 9%,35% 1%,48% 8%,62% 0,76% 9%,89% 1%,100% 10%,97% 92%,88% 100%,75% 91%,61% 100%,47% 92%,33% 100%,20% 91%,8% 100%,0 90%)}
 
-  .hero-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2rem;
-  }
+/* ── 1. opening: sticker in the middle, crew photos pinned around it ── */
+.ab-open{position:relative;max-width:1240px;margin:0 auto;padding:130px 28px 40px;min-height:640px;display:grid;place-items:center}
+.ab-open__center{position:relative;z-index:2;text-align:center;max-width:560px}
+.ab-open__center img{width:min(520px,100%);display:block;margin:0 auto}
+.ab-open__center p{font-size:20px;font-weight:700;line-height:1.55;color:#33333b;margin-top:10px}
+.ab-open__center p b{color:var(--pink);font-weight:800}
+.ab-polaroid{position:absolute;width:210px;background:#fff;padding:10px 10px 0;box-shadow:0 18px 30px -14px rgba(40,25,10,.35),0 0 0 1px rgba(0,0,0,.05);transform:rotate(var(--r))}
+.ab-polaroid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.ab-polaroid figcaption{font-family:var(--hand);font-size:20px;color:var(--ink);text-align:center;padding:8px 4px 12px;line-height:1.1}
+.ab-p1{left:2%;top:70px;--r:-7deg}.ab-p2{left:6%;bottom:10px;--r:5deg;width:190px}
+.ab-p3{right:3%;top:90px;--r:6deg}.ab-p4{right:7%;bottom:0;--r:-4deg;width:190px}
 
-  .hero-headline {
-    width: 100%;
-    max-width: 1400px;   /* was 1000px */
-    height: auto;
-    display: block;
-    margin-top: -5rem;    /* new */
-  }
+/* ── 2. who we are: one wide glass panel, then mission / vision / values ── */
+/* same hand-drawn scroll cue as the homepage hero */
+html{scroll-behavior:smooth}
+.ab-explore{display:inline-flex;align-items:center;gap:12px;margin-top:22px;color:var(--purple);transition:color .2s}
+.ab-explore span{font-family:var(--font);font-size:14px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.ab-explore__arrow{width:15px;height:37px;flex:none}
+.ab-explore__line{stroke-dasharray:1;stroke-dashoffset:0}
+.ab-explore:hover{color:var(--pink)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.ab-who{padding-top:110px;scroll-margin-top:40px}
+.ab-statement{font-size:44px;font-weight:900;line-height:1.3;letter-spacing:-.8px;max-width:1040px;margin-top:10px}
+.ab-statement em{font-style:normal;color:var(--pink)}
+.ab-chip{display:inline-block;padding:0 14px;border-radius:14px;transform:rotate(var(--r,-2deg));line-height:1.25;margin:0 2px;border:3px solid var(--black);box-shadow:4px 4px 0 var(--black)}
+.ab-chip--y{background:var(--yellow)}.ab-chip--t{background:var(--teal);--r:2deg}
+.ab-statement .ab-crest{height:.95em;vertical-align:-.12em;margin:0 2px}
+.ab-who__note{font-size:18px;font-weight:500;line-height:1.7;color:#44444c;max-width:620px;margin-top:26px}
 
-  .hero-visual {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
+/* ── 3. why it started: three storyboard panels ── */
+.ab-why{padding-top:130px}
+.ab-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:30px}
+.ab-board{gap:44px}
+.ab-panel{position:relative}
+/* storyboard sheet: a slug line above each frame, a scene drawn edge to edge inside */
+.ab-panel__slug{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-family:"DM Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#888}
+.ab-panel__slug b{color:var(--black);font-weight:500}
+.ab-panel__frame{position:relative;aspect-ratio:16/10;border:3px solid var(--black);border-radius:10px;background:#fff;overflow:hidden;
+  box-shadow:5px 5px 0 var(--black);transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .55s cubic-bezier(.22,1,.36,1)}
+.ab-panel:hover .ab-panel__frame{transform:translate(-2px,-2px) scale(1.02);box-shadow:8px 8px 0 var(--black)}
+.ab-panel__frame svg{position:absolute;inset:0;width:100%;height:100%}
+.ab-panel__cap{padding-top:14px}
+.ab-panel__cap b{display:block;font-size:19px;font-weight:900;line-height:1.3}
+.ab-panel__cap span{display:block;font-family:var(--hand);font-size:20px;color:#5a5048;margin-top:6px;line-height:1.25}
+.ab-panel__arrow{position:absolute;right:-46px;top:calc(19px + 15% - 15px);width:48px;height:30px;color:var(--pink)}
+.ab-note{position:relative;max-width:560px;margin:70px auto 0;background:#FFE58A;padding:34px 36px 30px;transform:rotate(-1.5deg);box-shadow:0 20px 34px -18px rgba(60,40,0,.4)}
+.ab-note p{font-family:var(--hand);font-size:28px;line-height:1.3;color:var(--ink)}
+.ab-note footer{margin-top:16px;font-size:14px;font-weight:800;color:#5a4a20}
 
-  .hero-illustration {
-    width: 100%;
-    max-width: 1800px;   /* was 1200px */
-    height: auto;
-    display: block;
-    margin-top: -4rem;    /* new */
-  }
+/* ── 4. how we work: the pipeline as a film strip ── */
+.ab-how{padding-top:130px}
+.ab-how__head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
+.ab-how__head p{max-width:470px;font-size:17px;font-weight:500;line-height:1.7;color:#44444c;padding-bottom:22px}
+.ab-strip{position:relative;margin-top:44px;background:var(--black);border-radius:20px;padding:44px 26px;transform:rotate(-1deg)}
+.ab-strip::before,.ab-strip::after{content:"";position:absolute;left:22px;right:22px;height:14px;background:repeating-linear-gradient(90deg,#fff 0 22px,transparent 22px 44px);border-radius:3px}
+.ab-strip::before{top:15px}.ab-strip::after{bottom:15px}
+.ab-frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.ab-frame{background:#fff;border-radius:12px;padding:24px 24px 22px}
+.ab-frame__top{display:flex;justify-content:space-between;align-items:center}
+.ab-frame__top i{font-style:normal;font-size:11.5px;font-weight:900;letter-spacing:.16em;color:#999}
+.ab-frame__art{display:block;width:100%;height:auto;aspect-ratio:2/1;margin:12px 0 2px}
+.ab-frame h3{font-size:24px;font-weight:900;letter-spacing:-.3px;margin-top:14px}
+.ab-frame p{font-size:15px;font-weight:500;line-height:1.6;color:#4a4a52;margin-top:8px}
+.ab-frame ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.ab-frame li{font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;background:var(--bg);color:var(--fg)}
 
-  @media (max-width: 960px) {
-    .hero-inner {
-      grid-template-columns: 1fr;
-      gap: 1rem;
-      text-align: center;
-    }
+/* ── 5. behind the scenes ── */
+.ab-bts{padding-top:130px}
+.ab-bts__head{display:flex;justify-content:space-between;align-items:flex-end}
+.ab-count{font-size:14px;font-weight:800;color:var(--grey);padding-bottom:26px}
+.ab-count b{color:var(--black)}
+.ab-show{position:relative;margin-top:26px;border-radius:24px;overflow:hidden;aspect-ratio:16/7.2;background:#111;cursor:grab;user-select:none;touch-action:pan-y}
+.ab-show:active{cursor:grabbing}
+.ab-slide{position:absolute;inset:0;opacity:0;transition:opacity .9s ease}
+.ab-slide.ab-is-on{opacity:1}
+.ab-slide img{width:100%;height:100%;object-fit:cover;transform:scale(1.03);transition:transform 6s linear}
+.ab-slide.ab-is-on img{transform:scale(1.1)}
+.ab-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.62),transparent 50%)}
+.ab-cap{position:absolute;left:32px;bottom:28px;right:32px;z-index:2;color:#fff}
+.ab-cap b{display:block;font-size:26px;font-weight:900}
+.ab-cap span{display:block;font-family:var(--hand);font-size:22px;opacity:.95;margin-top:2px}
+.ab-thumbs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-top:14px}
+.ab-thumb{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:16/9;opacity:.45;transition:opacity .3s}
+.ab-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ab-thumb:hover,.ab-thumb.ab-is-on{opacity:1}
+.ab-thumb i{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--pink)}
 
-    .hero-copy {
-      align-items: center;
-      order: 1;
-    }
+/* ── 6. supporters: centred heading, three glass cards in each brand's colour ── */
+.ab-sup{padding-top:130px}
+.ab-sup__head{text-align:center}
+.ab-sup__head .ab-sticker{margin:0 auto}
+.ab-sup__head p{font-size:17px;font-weight:500;line-height:1.7;color:#44444c;max-width:460px;margin:6px auto 0}
+.ab-logos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:44px}
+.ab-glass{position:relative;border-radius:24px;overflow:hidden;
+  background:radial-gradient(120% 140% at 0% 70%,color-mix(in srgb,var(--c) 14%,transparent) 0%,transparent 55%),
+    linear-gradient(135deg,color-mix(in srgb,var(--c) 10%,rgba(255,255,255,.66)) 0%,color-mix(in srgb,var(--c) 4%,rgba(255,255,255,.46)) 55%,color-mix(in srgb,var(--c) 8%,rgba(255,255,255,.56)) 100%);
+  border:2px solid rgba(255,255,255,.9);outline:1px solid color-mix(in srgb,var(--c) 14%,transparent);
+  box-shadow:0 18px 40px -20px color-mix(in srgb,var(--c) 45%,transparent),0 2px 6px rgba(26,26,26,.06),
+    inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 10px 2px rgba(255,255,255,.55),inset 0 0 26px rgba(255,255,255,.3);
+  transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .55s cubic-bezier(.22,1,.36,1)}
+.ab-glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.12) 28%,rgba(255,255,255,0) 42%,rgba(255,255,255,0) 70%,rgba(255,255,255,.18) 100%)}
+.ab-glass > *{position:relative;z-index:1}
+.ab-glass:hover{z-index:3;transform:scale(1.03);box-shadow:0 30px 56px -22px color-mix(in srgb,var(--c) 60%,transparent),0 6px 14px rgba(26,26,26,.08),
+    inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 10px 2px rgba(255,255,255,.55),inset 0 0 26px rgba(255,255,255,.3)}
+.ab-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:36px 20px 30px;min-height:230px;text-align:center}
+.ab-logo .ab-mark{height:96px;display:grid;place-items:center}
+.ab-logo b{font-size:17px;font-weight:900}
+.ab-logo span{font-size:13px;font-weight:600;color:var(--grey);margin-top:-6px}
+.ab-logo .ab-wordmark{width:176px;height:auto;display:block;margin:2px 0 8px}
+.ab-c-gasa{--c:#C72424}
+.ab-c-kobesh{--c:#1A1A1A}
+.ab-c-ea{--c:#0046FF}
+.ab-logo.ab-c-ea{background:radial-gradient(120% 140% at 0% 70%,rgba(0,70,255,.35) 0%,transparent 55%),linear-gradient(155deg,#1d2d62 0%,#101b44 55%,#0a1230 100%);border-color:rgba(136,176,252,.45)}
+.ab-logo.ab-c-ea::before{background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,0) 42%,rgba(255,255,255,0) 70%,rgba(136,176,252,.14) 100%)}
+.ab-logo.ab-c-ea span{color:#9fb3dd}
 
-    .hero-headline {
-      max-width: 520px;
-      margin: 0 auto;
-    }
+/* ── 7. let's connect: info on the left, the form in its own glass card on the right ── */
+.ab-connect{padding:130px 28px 130px;display:grid;grid-template-columns:.85fr 1.15fr;gap:40px 70px;align-items:start}
+.ab-connect .ab-sticker{height:170px}
+.ab-connect__text{font-size:19px;font-weight:600;line-height:1.65;color:#33333b;max-width:400px;margin-top:6px}
+.ab-info{display:flex;flex-direction:column;gap:14px;margin-top:30px;max-width:400px}
+/* same soft glass and hover as the other cards: no outline ring, it grows a little and the shadow deepens */
+.ab-info__card{display:flex;align-items:center;gap:16px;padding:14px 20px 14px 14px;border-radius:18px;
+  background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(255,255,255,.8));border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 14px 30px -20px rgba(232,56,109,.45),0 2px 6px rgba(26,26,26,.05),0 0 0 1px rgba(232,56,109,.1),inset 0 0 14px rgba(255,255,255,.6);
+  transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .55s cubic-bezier(.22,1,.36,1)}
+a.ab-info__card:hover{transform:scale(1.03);box-shadow:0 24px 40px -20px rgba(232,56,109,.6),0 4px 10px rgba(26,26,26,.06),0 0 0 1px rgba(232,56,109,.16),inset 0 0 14px rgba(255,255,255,.6)}
+.ab-info__ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#FFE3EA;color:var(--pink);flex:none}
+.ab-info__ico svg{width:22px;height:22px}
+.ab-info__card span:last-child{display:flex;flex-direction:column;font-size:13.5px;font-weight:600;color:#777;line-height:1.35}
+.ab-info__card b{font-size:15.5px;font-weight:800;color:var(--black)}
+.ab-social-wrap{margin-top:30px;max-width:400px}
+.ab-social-wrap>span{display:block;margin-bottom:12px;font-family:"DM Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#888}
+.ab-social__title{font-size:17px;font-weight:900;color:var(--black);margin-bottom:14px;line-height:1.3}
+.ab-social__title span{display:block;font-size:14px;font-weight:600;color:#777;margin-top:3px}
+.ab-social{display:flex;gap:.9rem}
+/* same buttons as the site footer: pink ring, pink fill and lift on hover */
+.ab-social a{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--pink);border:2.5px solid var(--pink);background:rgba(232,56,109,.05);
+  box-shadow:0 6px 16px -8px rgba(232,56,109,.45);transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .25s,color .25s,box-shadow .25s}
+.ab-social a:hover,.ab-social a:focus-visible{--cut:var(--pink);color:#fff;background:var(--pink);transform:translateY(-5px);box-shadow:0 12px 26px -6px rgba(232,56,109,.7)}
+.ab-social svg{width:44%;height:44%}
 
-    .hero-visual {
-      order: 2;
-    }
+/* glass form card */
+.ab-formcard{position:relative;border-radius:28px;padding:38px 40px 36px;
+  background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(255,255,255,.72) 60%,rgba(232,56,109,.05));
+  border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 30px 60px -28px rgba(159,106,205,.45),0 10px 30px -16px rgba(26,26,26,.18),0 0 0 1px rgba(159,106,205,.14),
+    inset 0 0 0 1px rgba(255,255,255,.7),inset 0 0 24px rgba(255,255,255,.5)}
+.ab-formcard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(60% 40% at 100% 0%,rgba(63,211,213,.12),transparent 70%),radial-gradient(50% 40% at 0% 100%,rgba(232,56,109,.08),transparent 70%)}
+.ab-formcard > *{position:relative}
+.ab-form__kicker{font-size:15px;font-weight:800;color:var(--purple)}
+.ab-form h3{position:relative;display:inline-block;font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1.1;margin:6px 0 4px}
+.ab-scribble{position:absolute;right:-12px;bottom:-14px;width:150px;height:22px}
+.ab-form__sub{font-size:16px;font-weight:600;color:#555;line-height:1.6;margin:16px 0 24px;max-width:420px}
+.ab-row2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.ab-field{margin-bottom:18px}
+.ab-field label{display:block;font-size:14px;font-weight:800;margin-bottom:8px}
+.ab-field label i{font-style:normal;color:var(--pink)}
+.ab-box{position:relative;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;background:#fff;
+  box-shadow:0 0 0 1px rgba(26,26,26,.12);transition:box-shadow .2s}
+.ab-box:focus-within{box-shadow:0 0 0 2px var(--pink),0 6px 18px -10px rgba(232,56,109,.5)}
+.ab-field.ab-is-bad .ab-box{box-shadow:0 0 0 2px #d23b3b}
+.ab-box > svg{width:19px;height:19px;color:#2a2a35;flex:none}
+.ab-box input,.ab-box select,.ab-box textarea{flex:1;min-width:0;border:0;background:transparent;outline:none;padding:15px 0;font-size:15px;font-weight:600;color:var(--black)}
+.ab-box input::placeholder,.ab-box textarea::placeholder{color:#999;font-weight:500}
+.ab-box select{appearance:none;cursor:pointer}
+.ab-box select:invalid{color:#999;font-weight:500}
+.ab-box .ab-chev{width:18px;height:18px;color:#444;pointer-events:none}
+.ab-box--area{align-items:flex-start}
+.ab-box--area > svg{margin-top:15px}
+.ab-box textarea{resize:vertical;min-height:110px}
+.ab-form__err{min-height:20px;font-size:13.5px;font-weight:700;color:#c62f2f;margin:-4px 0 10px}
+.ab-send{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--pink);color:#fff;font-size:17px;font-weight:800;
+  padding:17px 28px;border-radius:999px;box-shadow:0 10px 24px -8px rgba(232,56,109,.6);transition:background .25s,box-shadow .25s}
+.ab-send:hover{background:#d42a5d;box-shadow:0 14px 30px -8px rgba(232,56,109,.7)}
+.ab-send[disabled]{opacity:.7;cursor:wait}
+.ab-send svg{width:20px;height:20px}
+/* the paper plane is the arrow: it lifts off on hover and flies away when the message is sent */
+.ab-send{overflow:hidden}
+.ab-send .ab-plane{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.ab-send:hover .ab-plane{transform:translate(4px,-4px) rotate(-8deg)}
+.ab-send.ab-is-flying .ab-plane{animation:ab-fly .7s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes ab-fly{0%{transform:translate(4px,-4px) rotate(-8deg)}100%{transform:translate(160px,-90px) rotate(-18deg);opacity:0}}
+.ab-done{padding:70px 10px;text-align:center}
+.ab-done[hidden],.ab-form[hidden]{display:none}
+.ab-done svg{width:58px;height:58px;color:#1aa36a}
+.ab-done b{display:block;font-size:30px;font-weight:900;margin-top:16px}
+.ab-done p{font-size:17px;font-weight:600;color:#555;margin:8px auto 0;max-width:360px;line-height:1.6}
 
-    .hero-illustration {
-      max-width: 460px;
-    }
-  }
+@media (max-width:1100px){.ab-polaroid{width:170px}.ab-p2,.ab-p4{width:150px}}
+@media (max-width:900px){
+  .ab-open{min-height:0;padding-top:40px;display:block}
+  .ab-polaroid{display:none}
+  .ab-statement{font-size:32px}
+  .ab-board{grid-template-columns:1fr;gap:40px}.ab-panel__arrow{display:none}
+  .ab-how__head,.ab-bts__head{flex-direction:column;align-items:flex-start;gap:6px}
+  .ab-frames{grid-template-columns:1fr}.ab-strip{transform:none}
+  .ab-logos{grid-template-columns:1fr}
+  .ab-connect{grid-template-columns:1fr;gap:60px}
+}
+@media (max-width:600px){
+  .ab-wrap{padding:0 18px}.ab-sticker{height:120px}
+  .ab-statement{font-size:26px;line-height:1.38}.ab-chip{border-width:2px;box-shadow:3px 3px 0 var(--black);padding:0 8px}
+  .ab-why,.ab-how,.ab-bts{padding-top:90px}
+  .ab-show{aspect-ratio:4/3;border-radius:18px}.ab-cap{left:18px;bottom:16px}.ab-cap b{font-size:19px}
+  .ab-thumbs{gap:8px}.ab-note{padding:26px 24px}.ab-note p{font-size:23px}
+  .ab-row2{grid-template-columns:1fr}
+  .ab-formcard{padding:28px 20px 24px}.ab-form h3{font-size:34px}
+  .ab-sup{padding-top:90px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-  @media (max-width: 560px) {
-    .hero {
-      padding: 96px 5vw 3rem;
-    }
-
-    .hero-headline {
-      max-width: 360px;
-    }
-
-    .hero-illustration {
-      max-width: 320px;
-    }
-  }
 </style>
+
+<script is:inline>
+
+const IMG = {"sunset": "/images/about/crew-1.jpg", "kiko": "/images/about/crew-3.jpg", "baobab": "/images/about/crew-4.jpg", "circuit": "/images/about/crew-2.jpg"};
+// sample slides: replace with real photos of the crew
+const SLIDES = [
+  {img:"sunset", title:"Storyboard night", text:"planning Sunset Drive panel by panel"},
+  {img:"circuit", title:"3D jam", text:"first lighting passes on the robot"},
+  {img:"kiko", title:"Character session", text:"turnarounds for Kiko & The Sparks"},
+  {img:"baobab", title:"Concept day", text:"sketching the world of Beyond the Baobab"},
+];
+const show = document.getElementById("ab-show"), thumbs = document.getElementById("ab-thumbs"), count = document.getElementById("ab-count");
+show.innerHTML = SLIDES.map((s, i) => `<figure class="ab-slide${i ? "" : " ab-is-on"}"><img src="${IMG[s.img]}" alt="${s.title}"><figcaption class="ab-cap"><b>${s.title}</b><span>${s.text}</span></figcaption></figure>`).join("");
+thumbs.style.setProperty("--n", SLIDES.length);
+thumbs.innerHTML = SLIDES.map((s, i) => `<button class="ab-thumb${i ? "" : " ab-is-on"}" aria-label="Show ${s.title}"><img src="${IMG[s.img]}" alt=""><i></i></button>`).join("");
+const slides = [...show.children], th = [...thumbs.children];
+const HOLD = 5000; let cur = 0, fill;
+function go(i){
+  slides[cur].classList.remove("ab-is-on"); th[cur].classList.remove("ab-is-on");
+  if (fill) fill.cancel();
+  cur = (i + SLIDES.length) % SLIDES.length;
+  slides[cur].classList.add("ab-is-on"); th[cur].classList.add("ab-is-on");
+  count.innerHTML = `<b>${String(cur + 1).padStart(2, "0")}</b> / ${String(SLIDES.length).padStart(2, "0")}`;
+  fill = th[cur].querySelector("i").animate([{width:"0%"}, {width:"100%"}], {duration: HOLD, easing: "linear", fill: "forwards"});
+  fill.onfinish = () => go(cur + 1);
+}
+thumbs.addEventListener("click", e => { const t = e.target.closest(".ab-thumb"); if (t) go(th.indexOf(t)); });
+show.addEventListener("mouseenter", () => fill && fill.pause());
+show.addEventListener("mouseleave", () => fill && fill.play());
+let x0 = null;
+show.addEventListener("pointerdown", e => { x0 = e.clientX; });
+addEventListener("pointerup", e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); });
+go(0);
+
+// Explore our story: same cue as the homepage hero. On hover the line draws itself while the
+// arrowhead rides along it small, then the head pops to full size. Click scrolls smoothly.
+(function(){
+  const cue=document.querySelector(".ab-explore"), line=cue&&cue.querySelector(".ab-explore__line"), head=cue&&cue.querySelector(".ab-explore__head");
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let raf=0; const S0=.28, DRAW=900, POP=320;
+  const ease=t=>-(Math.cos(Math.PI*t)-1)/2;
+  const pop=t=>1+2.4*Math.pow(t-1,3)+1.4*Math.pow(t-1,2);
+  function play(){
+    if(!line||!head||still) return;
+    cancelAnimationFrame(raf);
+    const L=line.getTotalLength();
+    const ang=d=>{const a=line.getPointAtLength(Math.max(0,d-.4)),b=line.getPointAtLength(Math.min(L,d+.4));return Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;};
+    const end=ang(L);
+    const place=(d,sc)=>{const p=line.getPointAtLength(d);head.setAttribute("transform",`translate(${p.x} ${p.y}) rotate(${ang(d)-end}) scale(${sc}) translate(-11.02 -38.35)`);};
+    const t0=performance.now();
+    const step=now=>{
+      const e=now-t0;
+      if(e<DRAW){const k=ease(e/DRAW);line.style.strokeDashoffset=String(1.02*(1-k));place(k*L,S0);}
+      else if(e<DRAW+POP){line.style.strokeDashoffset="0";place(L,S0+(1-S0)*pop((e-DRAW)/POP));}
+      else{line.style.strokeDashoffset="";head.removeAttribute("transform");return;}
+      raf=requestAnimationFrame(step);
+    };
+    raf=requestAnimationFrame(step);
+  }
+  if(cue){cue.addEventListener("pointerenter",play);cue.addEventListener("focus",play);}
+})();
+
+// contact form: checks the fields, then hands the message to sendMessage()
+const form = document.getElementById("ab-form"), err = document.getElementById("ab-formError"), send = document.getElementById("ab-send");
+async function sendMessage(data){
+  // There is no email service behind this site yet, so the message is handed to the visitor's own
+  // mail app, addressed to the club. Swap this for a fetch("/api/contact", ...) when one exists.
+  const subject = encodeURIComponent(data.subject);
+  const body = encodeURIComponent(data.message + "\n\n" + data.name + "\n" + data.email);
+  window.location.href = "mailto:info@24fpsstudios.com?subject=" + subject + "&body=" + body;
+  await new Promise(r => setTimeout(r, 400));
+}
+form.addEventListener("submit", async e => {
+  e.preventDefault(); err.textContent = "";
+  let bad = null;
+  form.querySelectorAll(".ab-field").forEach(f => {
+    const el = f.querySelector("input,textarea,select"), v = el.value.trim();
+    const ok = v && (el.type !== "email" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+    f.classList.toggle("ab-is-bad", !ok); if (!ok && !bad) bad = el;
+  });
+  if (bad){ err.textContent = bad.type === "email" && bad.value ? "That email address does not look right." : "Please fill in every field."; bad.focus(); return; }
+  send.disabled = true; send.classList.add("ab-is-flying"); send.querySelector("span").textContent = "Sending…";
+  try {
+    await sendMessage(Object.fromEntries(new FormData(form)));
+    form.hidden = true; document.getElementById("ab-done").hidden = false; form.reset();
+  } catch (x) {
+    err.textContent = "Something went wrong. Please try again, or email info@24fpsstudios.com.";
+  } finally { send.disabled = false; send.classList.remove("ab-is-flying"); send.querySelector("span").textContent = "Send message"; }
+});
+form.addEventListener("input", e => e.target.closest(".ab-field")?.classList.remove("ab-is-bad"));
+
+</script>
+
+<script>
+  import '../scripts/depth-of-field';
+</script>
