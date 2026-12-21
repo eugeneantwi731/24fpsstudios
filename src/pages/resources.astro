@@ -1,121 +1,77 @@
 ---
+// Resources: coming-soon page. When real guides, templates and rigs exist, replace this
+// with the list. The illustration is inline so it can float gently.
 import BaseLayout from '../layouts/BaseLayout.astro';
-
-const decodeCreateInspire = '/images/decode-create-inpire.svg';
-const heroIllustration = '/images/24fps-illustration.png';
 ---
 
-<BaseLayout title="Home">
-  <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <img
-          src={decodeCreateInspire}
-          alt="Decode. Create. Inspire."
-          class="hero-headline"
-          width="1200"
-          height="750"
-        />
-      </div>
+<BaseLayout title="Resources" description="Guides, templates, rigs and workshop recordings from the 24fps crew.">
+  <main class="rs">
+    <img class="rs-sticker" src="/images/headings/resources.svg" alt="Resources" />
+    <svg class="rs-hero-art" viewBox="0 0 960 500" role="img" aria-label="A folder of animation resources surrounded by a 3D cube, a paint palette, a pencil and a clapperboard">
+<circle cx="480" cy="280" r="190" fill="#FFE3EA"/><circle cx="220" cy="300" r="120" fill="#DDF7F7"/><circle cx="750" cy="270" r="125" fill="#FFF4CC"/><circle cx="640" cy="120" r="50" fill="#F1E6FA"/>
+<ellipse cx="480" cy="448" rx="230" ry="16" fill="#1A1A1A" opacity=".08"/>
 
-      <div class="hero-visual">
-        <img
-          src={heroIllustration}
-          alt="24fps animators and illustrators at work, sketching on tablets"
-          class="hero-illustration"
-          width="1080"
-          height="1080"
-        />
-      </div>
-    </div>
-  </section>
+<!-- keyframe curve -->
+<g class="rs-fl rs-f3"><path d="M600 128c50-60 110 40 170-10s70-40 110-20" fill="none" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>
+<path d="M600 116l12 12-12 12-12-12z" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M700 118l12 12-12 12-12-12z" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M820 86l12 12-12 12-12-12z" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+<!-- clapperboard -->
+<g class="rs-fl rs-f2"><g transform="rotate(-10 150 130)"><rect x="96" y="120" width="110" height="74" rx="8" fill="#1A1A1A" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M96 136h110" stroke="#fff" stroke-width="3"/><text x="112" y="178" font-family="Raleway,sans-serif" font-weight="900" font-size="30" fill="#fff">24</text><text x="152" y="178" font-family="Raleway,sans-serif" font-weight="900" font-size="22" fill="#E8386D">fps</text>
+<g transform="rotate(-14 96 120)"><rect x="96" y="100" width="112" height="20" rx="3" fill="#fff" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M114 99l-10 18M136 99l-10 18M158 99l-10 18M180 99l-10 18M202 99l-10 18" stroke="#1A1A1A" stroke-width="7"/></g></g></g>
+
+<!-- 3D primitives -->
+<g class="rs-fl rs-f1"><path d="M210 236l70 34v80l-70 34-70-34v-80z" fill="#fff" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M140 270l70 34 70-34M210 304v80" fill="none" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M210 304l70-34v80l-70 34z" fill="#E8386D" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g class="rs-fl rs-f3"><circle cx="110" cy="392" r="34" fill="#3FD3D5" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M86 380c8-14 26-20 40-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></g>
+<g class="rs-fl rs-f2"><path d="M312 404l26-64 26 64z" fill="#F5C842" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="338" cy="404" rx="26" ry="7" fill="#F5C842" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+<!-- folder: back, papers, front -->
+<g class="rs-fl rs-f0">
+<path d="M366 196v-26c0-7 5-12 12-12h84c5 0 8 2 10 6l12 20h126c8 0 14 6 14 14v190H366z" fill="#9F6ACD" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="rotate(-8 450 220)"><rect x="380" y="128" width="170" height="160" rx="6" fill="#fff" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="396" y="144" width="66" height="48" rx="3" fill="#FFCCD9" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="470" y="144" width="66" height="48" rx="3" fill="#C4F2F2" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="396" y="202" width="66" height="48" rx="3" fill="#FFF0B3" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="470" y="202" width="66" height="48" rx="3" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="429" cy="164" r="8" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M414 188c4-10 26-10 30 0" fill="none" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M478 182l14-16 10 10 10-8 14 14" fill="none" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M480 222h40M480 232h26" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/></g>
+<g transform="rotate(10 560 200)"><rect x="510" y="122" width="120" height="150" rx="6" fill="#C4F2F2" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M530 152h80M530 172h80M530 192h56M530 212h70" stroke="#0A7E80" stroke-width="4" stroke-linecap="round"/></g>
+<g transform="rotate(20 650 170)"><rect x="604" y="118" width="54" height="120" rx="4" fill="#1A1A1A" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M612 128v100M650 128v100" stroke="#fff" stroke-width="6" stroke-dasharray="6 8"/><rect x="618" y="136" width="22" height="24" rx="2" fill="#F5C842"/><rect x="618" y="168" width="22" height="24" rx="2" fill="#E8386D"/><rect x="618" y="200" width="22" height="24" rx="2" fill="#3FD3D5"/></g>
+<path d="M332 262c0-8 6-14 14-14h288c9 0 15 8 13 16l-24 128c-1 7-7 12-14 12H366c-7 0-13-5-14-12z" fill="#B992E0" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="426" y="300" width="110" height="38" rx="8" fill="#fff" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M442 314h64M442 324h40" stroke="#1A1A1A" stroke-width="3.5" stroke-linecap="round" opacity=".4"/>
+</g>
+
+<!-- palette and brush -->
+<g class="rs-fl rs-f1"><path d="M690 262c40-40 130-36 156 8 18 30-4 54-30 46-18-6-30 2-28 18 2 20-14 34-42 34-48 0-86-58-56-106z" fill="#fff" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="724" cy="272" r="13" fill="#E8386D" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="768" cy="256" r="13" fill="#F5C842" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="810" cy="268" r="13" fill="#3FD3D5" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="716" cy="318" r="13" fill="#9F6ACD" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="758" cy="312" r="10" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="rotate(-38 800 360)"><rect x="790" y="300" width="18" height="110" rx="8" fill="#F5C842" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="788" y="290" width="22" height="18" rx="3" fill="#d9d4df" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M790 290c0-22 8-38 9-46 1 8 9 24 9 46z" fill="#E8386D" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+
+<!-- pencil -->
+<g class="rs-fl rs-f3"><g transform="rotate(-14 690 420)"><rect x="600" y="406" width="150" height="24" rx="4" fill="#F5C842" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M750 406l34 12-34 12z" fill="#fff" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M772 414l12 4-12 4z" fill="#1A1A1A"/><rect x="584" y="406" width="20" height="24" rx="4" fill="#FFCCD9" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M612 418h130" stroke="#1A1A1A" stroke-width="3" opacity=".25"/></g></g>
+
+<!-- play button -->
+<g class="rs-fl rs-f2"><circle cx="300" cy="120" r="30" fill="#3FD3D5" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M292 106l22 14-22 14z" fill="#fff" stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round"/></g>
+
+<g class="rs-tw"><path d="M70 234c2.88 9.92 6.08 13.12 16 16-9.92 2.88-13.12 6.08-16 16-2.88-9.92-6.08-13.12-16-16 9.92-2.88 13.12-6.08 16-16z" fill="#F5C842" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/><path d="M880 196c2.52 8.68 5.32 11.479999999999999 14 14-8.68 2.52-11.479999999999999 5.32-14 14-2.52-8.68-5.32-11.479999999999999-14-14 8.68-2.52 11.479999999999999-5.32 14-14z" fill="#E8386D" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/><path d="M520 58c2.16 7.4399999999999995 4.5600000000000005 9.84 12 12-7.4399999999999995 2.16-9.84 4.5600000000000005-12 12-2.16-7.4399999999999995-4.5600000000000005-9.84-12-12 7.4399999999999995-2.16 9.84-4.5600000000000005 12-12z" fill="#9F6ACD" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/><path d="M410 460c1.7999999999999998 6.2 3.8 8.2 10 10-6.2 1.7999999999999998-8.2 3.8-10 10-1.7999999999999998-6.2-3.8-8.2-10-10 6.2-1.7999999999999998 8.2-3.8 10-10z" fill="#3FD3D5" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/><path d="M900 389c1.98 6.82 4.18 9.02 11 11-6.82 1.98-9.02 4.18-11 11-1.98-6.82-4.18-9.02-11-11 6.82-1.98 9.02-4.18 11-11z" fill="#9F6ACD" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/></g>
+</svg>
+    <h1>Coming soon<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 C30 2.5 66 3.5 98 6" vector-effect="non-scaling-stroke"/></svg></h1>
+    <p>Guides, templates, rigs and workshop recordings from the 24fps crew.</p>
+  </main>
 </BaseLayout>
 
-<style>
-  .hero {
-    position: relative;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    padding: 140px 3vw 2rem;
-  }
-
-  .hero-inner {
-    width: 100%;
-    max-width: 1600px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    align-items: center;
-    gap: 0;
-  }
-
-  .hero-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2rem;
-  }
-
-  .hero-headline {
-    width: 100%;
-    max-width: 1400px;   /* was 1000px */
-    height: auto;
-    display: block;
-    margin-top: -5rem;    /* new */
-  }
-
-  .hero-visual {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .hero-illustration {
-    width: 100%;
-    max-width: 1800px;   /* was 1200px */
-    height: auto;
-    display: block;
-    margin-top: -4rem;    /* new */
-  }
-
-  @media (max-width: 960px) {
-    .hero-inner {
-      grid-template-columns: 1fr;
-      gap: 1rem;
-      text-align: center;
-    }
-
-    .hero-copy {
-      align-items: center;
-      order: 1;
-    }
-
-    .hero-headline {
-      max-width: 520px;
-      margin: 0 auto;
-    }
-
-    .hero-visual {
-      order: 2;
-    }
-
-    .hero-illustration {
-      max-width: 460px;
-    }
-  }
-
-  @media (max-width: 560px) {
-    .hero {
-      padding: 96px 5vw 3rem;
-    }
-
-    .hero-headline {
-      max-width: 360px;
-    }
-
-    .hero-illustration {
-      max-width: 320px;
-    }
-  }
+<style is:global>
+.rs{--pink:#E8386D;font-family:Raleway,sans-serif;color:#1A1A1A;max-width:1100px;margin:0 auto;padding:8.5rem 28px 80px;text-align:center}
+.rs-sticker{display:block;width:min(420px,80%);margin:0 auto}
+.rs-hero-art{display:block;width:100%;max-width:960px;height:auto;margin:10px auto 0}
+.rs h1{display:inline-block;position:relative;margin-top:18px;font-size:clamp(40px,6vw,64px);font-weight:900;letter-spacing:-1.5px;padding-bottom:14px}
+.rs h1 svg{position:absolute;left:0;bottom:0;width:100%;height:14px;fill:none;stroke:var(--pink);stroke-width:5;stroke-linecap:round}
+.rs p{font-size:19px;font-weight:700;color:#55555e;margin:14px auto 0;line-height:1.5;max-width:620px}
+/* everything floats gently, each at its own pace */
+.rs-fl{animation:rs-bob 5s ease-in-out infinite;transform-box:fill-box}
+.rs-f1{animation-delay:-1.2s}.rs-f2{animation-delay:-2.4s;animation-duration:6s}.rs-f3{animation-delay:-3.6s;animation-duration:5.5s}
+.rs-f0{animation-duration:7s}
+@keyframes rs-bob{0%,100%{translate:0 0}50%{translate:0 -10px}}
+.rs-tw path{transform-box:fill-box;transform-origin:center;animation:rs-tw 2.8s ease-in-out infinite}
+.rs-tw path:nth-child(2){animation-delay:-.7s}.rs-tw path:nth-child(3){animation-delay:-1.4s}.rs-tw path:nth-child(4){animation-delay:-2.1s}.rs-tw path:nth-child(5){animation-delay:-1s}
+@keyframes rs-tw{0%,100%{scale:1}50%{scale:.7}}
+@media (prefers-reduced-motion:reduce){.rs-fl,.rs-tw path{animation:none}}
+@media (max-width:640px){.rs{padding-top:7rem}.rs p{font-size:16px}}
 </style>
