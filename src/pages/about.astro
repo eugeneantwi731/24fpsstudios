@@ -38,14 +38,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div class="ab-open__center">
       <img src="/images/about/about-24fps.svg" alt="About 24fps">
       <p>A student-led animation club and studio at KNUST, making films the way <b>real studios</b> do.</p>
-      <a class="ab-explore" href="#ab-who"><svg class="ab-explore__arrow" viewBox="0 0 15.89 39.23" fill="none" aria-hidden="true"><path class="ab-explore__line" pathLength="1" d="M1.68 0.87c-1.16,6.38 -2.28,16.94 5.91,19.17 8.3,2.26 10.25,-11.77 2.78,-8.44 -4.81,2.15 -4.68,9.95 -3.75,14.26 0.91,4.24 2.54,8.58 4.4,12.49" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path class="explore__head" d="M14.6 29.4C13.56 31.69 11.52 36.09 11.02 38.35C11.02 38.35 3.6 34.26 2.58 33.23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Explore our story</span></a>
+      <a class="ab-explore" href="#ab-who"><svg class="ab-explore__arrow" viewBox="0 0 15.89 39.23" fill="none" aria-hidden="true"><path class="ab-explore__line" pathLength="1" d="M1.68 0.87c-1.16,6.38 -2.28,16.94 5.91,19.17 8.3,2.26 10.25,-11.77 2.78,-8.44 -4.81,2.15 -4.68,9.95 -3.75,14.26 0.91,4.24 2.54,8.58 4.4,12.49" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path class="ab-explore__head" d="M14.6 29.4C13.56 31.69 11.52 36.09 11.02 38.35C11.02 38.35 3.6 34.26 2.58 33.23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Explore our story</span></a>
     </div>
   </header>
 
   <!-- 2. who we are -->
   <section data-dof class="ab-wrap ab-who" id="ab-who">
     <img loading="lazy" decoding="async" class="ab-sticker" src="/images/about/who-we-are.svg" alt="Who we are">
-    <p class="ab-statement">Since <span class="ab-chip ab-chip--y">2025</span>, <span class="ab-chip ab-chip--t">30+</span> students in <img loading="lazy" decoding="async" class="ab-crest" src="/images/knust-crest.svg" alt="KNUST"> KNUST's Department of Communication Design have been making original films together, <em>each one owning a real role in production.</em></p>
+    <p class="ab-statement">Since <span class="ab-chip ab-chip--y">2025</span>, <span class="ab-chip ab-chip--t">30+</span> students in KNUST's Department of Communication Design have been making original films together, <em>each one owning a real role in production.</em></p>
     <p class="ab-who__note">Beginners learn next to more experienced animators, and everyone leaves with work they can show and the habits studios look for.</p>
   </section>
 
@@ -92,7 +92,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <section data-dof class="ab-wrap ab-sup">
     <div class="ab-sup__head"><img loading="lazy" decoding="async" class="ab-sticker" src="/images/headings/supporters.svg" alt="Supporters"><p>The people and organisations who back the crew and help the work happen.</p></div>
     <div class="ab-logos">
-      <div class="ab-logo ab-glass ab-c-gasa"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/gasa.svg" alt="GASA" style="height:64px"></div><b>GASA</b><span>Graphic Art Students' Association</span></div>
+      <div class="ab-logo ab-glass ab-c-gasa"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/gasa.svg" alt="GASA" style="height:64px"></div><b>GASA</b><span>Graphic Arts Students' Association, KNUST</span></div>
       <div class="ab-logo ab-glass ab-c-ea"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/eugene-antwi-mark.svg" alt="Eugene Antwi logo" style="height:84px"></div><img loading="lazy" decoding="async" class="ab-wordmark" src="/images/about/partners/eugene-antwi-wordmark-white.svg" alt="Eugene Antwi"><span>Creative technologist</span></div>
       <div class="ab-logo ab-glass ab-c-kobesh"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/kobesh-pictures.svg" alt="Kobesh Pictures" style="height:60px"></div><b>Kobesh Pictures</b><span>Film and animation</span></div>
     </div>
@@ -127,7 +127,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <div class="ab-field"><label for="f-subject">Subject <i>*</i></label><div class="ab-box"><input id="f-subject" name="subject" required placeholder="What is this about?"></div></div>
         <div class="ab-field"><label for="f-msg">Message <i>*</i></label><div class="ab-box ab-box--area"><textarea id="f-msg" name="message" rows="4" required placeholder="Tell us what's on your mind"></textarea></div></div>
         <p class="ab-form__err" id="ab-formError" role="alert"></p>
-        <button class="ab-send" type="submit" id="ab-send"><span>Send message</span><svg class="ab-plane" aria-hidden="true"><use href="#ab-i-send"/></svg></button>
+        <button class="ab-send" type="submit" id="ab-send"><span>Send message</span><img class="ab-plane" src="/images/paper-plane-white.svg" alt="" aria-hidden="true"></button>
       </form>
       <div class="ab-done" id="ab-done" hidden><svg aria-hidden="true"><use href="#ab-i-check"/></svg><b>Almost there.</b><p>Your email app should have opened with your message ready. Press send there and we will reply soon.</p></div>
     </div>
@@ -138,11 +138,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style is:global>
-.ab-main{--pink:#E8386D;--teal:#3FD3D5;--yellow:#F5C842;--purple:#9F6ACD;--black:#1A1A1A;--ink:#2b2620;--grey:#888;--font:"Raleway",sans-serif;--hand:"Gochi Hand",cursive;font-family:var(--font);background:#fff;color:var(--black);overflow-x:hidden}
-.ab-main *{box-sizing:border-box;margin:0;padding:0}
-.ab-main a{color:inherit;text-decoration:none}
-.ab-main button,.ab-main input,.ab-main textarea,.ab-main select{font:inherit;color:inherit}
-.ab-main button{background:none;border:0;cursor:pointer}
+.ab-main{--pink:#E8386D;--teal:#3FD3D5;--yellow:#F5C842;--purple:#9F6ACD;--black:#1A1A1A;--ink:#2b2620;--grey:#888;--font:"Raleway",sans-serif;--hand:"Gochi Hand",cursive;font-family:var(--font);background:#fff;color:var(--black);overflow-x:clip}
+.ab-main :where(*){box-sizing:border-box;margin:0;padding:0}
+.ab-main :where(a){color:inherit;text-decoration:none}
+.ab-main :where(button,input,textarea,select){font:inherit;color:inherit}
+.ab-main :where(button){background:none;border:0;cursor:pointer}
 @font-face{font-family:"Gochi Hand";src:url(/fonts/GochiHand.ttf) format("truetype");font-display:swap}
 .ab-wrap{max-width:1180px;margin:0 auto;padding:0 28px}
 .ab-sticker{display:block;height:170px;margin-left:-16px}
@@ -155,7 +155,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   clip-path:polygon(3% 8%,10% 0,22% 9%,35% 1%,48% 8%,62% 0,76% 9%,89% 1%,100% 10%,97% 92%,88% 100%,75% 91%,61% 100%,47% 92%,33% 100%,20% 91%,8% 100%,0 90%)}
 
 /* ── 1. opening: sticker in the middle, crew photos pinned around it ── */
-.ab-open{position:relative;max-width:1240px;margin:0 auto;padding:130px 28px 40px;min-height:640px;display:grid;place-items:center}
+.ab-open{position:relative;max-width:1240px;margin:0 auto;padding:170px 28px 40px;min-height:760px;display:grid;place-items:center}
 .ab-open__center{position:relative;z-index:2;text-align:center;max-width:560px}
 .ab-open__center img{width:min(520px,100%);display:block;margin:0 auto}
 .ab-open__center p{font-size:20px;font-weight:700;line-height:1.55;color:#33333b;margin-top:10px}
@@ -163,8 +163,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 .ab-polaroid{position:absolute;width:210px;background:#fff;padding:10px 10px 0;box-shadow:0 18px 30px -14px rgba(40,25,10,.35),0 0 0 1px rgba(0,0,0,.05);transform:rotate(var(--r))}
 .ab-polaroid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .ab-polaroid figcaption{font-family:var(--hand);font-size:20px;color:var(--ink);text-align:center;padding:8px 4px 12px;line-height:1.1}
-.ab-p1{left:2%;top:70px;--r:-7deg}.ab-p2{left:6%;bottom:10px;--r:5deg;width:190px}
-.ab-p3{right:3%;top:90px;--r:6deg}.ab-p4{right:7%;bottom:0;--r:-4deg;width:190px}
+.ab-p1{left:2%;top:150px;--r:-7deg}.ab-p2{left:6%;bottom:10px;--r:5deg;width:190px}
+.ab-p3{right:3%;top:170px;--r:6deg}.ab-p4{right:7%;bottom:0;--r:-4deg;width:190px}
 
 /* ── 2. who we are: one wide glass panel, then mission / vision / values ── */
 /* same hand-drawn scroll cue as the homepage hero */
@@ -180,7 +180,6 @@ html{scroll-behavior:smooth}
 .ab-statement em{font-style:normal;color:var(--pink)}
 .ab-chip{display:inline-block;padding:0 14px;border-radius:14px;transform:rotate(var(--r,-2deg));line-height:1.25;margin:0 2px;border:3px solid var(--black);box-shadow:4px 4px 0 var(--black)}
 .ab-chip--y{background:var(--yellow)}.ab-chip--t{background:var(--teal);--r:2deg}
-.ab-statement .ab-crest{height:.95em;vertical-align:-.12em;margin:0 2px}
 .ab-who__note{font-size:18px;font-weight:500;line-height:1.7;color:#44444c;max-width:620px;margin-top:26px}
 
 /* ── 3. why it started: three storyboard panels ── */
@@ -333,6 +332,7 @@ a.ab-info__card:hover{transform:scale(1.03);box-shadow:0 24px 40px -20px rgba(23
 .ab-send:hover{background:#d42a5d;box-shadow:0 14px 30px -8px rgba(232,56,109,.7)}
 .ab-send[disabled]{opacity:.7;cursor:wait}
 .ab-send svg{width:20px;height:20px}
+.ab-send .ab-plane{width:34px;height:auto;display:block}
 /* the paper plane is the arrow: it lifts off on hover and flies away when the message is sent */
 .ab-send{overflow:hidden}
 .ab-send .ab-plane{transition:transform .45s cubic-bezier(.22,1,.36,1)}

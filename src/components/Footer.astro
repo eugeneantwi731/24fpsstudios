@@ -227,10 +227,10 @@ const year = new Date().getFullYear();
     font: 600 clamp(0.95rem, 1.15vw, 1.3rem)/1.2 'Raleway', sans-serif;
     color: #fff;
     text-decoration: none;
-    transition: color 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.5, 0.5, 1);
+    transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.5, 1);
   }
   .flink svg { width: clamp(18px, 1.5vw, 25px); height: clamp(18px, 1.5vw, 25px); color: #FF2D5F; flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.5, 1); }
-  .flink:hover { color: #FF7DA3; transform: translateX(4px); }
+  .flink:hover, .flink:active, .flink:focus-visible { color: #FF2D5F; transform: translateX(4px); }
   .flink:hover svg { transform: translateX(6px); }
 
   /* ── get in touch ── */

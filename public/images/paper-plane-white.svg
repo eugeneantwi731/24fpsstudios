@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="#FFFFFF">
+  <!-- underside of the plane, shaded so it reads as folded paper -->
+  <path d="M46.2 30.4c1.9 5.8 3.9 11.6 5.8 17.4C60 34 68 20 76 6.2 66 14.3 56.1 22.4 46.2 30.4Z" fill="rgba(255,255,255,.35)"/>
+  <!-- top wing, edges slightly bowed so it reads as drawn -->
+  <path d="M76 6.2C62 11.3 48 16.6 34 21.9c4.1 2.8 8.1 5.6 12.2 8.5C56.1 22.4 66 14.3 76 6.2Z" fill="#E8386D"/>
+  <!-- looping flight trail, same loop idea as the scroll cue -->
+  <path d="M4 52.5c7.6-1.6 15.5-5.1 19.6-11.3 3.4-5.2-.6-10.6-5.4-7.6-4.6 2.9-1.4 10.4 5.3 8.1 3.6-1.2 6.2-4 8.2-7" stroke-dasharray="3.2 5.2"/>
+</svg>
