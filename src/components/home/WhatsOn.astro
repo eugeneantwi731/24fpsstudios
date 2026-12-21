@@ -119,7 +119,7 @@ const show = poster || tickets.length > 0 || notice || past || feedPosts.length 
 @font-face{font-family:"Gochi Hand";src:url(/fonts/GochiHand.ttf) format("truetype");font-display:swap}
 .wo{--pink:#E9295D;--teal:#3FD3D5;--yellow:#FEC843;--purple:#9F6ACD;--black:#1A1A1A;--off:#F8F5F5;--muted:#6B7280;--chalk:#2b2620;--display:"Luckiest Guy",Raleway,sans-serif;--hand:"Gochi Hand","Comic Sans MS",cursive;font-family:Raleway,system-ui,sans-serif;color:var(--black)}
 .wo a{color:inherit;text-decoration:none}
-.wo{max-width:1400px;margin:0 auto;padding:64px 32px 90px}
+.wo{max-width:1400px;margin:0 auto;padding:64px 32px 90px;overflow-x:clip}
 .wo__head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
 .wo__head img{height:118px;margin-left:-10px;display:block}
 .wo__all{font-size:.85rem;font-weight:800;letter-spacing:.06em;color:var(--pink);margin-bottom:16px;display:inline-flex;gap:8px;align-items:center}
@@ -250,6 +250,7 @@ const show = poster || tickets.length > 0 || notice || past || feedPosts.length 
 .wo-past__note{font-family:var(--hand);font-size:20px;color:var(--pink);margin-top:6px;transform:rotate(-2deg);display:inline-block}
 
 @media (max-width:980px){
+  .wo-mark{left:-8px;top:-8px;width:calc(100% + 16px);height:calc(100% + 16px)}
   .wo-doodle{display:none}
   .wo{padding:48px 16px 70px}
   .wo__head img{height:84px}
