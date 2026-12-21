@@ -42,3 +42,17 @@ export const zone = {
     { key: 'inspire', title: 'Inspire.', text: 'We grow together.', more: 'Mentorship and shared projects turn beginners into confident animators and storytellers.' },
   ],
 };
+
+// Featured works reel (the film-band carousel under the About card).
+// Leave the list empty and the section does not appear at all. Add one entry per
+// real film, using real stills from members:
+//   {
+//     still: '/images/featured/title.jpg',   // 16:9 image shown in the frame
+//     video: '/video/title.mp4',             // optional short, muted clip that plays in the spotlight
+//     hold: 7,                                // optional seconds in the spotlight (default 4.5, or 7 with a video)
+//     color: 'pink',                          // pink | teal | yellow | purple
+//     type: '2D Short', runtime: '2:45', year: '2026',
+//     title: 'Film title', log: 'One line about the film.', credit: 'Directed by …',
+//     href: '/work/film-slug',
+//   }
+export const featuredWorks = [];

@@ -237,7 +237,16 @@
   .submit-btn { display: inline-flex; align-items: center; gap: 10px; background: var(--pink); color: white; font-family: 'Raleway', sans-serif; font-size: 0.88rem; font-weight: 900; letter-spacing: 0.08em; padding: 15px 34px; border: none; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(233,41,93,0.4); transition: background 0.2s, transform 0.15s, box-shadow 0.2s; }
   .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(233,41,93,0.45); }
   .submit-btn:disabled { opacity: 0.7; cursor: default; transform: none; }
-  .submit-btn__icon { width: 16px; height: 16px; }
+  .submit-strip__center { display: flex; align-items: center; gap: 18px; }
+  .submit-sparks { width: clamp(22px, 3vw, 29px); height: auto; flex-shrink: 0; position: relative; top: -20px; }
+  .submit-sparks--left  { transform: scaleX(-1); }
+  .submit-sparks--right { transform: scaleX(1); }
+  .submit-btn__label { text-transform: uppercase; }
+  .submit-btn__icon { width: 18px; height: 18px; flex-shrink: 0; transition: transform 0.25s ease; }
+  .submit-btn:hover:not(:disabled) .submit-btn__icon { animation: submit-arrow 0.75s ease-in-out infinite; }
+  @keyframes submit-arrow { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+  @media (prefers-reduced-motion: reduce) { .submit-btn:hover:not(:disabled) .submit-btn__icon { animation: none; } }
+
 
   /* ── SUCCESS STATE ── */
   .success-state {

@@ -287,10 +287,14 @@ import '../styles/join.css';
         <!-- ══ SUBMIT ══ -->
         <div class="submit-strip">
           <div class="form-level-error" id="form-level-error" style="display:none"></div>
-          <button type="submit" class="submit-btn" id="submit-btn">
-            <span class="submit-btn__label">Submit Application</span>
-            <svg viewBox="0 0 20 20" fill="none" class="submit-btn__icon"><path d="M3 10h14M11 4l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <div class="submit-strip__center">
+            <img src="/images/three-sparks.svg" class="submit-sparks submit-sparks--left" alt="" aria-hidden="true" />
+            <button type="submit" class="submit-btn" id="submit-btn">
+              <span class="submit-btn__label">Submit Application</span>
+              <svg viewBox="0 0 20 20" fill="none" class="submit-btn__icon" aria-hidden="true"><path d="M3 10h14M11 4l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <img src="/images/three-sparks.svg" class="submit-sparks submit-sparks--right" alt="" aria-hidden="true" />
+          </div>
         </div>
 
       </form>

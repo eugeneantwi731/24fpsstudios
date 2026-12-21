@@ -1,0 +1,474 @@
+---
+// Featured works: the film-reel carousel. Films come from `featuredWorks` in
+// src/data/home.js. With no films the whole section stays out of the page, so
+// nothing invented ever shows. See the comment there for the shape of an entry.
+import { featuredWorks } from '../../data/home.js';
+const films = featuredWorks ?? [];
+---
+
+{films.length > 0 && (
+  <section class="fw" id="featured-works" aria-roledescription="carousel" aria-label="Featured works">
+    <div class="fw__head">
+      <img src="/images/headings/featured-works.svg" alt="Featured Works" />
+      <a class="fw__all" href="/work">VIEW ALL WORK
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+    </div>
+
+    <ul class="fw__data" hidden>
+      {films.map((f) => (
+        <li
+          data-still={f.still}
+          data-video={f.video}
+          data-hold={f.hold}
+          data-color={f.color}
+          data-type={f.type}
+          data-runtime={f.runtime}
+          data-year={f.year}
+          data-title={f.title}
+          data-log={f.log}
+          data-credit={f.credit}
+          data-href={f.href}
+        ></li>
+      ))}
+    </ul>
+
+    <div class="fw-reel" id="fw-reel">
+      <div class="fw-track" id="fw-track"></div>
+    </div>
+
+    <div class="fw__info">
+      <div class="fw__text" id="fw-info" aria-live="polite">
+        <p class="fw__meta" id="fw-meta"></p>
+        <h3 class="fw__title" id="fw-title"></h3>
+        <p class="fw__log" id="fw-log"></p>
+        <p class="fw__credit" id="fw-credit"></p>
+      </div>
+      <div class="fw__segs" id="fw-segs" role="tablist" aria-label="Choose a film"></div>
+    </div>
+  </section>
+)}
+
+<style is:global>
+  .fw { --pink: #E9295D; --teal: #3FD3D5; --yellow: #FEC843; --purple: #9F6ACD; --black: #1A1A1A; --muted: #6B7280; font-family: 'Raleway', sans-serif; color: var(--black); }
+  
+  .fw { padding: 70px 0 90px; overflow: hidden; }
+  .fw__head { max-width: 1200px; margin: 0 auto 10px; padding: 0 40px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .fw__head img { height: 120px; width: auto; margin-left: -12px; display: block; }
+  .fw__all { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.06em; color: var(--pink); text-decoration: none; display: inline-flex; gap: 8px; align-items: center; margin-bottom: 18px; }
+  .fw__all svg { width: 16px; height: 16px; transition: transform .2s; }
+  .fw__all:hover svg { transform: translateX(4px); }
+
+  /* the reel: sizes are set from JS through these variables */
+  .fw-reel { --small-cell: 324px; --big-cell: 576px; --band: 220px; --pad: 46px; position: relative; height: calc((var(--big-cell) - 28px) * 0.5625 + 80px); }
+  .fw-reel { perspective: 1100px; perspective-origin: 50% 50%; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .fw-reel.is-dragging { cursor: grabbing; }
+  .fw-reel.is-dragging .fw-cell { cursor: grabbing; }
+  .fw-track { position: absolute; left: 0; top: 50%; display: flex; align-items: center; transform: translate(0, -50%); transform-style: preserve-3d; }
+  .fw-track.anim { transition: transform .9s cubic-bezier(.65,.05,.25,1); }
+
+  /* one film cell = a piece of hand-drawn film band + its frame */
+  .fw-cell {
+    position: relative; flex: none; width: var(--small-cell);
+    height: calc((var(--big-cell) - 28px) * 0.5625 + 20px);
+    cursor: pointer; transform-style: preserve-3d;
+  }
+  /* each cell is cut into thin vertical slices so the strip (and the pictures on it) can bend smoothly */
+  .fw-slice {
+    position: absolute; top: 0; height: 100%;
+    left: calc(var(--k) * 100% / var(--K)); width: calc(100% / var(--K));
+    overflow: hidden; backface-visibility: hidden; transform-origin: 50% 50%; will-change: transform;
+  }
+  .fw-slice__in {
+    position: absolute; top: 0; height: 100%;
+    left: calc(var(--k) * -100%); width: calc(var(--K) * 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .fw-slice__in::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--band); transform: translateY(-50%);
+    background: url('/images/featured/film-band.svg') repeat-x left center / auto 100%;
+  }
+  .fw-slice__img {
+    pointer-events: none;
+    position: relative; width: calc(var(--small-cell) - var(--pad) * 2); aspect-ratio: 16 / 9;
+    border-radius: 6px; background-size: cover; background-position: center;
+    filter: saturate(.75) brightness(.8); transition: filter .4s, opacity .35s;
+  }
+  .fw-cell:not(.is-active):hover .fw-slice__img { filter: none; }
+  .fw-cell.is-active .fw-slice__img { opacity: 0; }
+
+  /* the spotlight frame: flat, lifted in front of the bent strip */
+  .fw-frame {
+    position: absolute; left: 50%; top: 50%; z-index: 3;
+    width: calc(var(--small-cell) - var(--pad) * 2); aspect-ratio: 16 / 9;
+    opacity: 0; pointer-events: none; border-radius: 6px;
+    transform: translate(-50%, -50%);
+  }
+  .fw-track.anim .fw-frame { transition: width .9s cubic-bezier(.65,.05,.25,1), opacity .35s, box-shadow .6s; }
+  .fw-track.anim .fw-cell { transition: width .9s cubic-bezier(.65,.05,.25,1); }
+  /* while dragging, the spotlight frame sinks back into the strip quickly */
+  .fw-track.dragging .fw-cell { transition: width .35s ease-out; }
+  .fw-track.dragging .fw-frame { transition: width .35s ease-out, opacity .25s; }
+  .fw-frame .fw-clip { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; }
+  .fw-frame .fw-still, .fw-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; }
+  .fw-frame video { opacity: 0; transition: opacity .4s; }
+  .fw-frame__ink { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); z-index: 2; pointer-events: none; overflow: visible; }
+
+  .fw-cell.is-active { width: var(--big-cell); }
+  .fw-cell.is-active .fw-frame {
+    opacity: 1; width: calc(var(--big-cell) - 28px);
+    box-shadow: 0 0 26px 0 color-mix(in srgb, var(--c) 22%, transparent), 0 18px 30px -16px rgba(0,0,0,.45);
+  }
+  .fw-cell.is-active .fw-frame .fw-still { animation: fw-drift var(--hold, 4.5s) linear both; }
+  .fw-cell.is-active .fw-frame video.is-playing { opacity: 1; }
+  @keyframes fw-drift { from { transform: scale(1); } to { transform: scale(1.08) translate(-1.5%, -1%); } }
+
+  .fw-cell:focus-visible { outline: none; }
+  .fw-cell:focus-visible .fw-slice__img, .fw-cell:focus-visible .fw-frame { box-shadow: 0 0 0 3px var(--teal); }
+
+
+  /* ── info under the reel ── */
+  .fw__info { max-width: 640px; margin: 14px auto 0; padding: 0 24px; }
+  .fw__text { text-align: center; min-height: 150px; }
+  .fw__meta { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 72%, #000); }
+  .fw__meta span { color: var(--muted); font-weight: 700; }
+  .fw__title { font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 900; letter-spacing: -0.01em; line-height: 1.1; margin: 6px 0 6px; }
+  .fw__log { font-size: 0.98rem; font-weight: 500; color: #4b4b55; line-height: 1.55; }
+  .fw__credit { font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-top: 8px; }
+  .fw__text > * { transition: opacity .35s, transform .35s; }
+  .fw__text.swap > * { opacity: 0; transform: translateY(8px); }
+
+  /* sketchy dot indicators: the active one stretches into a bar that fills */
+  .fw__segs { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px auto 0; }
+  .fw-seg {
+    position: relative; flex: none; width: 15px; height: 15px; padding: 0; cursor: pointer;
+    background: transparent; border: 2.2px solid var(--black);
+    border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;          /* slightly lopsided, like a pen-drawn circle */
+    transition: width .5s cubic-bezier(.3,1.35,.5,1), background .25s, border-radius .5s;
+  }
+  .fw-seg::before {                                               /* a second, looser pencil loop around it */
+    content: ""; position: absolute; inset: -4px -3px -3px -4px; pointer-events: none;
+    border: 1.4px solid rgba(26,26,26,.55);
+    border-radius: 40% 60% 38% 62% / 62% 40% 60% 38%;
+    transform: rotate(-9deg) translate(1px, -1px);
+  }
+  .fw-seg::after { content: ""; position: absolute; inset: -10px -6px; }   /* bigger tap area */
+  .fw-seg__fill { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+  .fw-seg__fill i { position: absolute; inset: 0; width: 0; background: var(--sc, var(--black)); }
+  .fw-seg.is-done { background: var(--black); }
+  .fw-seg.is-active {
+    width: 62px;
+    border-radius: 10px 7px 9px 11px / 9px 10px 7px 9px;
+  }
+  .fw-seg.is-active::before { border-radius: 12px 9px 11px 13px / 11px 12px 9px 11px; transform: rotate(-1.5deg); }
+  .fw-seg:not(.is-active):hover { background: rgba(26,26,26,.18); }
+  .fw-seg.is-done:hover { background: var(--black); }
+  .fw-seg:focus-visible { outline: 2px solid var(--teal); outline-offset: 5px; }
+
+  @media (max-width: 760px) {
+    .fw__head { padding: 0 20px; }
+    .fw__head img { height: 84px; }
+    .fw__log { font-size: 0.9rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fw-track.anim, .fw-track.anim .fw-cell, .fw-track.anim .fw-frame { transition: none !important; }
+    .fw-cell.is-active .fw-frame .fw-still { animation: none; }
+  }
+
+</style>
+
+<script>
+(function () {
+  const section = document.getElementById('featured-works');
+  const reel = document.getElementById('fw-reel');
+  const track = document.getElementById('fw-track');
+  const films = [...section.querySelectorAll('.fw__data li')].map((li) => ({ ...li.dataset }));
+  const N = films.length;
+  if (!N) return;
+  const COLORS = { pink: 'var(--pink)', teal: 'var(--teal)', yellow: 'var(--yellow)', purple: 'var(--purple)' };
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EASE_MS = 900;
+  const SLICES = 12;
+
+  // hand-drawn white border, drawn once per frame
+  const inkBorder = () => {
+    const j = () => (Math.random() * 1.2 - 0.6).toFixed(2);
+    const d = `M${2+ +j()} ${2+ +j()} L${50+ +j()} ${1.5+ +j()} L${98+ +j()} ${2+ +j()} L${98.5+ +j()} ${50+ +j()} L${98+ +j()} ${98+ +j()} L${50+ +j()} ${98.6+ +j()} L${2+ +j()} ${98+ +j()} L${1.5+ +j()} ${50+ +j()} Z`;
+    const d2 = `M${3+ +j()} ${1+ +j()} L${97+ +j()} ${3+ +j()} L${99+ +j()} ${97+ +j()} L${1+ +j()} ${99+ +j()} Z`;
+    return `<svg class="fw-frame__ink" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${d}" fill="none" stroke="#fff" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      <path d="${d2}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7" vector-effect="non-scaling-stroke"/></svg>`;
+  };
+
+  const makeCell = (i) => {
+    const f = films[i];
+    const cell = document.createElement('div');
+    cell.className = 'fw-cell'; cell.dataset.film = i;
+    cell.setAttribute('role', 'button'); cell.tabIndex = -1;
+    cell.setAttribute('aria-label', `${f.title.replace(/&amp;/g, '&')}, ${f.type}`);
+    cell.style.setProperty('--c', COLORS[f.color] || COLORS.pink);
+    const K = SLICES;
+    cell.style.setProperty('--K', K);
+    let html = '';
+    for (let k = 0; k < K; k++) {
+      html += `<div class="fw-slice" style="--k:${k}"><div class="fw-slice__in"><div class="fw-slice__img" style="background-image:url('${f.still}')"></div></div></div>`;
+    }
+    html += `<div class="fw-frame"><div class="fw-clip"><div class="fw-still" style="background-image:url('${f.still}')"></div></div>${inkBorder()}</div>`;
+    cell.innerHTML = html;
+    if (f.video) {
+      const v = document.createElement('video');
+      v.src = f.video; v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'none';
+      cell.querySelector('.fw-clip').appendChild(v);
+    }
+    return cell;
+  };
+
+  // measurements: cell widths are whole numbers of sprocket pitches so the holes stay evenly spaced
+  let M = {};
+  const measure = () => {
+    const w = reel.clientWidth;
+    const band = w < 760 ? 130 : 220;
+    const pitch = band * 36 / 220;
+    const small = Math.round((w < 760 ? 7 : 9) * pitch);
+    const big = Math.round((w < 760 ? 14 : 16) * pitch);
+    reel.style.setProperty('--band', band + 'px');
+    reel.style.setProperty('--small-cell', small + 'px');
+    reel.style.setProperty('--big-cell', big + 'px');
+    reel.style.setProperty('--pad', (w < 760 ? 18 : 46) + 'px');
+    M = { w, small, big };
+  };
+
+  // enough copies of the film list to cover the screen on both sides of the spotlight
+  const build = () => {
+    measure();
+    track.innerHTML = '';
+    const need = Math.ceil(M.w / M.small) * 2 + 6;
+    const total = Math.max(N, Math.ceil(need / N) * N);
+    for (let k = 0; k < total; k++) track.appendChild(makeCell(k % N));
+    return Math.floor(total / 2 / N) * N;     // a spotlight slot in the middle, on film 0
+  };
+
+  let a = build();            // DOM index of the film in the spotlight
+  let fill = null, paused = false, busy = false, pending = null;
+  const cells = () => track.children;
+
+  const place = (animate) => {
+    track.classList.toggle('anim', !!animate && !reduce);
+    const centre = a * M.small + M.big / 2;
+    track.style.transform = `translate(${M.w / 2 - centre}px, -50%)`;
+    [...cells()].forEach((c, n) => {
+      c.classList.toggle('is-active', n === a);
+      c.tabIndex = n === a ? 0 : -1;
+    });
+    if (!animate) bend();
+  };
+  const settle = () => { track.classList.remove('anim'); void track.offsetWidth; bend(); };
+
+  // ── the bend: wrap the strip around the viewer like a curved cinema screen ──
+  // each cell is moved onto a cylinder based on where it sits on screen right now,
+  // so the curve stays correct while the strip rolls
+  const BEND = 0.72;                 // smaller = stronger curve
+  function bend() {
+    const R = Math.max(M.w * BEND, 480);
+    const m = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+    const centre = M.w / 2;
+    const onCurve = (dx) => {
+      const t = Math.max(-1.35, Math.min(1.35, dx / R));
+      return { t, x: R * Math.sin(t) - dx, z: R * (1 - Math.cos(t)) };
+    };
+    for (const cell of track.children) {
+      const left = m.m41 + cell.offsetLeft, w = cell.offsetWidth;
+      const slices = cell.children, n = SLICES, sw = w / n;
+      for (let k = 0; k < n; k++) {
+        const p = onCurve(left + (k + 0.5) * sw - centre);
+        slices[k].style.transform = `translateX(${p.x.toFixed(1)}px) translateZ(${p.z.toFixed(1)}px) rotateY(${(-p.t).toFixed(4)}rad) scaleX(1.04)`;
+      }
+      // keep the spotlight frame in front of its own (curving) piece of strip
+      const f = onCurve(left + w / 2 - centre);
+      const front = Math.max(onCurve(left - centre).z, onCurve(left + w - centre).z) + 10;
+      slices[n].style.transform = `translate(-50%, -50%) translateX(${f.x.toFixed(1)}px) translateZ(${front.toFixed(1)}px) rotateY(${(-f.t).toFixed(4)}rad)`;
+    }
+  }
+  // only redraw the curve while something is moving
+  let bendUntil = 0, bending = false;
+  const kick = (ms) => {
+    bendUntil = Math.max(bendUntil, performance.now() + ms);
+    if (bending) return;
+    bending = true;
+    const tick = () => { bend(); if (performance.now() < bendUntil) requestAnimationFrame(tick); else bending = false; };
+    requestAnimationFrame(tick);
+  };
+
+  const film = () => films[+cells()[a].dataset.film];
+  const holdFor = (f) => (parseFloat(f.hold) || (f.video ? 7 : 4.5)) * 1000;
+
+  const showInfo = () => {
+    const f = film();
+    const info = document.getElementById('fw-info');
+    section.style.setProperty('--c', COLORS[f.color] || COLORS.pink);
+    section.style.setProperty('--hold', holdFor(f) / 1000 + 's');
+    info.classList.add('swap');
+    setTimeout(() => {
+      document.getElementById('fw-meta').innerHTML = `${f.type} <span>· ${f.runtime} · ${f.year}</span>`;
+      document.getElementById('fw-title').innerHTML = f.title;
+      document.getElementById('fw-log').textContent = f.log;
+      document.getElementById('fw-credit').textContent = f.credit;
+      info.classList.remove('swap');
+    }, 300);
+  };
+
+  const playMedia = () => {
+    [...cells()].forEach((c, n) => {
+      const v = c.querySelector('video'); if (!v) return;
+      if (n === a && !reduce) { v.currentTime = 0; v.play().then(() => v.classList.add('is-playing')).catch(() => {}); }
+      else { v.pause(); v.classList.remove('is-playing'); }
+    });
+  };
+
+  // indicators
+  const segBox = document.getElementById('fw-segs');
+  films.forEach((f, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fw-seg'; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-label', `Show ${f.title.replace(/&amp;/g, '&')}`);
+    b.style.setProperty('--sc', COLORS[f.color] || COLORS.pink);
+    b.innerHTML = '<span class="fw-seg__fill"><i></i></span>';
+    b.addEventListener('click', () => goToFilm(k));
+    segBox.appendChild(b);
+  });
+  const segs = [...segBox.children];
+
+  // films before the current one stay filled, the current one is empty until it starts filling
+  const markSegs = () => {
+    const cur = +cells()[a].dataset.film;
+    if (fill) { fill.cancel(); fill = null; }
+    segs.forEach((s, k) => {
+      s.classList.toggle('is-done', k < cur);
+      s.classList.toggle('is-active', k === cur);
+      s.setAttribute('aria-selected', String(k === cur));
+      s.querySelector('i').style.width = '';
+    });
+  };
+
+  const startClock = () => {
+    const cur = +cells()[a].dataset.film;
+    const bar = segs[cur].querySelector('i');
+    if (fill) fill.cancel();
+    if (reduce) { bar.style.width = '100%'; return; }
+    fill = bar.animate([{ width: '0%' }, { width: '100%' }], { duration: holdFor(film()), easing: 'linear', fill: 'forwards' });
+    fill.onfinish = () => step(1);
+    if (paused) fill.pause();
+  };
+
+  // jump to a film; if the strip is mid-roll, do it right after
+  function goToFilm(k) {
+    if (busy) { pending = k; return; }
+    step(k - +cells()[a].dataset.film);
+  }
+
+  // move the spotlight d frames along (d > 0 forward, d < 0 back) and keep the strip endless
+  function step(d) {
+    if (busy || !d) return;
+    busy = true;
+    if (d < 0) {
+      // bring frames from the far end round to the start first, invisibly
+      // keep the strip exactly where it is on screen while we do it (it may be mid-drag)
+      const x = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+      track.classList.remove('anim');
+      for (let k = 0; k < -d; k++) track.insertBefore(track.lastElementChild, track.firstElementChild);
+      a += -d;
+      track.style.transform = `translate(${x - (-d) * M.small}px, -50%)`;
+      settle();
+    }
+    a += d;
+    place(true); kick(EASE_MS + 200); markSegs(); showInfo(); playMedia();
+    const done = () => {
+      if (d > 0) {
+        // frames that rolled off the left join the end of the strip
+        for (let k = 0; k < d; k++) track.appendChild(track.firstElementChild);
+        a -= d; place(false); settle();
+      }
+      busy = false;
+      if (pending !== null) { const k = pending; pending = null; if (k !== +cells()[a].dataset.film) return goToFilm(k); }
+      startClock();
+    };
+    reduce ? done() : setTimeout(done, EASE_MS + 30);
+  }
+
+  track.addEventListener('click', (e) => {
+    if (justDragged) return;
+    const cell = e.target.closest('.fw-cell'); if (!cell) return;
+    const n = [...cells()].indexOf(cell);
+    if (n === a) { const f = film(); if (f.href) location.href = f.href; }
+    else if (busy) pending = +cell.dataset.film; else step(n - a);
+  });
+  track.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const f = film(); if (f.href) location.href = f.href; }
+  });
+  section.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+
+  // ── drag to scroll ──
+  let drag = null, justDragged = false;
+  const xOf = () => new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+  reel.addEventListener('pointerdown', (e) => {
+    if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { id: e.pointerId, start: e.clientX, base: xOf(), last: e.clientX, t: performance.now(), v: 0, moved: false };
+  });
+  reel.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.start;
+    if (!drag.moved && Math.abs(dx) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true; reel.setPointerCapture(e.pointerId); reel.classList.add('is-dragging');
+      pause(); track.classList.remove('anim'); track.classList.add('dragging');
+      // shrink the spotlight frame back into the strip, keeping it centred
+      cells()[a].classList.remove('is-active');
+      drag.base += (M.big - M.small) / 2;
+      kick(450);
+    }
+    const now = performance.now();
+    drag.v = (e.clientX - drag.last) / Math.max(1, now - drag.t);   // px per ms
+    drag.last = e.clientX; drag.t = now;
+    track.style.transform = `translate(${drag.base + dx}px, -50%)`;
+    bend();
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d0 = drag; drag = null;
+    if (!d0.moved) return;
+    reel.classList.remove('is-dragging'); track.classList.remove('dragging');
+    justDragged = true; setTimeout(() => (justDragged = false), 50);
+    const dx = e.clientX - d0.start;
+    let d = Math.round(-dx / M.small);
+    if (d === 0 && Math.abs(d0.v) > 0.45) d = d0.v < 0 ? 1 : -1;           // a quick flick moves one film
+    const limit = Math.floor(track.children.length / 2) - 2;
+    d = Math.max(-limit, Math.min(limit, d));
+    paused = e.pointerType === 'mouse' && reel.matches(':hover');
+    if (d === 0) { place(true); kick(EASE_MS + 200); setTimeout(() => { if (!busy) (fill ? fill.play() : startClock()); }, EASE_MS); }
+    else step(d);
+  };
+  reel.addEventListener('pointerup', endDrag);
+  reel.addEventListener('pointercancel', endDrag);
+
+  // pause while the visitor is looking or the tab is hidden
+  const pause = () => { paused = true; if (fill) fill.pause(); };
+  const resume = () => { paused = false; if (busy) return; fill ? fill.play() : startClock(); };
+  reel.addEventListener('mouseenter', pause); reel.addEventListener('mouseleave', resume);
+  section.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) pause(); });
+  section.addEventListener('focusout', () => { if (paused && !reel.matches(':hover')) resume(); });
+  document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));
+
+  let lastW = reel.clientWidth;
+  window.addEventListener('resize', () => {
+    if (Math.abs(reel.clientWidth - lastW) < 2) return;
+    lastW = reel.clientWidth;
+    const current = +cells()[a].dataset.film;
+    a = build() + current; place(false); markSegs(); startClock();
+  });
+
+  place(false); markSegs(); showInfo(); playMedia(); startClock();
+})();
+
+</script>
