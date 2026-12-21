@@ -37,13 +37,24 @@ const films = featuredWorks ?? [];
     </div>
 
     <div class="fw__info">
-      <div class="fw__text" id="fw-info" aria-live="polite">
-        <p class="fw__meta" id="fw-meta"></p>
-        <h3 class="fw__title" id="fw-title"></h3>
-        <p class="fw__log" id="fw-log"></p>
-        <p class="fw__credit" id="fw-credit"></p>
-      </div>
+      <p class="fw-sr-only" id="fw-info" aria-live="polite"></p>
       <div class="fw__segs" id="fw-segs" role="tablist" aria-label="Choose a film"></div>
+    </div>
+  </section>
+)}
+
+{films.length === 0 && (
+  <section class="fw fw--empty" id="featured-works" aria-label="Featured works">
+    <div class="fw__head">
+      <img src="/images/headings/featured-works.svg" alt="Featured Works" />
+    </div>
+    <div class="fw__empty-band" aria-hidden="true"></div>
+    <div class="fw__info">
+      <div class="fw__text">
+        <p class="fw__meta" style="--c: var(--pink)">Coming soon</p>
+        <h3 class="fw__title">The first films are on their way</h3>
+        <p class="fw__log">Our members are finishing their pieces. They will roll across this reel as soon as they are ready.</p>
+      </div>
     </div>
   </section>
 )}
@@ -94,6 +105,41 @@ const films = featuredWorks ?? [];
     filter: saturate(.75) brightness(.8); transition: filter .4s, opacity .35s;
   }
   .fw-cell:not(.is-active):hover .fw-slice__img { filter: none; }
+
+  /* small caption printed on each side frame (it bends with the strip) */
+  .fw-slice__img::after {
+    content: ""; position: absolute; inset: 45% 0 0 0; border-radius: 0 0 6px 6px;
+    background: linear-gradient(to top, rgba(10,8,16,.85), transparent);
+  }
+  .fw-slice__cap {
+    position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 1;
+    color: #fff; text-align: left; line-height: 1.15;
+  }
+  .fw-slice__cap b { display: block; font-size: calc(var(--small-cell) * 0.047); font-weight: 900; letter-spacing: .01em; }
+  .fw-slice__cap span { display: block; font-size: calc(var(--small-cell) * 0.031); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 70%, #fff); margin-top: 2px; }
+
+  /* full details on the spotlight frame */
+  .fw-frame__info {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 0 26px 22px; color: #fff;
+    background: linear-gradient(to top, rgba(10,8,16,.92) 0%, rgba(10,8,16,.6) 55%, transparent 100%);
+    padding-top: 70px; text-align: left;
+    opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s;
+  }
+  .fw-cell.is-active .fw-frame__info { opacity: 1; transform: none; transition-delay: .45s; }
+  .fw-frame__meta { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 65%, #fff); }
+  .fw-frame__meta em { font-style: normal; color: rgba(255,255,255,.75); }
+  .fw-frame__title { font-size: clamp(20px, 2.3vw, 32px); font-weight: 900; line-height: 1.1; margin: 4px 0 6px; letter-spacing: -.01em; }
+  .fw-frame__log { font-size: 14px; font-weight: 500; line-height: 1.5; color: rgba(255,255,255,.88); max-width: 46ch; }
+  .fw-frame__credit { font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.65); margin-top: 6px; }
+  .fw-frame__watch {
+    position: absolute; right: 26px; bottom: 22px; display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 800; letter-spacing: .08em; color: #fff;
+  }
+  .fw-frame__watch svg { width: 16px; height: 16px; transition: transform .2s; }
+  .fw-cell.is-active:hover .fw-frame__watch svg { transform: translateX(4px); }
+  .fw-cell.is-active .fw-frame { pointer-events: auto; }
+
+  .fw-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fw-cell.is-active .fw-slice__img { opacity: 0; }
 
   /* the spotlight frame: flat, lifted in front of the bent strip */
@@ -165,6 +211,10 @@ const films = featuredWorks ?? [];
   .fw-seg:focus-visible { outline: 2px solid var(--teal); outline-offset: 5px; }
 
   @media (max-width: 760px) {
+    .fw-frame__info { padding: 50px 14px 12px; }
+    .fw-frame__log, .fw-frame__credit, .fw-frame__watch { display: none; }
+    .fw-frame__meta { font-size: 10px; }
+    .fw-slice__cap span { display: none; }
     .fw__head { padding: 0 20px; }
     .fw__head img { height: 84px; }
     .fw__log { font-size: 0.9rem; }
@@ -174,6 +224,9 @@ const films = featuredWorks ?? [];
     .fw-cell.is-active .fw-frame .fw-still { animation: none; }
   }
 
+  .fw--empty { padding-bottom: 70px; }
+  .fw__empty-band { height: 220px; background: url('/images/featured/film-band.svg') repeat-x center / auto 100%; }
+  .fw--empty .fw__text { text-align: center; }
 </style>
 
 <script>
@@ -210,9 +263,16 @@ const films = featuredWorks ?? [];
     cell.style.setProperty('--K', K);
     let html = '';
     for (let k = 0; k < K; k++) {
-      html += `<div class="fw-slice" style="--k:${k}"><div class="fw-slice__in"><div class="fw-slice__img" style="background-image:url('${f.still}')"></div></div></div>`;
+      html += `<div class="fw-slice" style="--k:${k}"><div class="fw-slice__in"><div class="fw-slice__img" style="background-image:url('${f.still}')"><div class="fw-slice__cap"><b>${f.title}</b><span>${f.type} · ${f.runtime}</span></div></div></div></div>`;
     }
-    html += `<div class="fw-frame"><div class="fw-clip"><div class="fw-still" style="background-image:url('${f.still}')"></div></div>${inkBorder()}</div>`;
+    html += `<div class="fw-frame"><div class="fw-clip"><div class="fw-still" style="background-image:url('${f.still}')"></div>
+      <div class="fw-frame__info">
+        <p class="fw-frame__meta">${f.type} <em>· ${f.runtime} · ${f.year}</em></p>
+        <h3 class="fw-frame__title">${f.title}</h3>
+        <p class="fw-frame__log">${f.log}</p>
+        <p class="fw-frame__credit">${f.credit}</p>
+        <span class="fw-frame__watch">WATCH <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+      </div></div>${inkBorder()}</div>`;
     cell.innerHTML = html;
     if (f.video) {
       const v = document.createElement('video');
@@ -303,17 +363,9 @@ const films = featuredWorks ?? [];
 
   const showInfo = () => {
     const f = film();
-    const info = document.getElementById('fw-info');
     section.style.setProperty('--c', COLORS[f.color] || COLORS.pink);
     section.style.setProperty('--hold', holdFor(f) / 1000 + 's');
-    info.classList.add('swap');
-    setTimeout(() => {
-      document.getElementById('fw-meta').innerHTML = `${f.type} <span>· ${f.runtime} · ${f.year}</span>`;
-      document.getElementById('fw-title').innerHTML = f.title;
-      document.getElementById('fw-log').textContent = f.log;
-      document.getElementById('fw-credit').textContent = f.credit;
-      info.classList.remove('swap');
-    }, 300);
+    document.getElementById('fw-info').textContent = `Now showing: ${f.title.replace(/&amp;/g, '&')}, ${f.type}, ${f.runtime}.`;
   };
 
   const playMedia = () => {
