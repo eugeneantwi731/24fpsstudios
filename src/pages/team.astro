@@ -2,6 +2,7 @@
 export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { createClient } from '@supabase/supabase-js';
+import { founders, coordinators } from '../data/team.js';
 
 // Public read-only client — anon key only, no service role here.
 // RLS on the `members` table only allows SELECT where published =
@@ -18,23 +19,33 @@ const { data: members, error } = await supabase
   .eq('published', true)
   .order('name', { ascending: true });
 
-const allMembers = members || [];
+// A person who submitted twice is shown once (the newest submission wins).
+const byName = new Map<string, any>();
+for (const m of [...(members || [])].sort((x: any, y: any) => String(x.created_at || '').localeCompare(String(y.created_at || '')))) {
+  byName.set((m.name || '').trim().toLowerCase().replace(/\s+/g, ' '), m);
+}
+const allMembers = [...byName.values()].sort((x: any, y: any) => (x.name || '').localeCompare(y.name || ''));
 
-const categories = ['faculty', 'alumni', 'student'] as const;
-const categoryLabels: Record<string, string> = {
-  faculty: 'Faculty',
-  alumni: 'Alumni',
-  student: 'Students',
-};
-
-// Card accent rotates pink → teal → yellow → purple by position within
-// each category's own grid, restarting at 0 for every section — same
-// rule as SECTION_COLORS / TAG_COLORS in the member submission form.
+// Founders and coordinators are pulled out of their usual group (alumni / student) into
+// their own sections at the top. The list lives in src/data/team.js.
 const ACCENTS = ['pink', 'teal', 'yellow', 'purple'] as const;
 
-function membersByCategory(category: string) {
-  return allMembers.filter((m) => m.category === category);
-}
+const isFounder = (m: any) => founders.includes(m.slug);
+const isCoordinator = (m: any) => coordinators.includes(m.slug) && !isFounder(m);
+const isLead = (m: any) => isFounder(m) || isCoordinator(m);
+
+// "AMENYO ADZO" style entries get normal capitals.
+const tame = (v: string) => (/^[A-Z\s\-]+$/.test(v || '') ? v.toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase()) : v || '');
+
+const kindLabel: Record<string, string> = { faculty: 'Faculty', alumni: 'Alumni', student: 'Student' };
+
+const sections = [
+  { id: 'founders', title: 'Founders', list: allMembers.filter(isFounder) },
+  { id: 'coordinators', title: 'Coordinators', list: allMembers.filter(isCoordinator) },
+  { id: 'faculty', title: 'Faculty', list: allMembers.filter((m) => m.category === 'faculty' && !isLead(m)) },
+  { id: 'student', title: 'Students', list: allMembers.filter((m) => m.category === 'student' && !isLead(m)) },
+  { id: 'alumni', title: 'Alumni', list: allMembers.filter((m) => m.category === 'alumni' && !isLead(m)) },
+].filter((sec) => sec.list.length > 0);
 
 function initialsFor(m: any) {
   if (m.initials) return m.initials;
@@ -71,7 +82,7 @@ const SOCIAL_ICONS: Record<string, string> = {
 
 <BaseLayout title="Team">
   <div class="team-page">
-    <section class="team-hero" style="display:flex;align-items:center;justify-content:space-between;gap:clamp(1.5rem,5vw,5rem);text-align:left;flex-wrap:wrap">
+    <section class="team-hero" data-dof style="display:flex;align-items:center;justify-content:space-between;gap:clamp(1.5rem,5vw,5rem);text-align:left;flex-wrap:wrap">
       <h1 class="team-hero__title" style="margin:0;flex:0 0 auto"><img src="/images/home/meet-the-team-pink.svg" alt="Meet the team" class="team-hero__art" style="display:block;width:clamp(200px,24vw,380px);height:auto;margin:0" width="700" height="470" /></h1>
       <p class="team-hero__sub" style="flex:1 1 320px;max-width:520px;margin:0;font-size:clamp(1.2rem,1.8vw,1.7rem);font-weight:800;line-height:1.45;color:#111">The people behind <span style="color:#111">24</span><span style="color:#E9295D">fps</span>: faculty, alumni and the students building every production.</p>
     </section>
@@ -84,93 +95,71 @@ const SOCIAL_ICONS: Record<string, string> = {
       <p class="team-empty">No published members yet.</p>
     )}
 
-    {!error && allMembers.length > 0 && categories.map((category) => {
-      const list = membersByCategory(category);
-      if (list.length === 0) return null;
-
-      return (
-        <section class="team-section" id={category}>
-          <h2 class="team-section__title">{categoryLabels[category]}</h2>
-          <div class="team-grid">
-            {list.map((m, i) => {
-              const accent = ACCENTS[i % ACCENTS.length];
-              const { lead, last } = splitName(m.name);
-              const socialEntries = m.socials && typeof m.socials === 'object' ? Object.entries(m.socials) : [];
-              const expertiseList: string[] = Array.isArray(m.expertise) ? m.expertise : [];
-              return (
-                <article class={`member-card member-card--${accent}`} id={m.slug}>
-                  <div class="member-card__glow" aria-hidden="true"></div>
-                  <div class="member-card__photo-col">
+    {!error && sections.map((sec) => (
+      <section class="tm-section" id={sec.id}>
+        <h2 class="tm-title" data-dof>
+          {sec.title}
+          <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 C30 2.5 66 3.5 98 6" vector-effect="non-scaling-stroke"/></svg>
+        </h2>
+        <div class="tm-grid">
+          {sec.list.map((m, i) => {
+            const accent = ACCENTS[i % ACCENTS.length];
+            const { lead, last } = splitName(tame(m.name));
+            const socialEntries = m.socials && typeof m.socials === 'object' ? Object.entries(m.socials).filter(([, u]) => u) : [];
+            const tags: string[] = Array.isArray(m.expertise) ? m.expertise.map(tame) : [];
+            return (
+              <article class={`tm-card tm-${accent}`} id={m.slug} data-dof>
+                <div class="tm-soft">
+                  <div class="tm-ph">
+                    {(sec.id === 'founders' || sec.id === 'coordinators') && <span class="tm-kind">{kindLabel[m.category] || ''}</span>}
                     {m.photo_url
-                      ? <img src={m.photo_url} alt={m.name} class="member-card__photo" loading="lazy" />
-                      : <div class="member-card__photo-fallback">{initialsFor(m)}</div>
-                    }
+                      ? <img src={m.photo_url} alt={m.name} loading="lazy" decoding="async" />
+                      : <i>{initialsFor(m)}</i>}
                   </div>
-                  <div class="member-card__body">
-                    <div class="member-card__top">
-                      <a href={`/team/${m.slug}`} class="member-card__name">
-                        {lead && <span class="member-card__name-lead">{lead} </span>}
-                        <span class="member-card__name-last">{last || lead}</span>
+                  <div class="tm-body">
+                    <a href={`/team/${m.slug}`} class="tm-name">{lead && <>{lead} </>}<span>{last || lead}</span></a>
+                    <p class="tm-role">{tame(m.role)}</p>
+                    {tags.length > 0 && (
+                      <div class="tm-tags">
+                        {tags.slice(0, 2).map((t) => <span class="tm-tag">{t}</span>)}
+                        {tags.length > 2 && <span class="tm-tag tm-tag--more">+{tags.length - 2}</span>}
+                      </div>
+                    )}
+                    {m.email && (
+                      <a class="tm-email" href={`mailto:${m.email}`}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m3.8 7 8.2 6 8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span>{m.email}</span>
                       </a>
-                      <p class="member-card__role">{m.role}</p>
-                      <div class="member-card__tags">
-                        {expertiseList.length > 0
-                          ? expertiseList.map((tag, ti) => (
-                              <span class="member-card__tag" data-ci={ti % 4}>{tag}</span>
-                            ))
-                          : <span class="member-card__tag-empty">No expertise listed</span>
-                        }
+                    )}
+                    <div class="tm-row">
+                      <div class="tm-socials">
+                        {socialEntries.map(([platform, url]) => (
+                          <a href={url as string} target="_blank" rel="noopener" title={platform} aria-label={platform} set:html={SOCIAL_ICONS[platform] || SOCIAL_ICONS.others}></a>
+                        ))}
                       </div>
-                    </div>
-                    <div class="member-card__contact">
-                      {m.email && (
-                        <a href={`mailto:${m.email}`} class="member-card__email">
-                          <span class="member-card__email-icon">
-                            <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" stroke="currentColor" stroke-width="2"/><path d="M3 6l9 7 9-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                          </span>
-                          <span class="member-card__email-text">{m.email}</span>
-                        </a>
-                      )}
-                      <div class="member-card__bottom">
-                        <div class="member-card__socials">
-                          {socialEntries.map(([platform, url]) => (
-                            url ? (
-                              <a href={url as string} target="_blank" rel="noopener" class="member-card__icon-link" title={platform} aria-label={platform}>
-                                <span class="member-card__icon-inner" set:html={SOCIAL_ICONS[platform] || SOCIAL_ICONS.others}></span>
-                              </a>
-                            ) : null
-                          ))}
-                        </div>
-                        <a href={`/team/${m.slug}`} class="member-card__arrow" aria-label={`View ${m.name}'s full profile`}>
-                          <svg viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </a>
-                      </div>
+                      <a href={`/team/${m.slug}`} class="tm-arrow" aria-label={`View ${m.name}'s full profile`}>
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M7 17 17 7M8.5 7H17v8.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </a>
                     </div>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      );
-    })}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    ))}
   </div>
 </BaseLayout>
 
-<style>
-  /* Uses the site's real global.css variables (loaded once via
-     BaseLayout) rather than redefining a competing local palette.
-     global.css doesn't have a --purple, so it's added here. */
-  :root {
-    --purple: #9F6ACD; /* matches member-form.astro's --purple */
-  }
+<script>
+  import '../scripts/depth-of-field';
+</script>
 
-  .team-page {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 8rem 1.5rem 6rem;
-    font-family: 'Raleway', sans-serif;
-  }
+<style>
+  :root { --purple: #9F6ACD; }
+
+  .team-page { max-width: 1180px; margin: 0 auto; padding: 8rem 1.5rem 6rem; font-family: 'Raleway', sans-serif; }
 
   .team-hero { text-align: center; margin-bottom: 4rem; }
   .team-hero__title {
@@ -191,306 +180,94 @@ const SOCIAL_ICONS: Record<string, string> = {
     margin: 0 auto;
   }
 
+
   .team-error, .team-empty { text-align: center; color: var(--grey); padding: 3rem 0; }
 
-  .team-section { margin-bottom: 4.5rem; }
-  .team-section__title {
-    font-size: 1.4rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-bottom: 1.75rem;
-    color: var(--black);
-  }
+  /* colour sets used on the member cards */
+  .tm-pink   { --c: #E9295D; --tag-bg: #FFCCD9; --tag-fg: #C41E4A; --glow: rgba(233,41,93,.16); }
+  .tm-teal   { --c: #3FD3D5; --tag-bg: #C4F2F2; --tag-fg: #0A7E80; --glow: rgba(63,211,213,.18); }
+  .tm-yellow { --c: #F5C842; --tag-bg: #FFF0B3; --tag-fg: #8A6000; --glow: rgba(245,200,66,.2); }
+  .tm-purple { --c: #9F6ACD; --tag-bg: #E8D5F5; --tag-fg: #6A35A8; --glow: rgba(159,106,205,.16); }
 
-  .team-grid {
-    display: grid;
-    grid-template-columns: repeat(1, 1fr);
-    gap: 1.25rem;
-  }
-  @media (min-width: 780px) {
-    .team-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
-  }
+  .tm-section { margin-bottom: 96px; }
+  .tm-title { position: relative; display: inline-block; font-size: 22.4px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 30px; color: #1A1A1A; }
+  .tm-title small { font-size: 13px; font-weight: 800; letter-spacing: .04em; color: #888; margin-left: 10px; text-transform: none; }
+  .tm-title svg { position: absolute; left: -3px; bottom: -9px; width: calc(100% + 6px); height: 10px; overflow: visible; }
+  .tm-title path { fill: none; stroke: #E9295D; stroke-width: 3; stroke-linecap: round; }
 
-  /* ── CARD ── */
-  .member-card {
-    position: relative;
-    display: flex;
-    gap: 0;
-    min-height: 240px;
-    border-radius: 24px;
+  .tm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 30px; }
+  .tm-card { position: relative; z-index: 1; display: flex; flex-direction: column; }
+  .tm-card:hover, .tm-card:focus-within { z-index: 3; }
 
-    /* Same soft warm-white sheen as .navbar's own background —
-       no accent tint here; each card's color still shows up in
-       its glow, name, tags, icons and arrow below. */
-    background: linear-gradient(
-      to right,
-      #FCF8F8 0%,
-      #FFFFFF 25%,
-      #FFFFFF 75%,
-      #FCF8F8 100%
-    );
+  /* glass card: tinted frosted fill, light edge, coloured halo */
+  .tm-soft {
+    position: relative; overflow: hidden; border-radius: 24px; display: flex; flex-direction: column; height: 100%; padding: 12px 12px 16px;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--c) 9%, rgba(255,255,255,.86)) 0%, rgba(255,255,255,.62) 45%, color-mix(in srgb, var(--c) 7%, rgba(255,255,255,.68)) 100%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255,255,255,.85);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 color-mix(in srgb, var(--c) 18%, transparent),
+      0 16px 38px -19px color-mix(in srgb, var(--c) 42%, transparent), 0 0 0 1px color-mix(in srgb, var(--c) 10%, transparent);
+    transition: transform .55s cubic-bezier(.22,1,.36,1), box-shadow .55s cubic-bezier(.22,1,.36,1);
+  }
+  .tm-soft::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6; transition: opacity .55s cubic-bezier(.22,1,.36,1);
+    background: radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%),
+      radial-gradient(70% 50% at 100% 100%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%);
+  }
+  .tm-soft::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 72%, rgba(255,255,255,.25) 100%);
+  }
+  .tm-soft > * { position: relative; z-index: 1; }
+  .tm-card:hover .tm-soft, .tm-card:focus-within .tm-soft {
+    transform: scale(1.045);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 30px 60px -22px color-mix(in srgb, var(--c) 70%, transparent), 0 12px 24px -12px rgba(26,26,26,.18), 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent);
+  }
+  .tm-card:hover .tm-soft::before, .tm-card:focus-within .tm-soft::before { opacity: 1; }
 
-    border: none;
-    overflow: hidden;
-    scroll-margin-top: 120px;
-    transition: transform 0.22s ease, box-shadow 0.22s ease;
-  }
-  .member-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 16px 40px rgba(26,26,26,0.12);
-  }
-  .member-card:target {
-    box-shadow: 0 0 0 2px var(--card-accent, var(--pink));
-  }
+  .tm-ph { position: relative; overflow: hidden; background: var(--tag-bg); aspect-ratio: 1; border-radius: 16px; }
+  .tm-kind { position: absolute; left: 10px; top: 10px; z-index: 2; font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #1A1A1A; background: rgba(255,255,255,.92); padding: 4px 9px; border-radius: 999px; }
+  .tm-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tm-ph i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 44px; color: var(--c); letter-spacing: .02em; }
+  .tm-yellow .tm-ph i { color: #D9A400; }
 
-  /* Glass edge — same technique as .navbar::before: a bright-to-faded
-     white gradient masked down to a thin ring, giving that whitish
-     border look without any accent-color tint. */
-  .member-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 24px;
-    padding: 1.5px;
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 1) 0%,
-      rgba(255, 255, 255, 0.4) 100%
-    );
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    z-index: 2;
-  }
+  .tm-body { display: flex; flex-direction: column; flex: 1; padding: 14px 6px 0; }
+  .tm-name { font-size: 17px; font-weight: 800; letter-spacing: -.2px; line-height: 1.2; color: #1A1A1A; text-decoration: none; }
+  .tm-name span { color: var(--c); }
+  .tm-yellow .tm-name span { color: #D9A400; }
+  .tm-role { font-size: 14px; font-weight: 600; color: #888; margin-top: 4px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tm-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .tm-tag { font-size: 11.5px; font-weight: 800; padding: 5px 12px; border-radius: 999px; background: var(--tag-bg); color: var(--tag-fg); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tm-tag--more { opacity: .75; }
 
-  /* Subtle animated glow bleeding from behind the card — deliberately
-     slow and low-opacity so it reads as ambient, not attention-grabbing. */
-  .member-card__glow {
-    position: absolute;
-    inset: -30%;
-    background: radial-gradient(ellipse 65% 55% at 15% 20%, var(--card-accent-soft, rgba(233,41,93,0.16)), transparent 70%);
-    filter: blur(18px);
-    opacity: 0.8;
-    animation: memberGlow 9s ease-in-out infinite;
-    pointer-events: none;
-    z-index: 0;
-  }
-  @keyframes memberGlow {
-    0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.7; }
-    50% { transform: translate(3%, 2%) scale(1.06); opacity: 0.95; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .member-card__glow { animation: none; }
-  }
+  .tm-email { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 16px; font-size: 13px; font-weight: 600; color: #888; min-width: 0; text-decoration: none; transition: color .2s; }
+  .tm-email svg { width: 18px; height: 18px; flex: none; color: #E9295D; }
+  .tm-email span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-email:hover { color: #E9295D; }
+  .tm-email + .tm-row { margin-top: 0; padding-top: 12px; }
+  .tm-row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 16px; }
+  .tm-socials { display: flex; gap: 10px; color: #E9295D; }
+  .tm-socials :global(a) { width: 22px; height: 22px; display: grid; place-items: center; color: inherit; transition: opacity .2s; }
+  .tm-socials :global(a:hover) { opacity: .65; }
+  .tm-socials :global(svg) { width: 20px; height: 20px; }
+  .tm-arrow { width: 38px; height: 38px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 3px 10px var(--glow); }
+  .tm-arrow svg { width: 16px; height: 16px; transition: transform .25s; }
+  .tm-card:hover .tm-arrow svg, .tm-card:focus-within .tm-arrow svg { transform: rotate(45deg); }
 
-  .member-card--pink   { --card-accent: var(--pink);   --card-hover: #A7284E; --card-accent-soft: rgba(233,41,93,0.16); }
-  .member-card--teal   { --card-accent: var(--teal);   --card-hover: #358B85; --card-accent-soft: rgba(63,211,213,0.18); }
-  .member-card--yellow { --card-accent: var(--yellow); --card-hover: #AB8C2E; --card-accent-soft: rgba(254,200,67,0.20); }
-  .member-card--purple { --card-accent: var(--purple); --card-hover: #84799C; --card-accent-soft: rgba(159,106,205,0.18); }
-
-  .member-card--pink:hover   { box-shadow: 0 12px 32px rgba(233,41,93,0.18); }
-  .member-card--teal:hover   { box-shadow: 0 12px 32px rgba(63,211,213,0.20); }
-  .member-card--yellow:hover { box-shadow: 0 12px 32px rgba(254,200,67,0.24); }
-  .member-card--purple:hover { box-shadow: 0 12px 32px rgba(159,106,205,0.20); }
-
-  .member-card__photo-col {
-    position: relative;
-    z-index: 1;
-    flex: 0 0 38%;
-    min-width: 110px;
-    align-self: stretch;
+  @media (max-width: 1050px) { .tm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    .team-page { padding: 6.5rem 1rem 5rem; }
+    .tm-section { margin-bottom: 70px; }
+    .tm-grid { gap: 20px 14px; }
+    .tm-soft { padding: 8px 8px 12px; border-radius: 18px; }
+    .tm-ph { border-radius: 12px; }
+    .tm-body { padding: 10px 4px 0; }
+    .tm-name { font-size: 15px; }
+    .tm-role { font-size: 12.5px; }
+    .tm-tags .tm-tag:nth-child(n+2):not(.tm-tag--more) { display: none; }
+    .tm-socials { display: none; }
+    .tm-email { font-size: 11.5px; }
+    .tm-arrow { width: 32px; height: 32px; }
   }
-  .member-card__photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .member-card__photo-fallback {
-    width: 100%;
-    height: 100%;
-    min-height: 240px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--card-accent-soft, var(--off-white));
-    color: var(--card-accent, var(--grey));
-    font-size: 1.9rem;
-    font-weight: 900;
-    text-transform: uppercase;
-  }
-
-  .member-card__body {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-    min-width: 0;
-    padding: 1.4rem 1.3rem 1.15rem 1.3rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .member-card__name {
-    display: block;
-    text-decoration: none;
-    font-size: 1.25rem;
-    line-height: 1.25;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    cursor: pointer;
-  }
-  .member-card__name-lead {
-    color: var(--black);
-    transition: color 0.18s;
-  }
-  .member-card__name-last {
-    color: var(--card-accent, var(--pink));
-    transition: color 0.18s;
-  }
-  .member-card__name:hover .member-card__name-lead { color: var(--card-accent, var(--pink)); }
-  .member-card__name:hover .member-card__name-last { color: var(--card-accent, var(--pink)); }
-
-  .member-card__role {
-    margin-top: 0.35rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--grey);
-    line-height: 1.35;
-  }
-
-  .member-card__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.65rem;
-  }
-  .member-card__tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 5px 13px;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-  }
-  .member-card__tag[data-ci="0"] { background: #FFCCD9; color: #C41E4A; }
-  .member-card__tag[data-ci="1"] { background: #C4F2F2; color: #0A7E80; }
-  .member-card__tag[data-ci="2"] { background: #FFF0B3; color: #8A6000; }
-  .member-card__tag[data-ci="3"] { background: #E8D5F5; color: #6A35A8; }
-  .member-card__tag-empty {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--grey);
-    font-style: italic;
-  }
-
-  .member-card__bottom {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  .member-card__contact {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-  }
-
-  .member-card__email {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    text-decoration: none;
-    color: var(--black);
-    min-width: 0;
-  }
-  .member-card__email-icon {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--card-accent, var(--grey));
-    transition: color 0.18s;
-  }
-  .member-card__email-icon svg { width: 20px; height: 20px; }
-  .member-card__email-text {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--grey);
-    white-space: normal;
-    word-break: break-word;
-    line-height: 1.3;
-    min-width: 0;
-    transition: color 0.18s;
-  }
-  .member-card__email:hover .member-card__email-icon { color: var(--card-hover, var(--pink)); }
-  .member-card__email:hover .member-card__email-text { color: var(--card-hover, var(--pink)); }
-
-  .member-card__bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  .member-card__socials {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    min-width: 0;
-  }
-
-  /* Hover circle grows visibly larger than the icon glyph itself,
-     so the hover state actually reads as a distinct interaction —
-     not just a same-size color swap. */
-  .member-card__icon-link {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--card-accent, var(--grey));
-    transition: color 0.18s;
-  }
-  .member-card__icon-inner {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    color: inherit;
-  }
-  .member-card__icon-inner :global(svg) { width: 100%; height: 100%; }
-  .member-card__icon-link:hover { color: var(--card-hover, var(--pink)); }
-
-  .member-card__arrow {
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: var(--card-accent, var(--pink));
-    color: var(--white);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 3px 10px var(--card-accent-soft, rgba(233,41,93,0.3));
-  }
-  .member-card__arrow svg { width: 16px; height: 16px; }
-  .member-card__arrow:hover { transform: scale(1.15); box-shadow: 0 6px 16px var(--card-accent-soft, rgba(233,41,93,0.4)); }
-
-  @media (max-width: 480px) {
-    .member-card { flex-direction: column; min-height: 0; }
-    .member-card__photo-col { flex: none; height: 160px; }
-    .member-card__body { padding: 0.9rem; }
-  }
+  @media (prefers-reduced-motion: reduce) { .tm-card:hover .tm-soft { transform: none; } * { transition: none !important; } }
 </style>
