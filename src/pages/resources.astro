@@ -58,12 +58,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style is:global>
-.rs{--pink:#E8386D;font-family:Raleway,sans-serif;color:#1A1A1A;max-width:1100px;margin:0 auto;padding:8.5rem 28px 80px;text-align:center}
-.rs-sticker{display:block;width:min(420px,80%);margin:0 auto}
-.rs-hero-art{display:block;width:100%;max-width:960px;height:auto;margin:10px auto 0}
-.rs h1{display:inline-block;position:relative;margin-top:18px;font-size:clamp(40px,6vw,64px);font-weight:900;letter-spacing:-1.5px;padding-bottom:14px}
+.rs{--pink:#E8386D;font-family:Raleway,sans-serif;color:#1A1A1A;max-width:1100px;margin:0 auto;padding:6.5rem 28px 40px;text-align:center}
+/* everything sized from the screen height so the whole page shows without scrolling */
+.rs-sticker{display:block;height:min(15svh,150px);width:auto;max-width:80%;margin:0 auto}
+.rs-hero-art{display:block;height:min(40svh,460px);width:auto;max-width:100%;margin:0 auto}
+.rs h1{display:inline-block;position:relative;margin-top:1.2svh;font-size:clamp(30px,5.5svh,60px);font-weight:900;letter-spacing:-1.5px;padding-bottom:12px}
 .rs h1 svg{position:absolute;left:0;bottom:0;width:100%;height:14px;fill:none;stroke:var(--pink);stroke-width:5;stroke-linecap:round}
-.rs p{font-size:19px;font-weight:700;color:#55555e;margin:14px auto 0;line-height:1.5;max-width:620px}
+.rs p{font-size:clamp(15px,2.3svh,19px);font-weight:700;color:#55555e;margin:1svh auto 0;line-height:1.5;max-width:620px}
 /* everything floats gently, each at its own pace */
 .rs-fl{animation:rs-bob 5s ease-in-out infinite;transform-box:fill-box}
 .rs-f1{animation-delay:-1.2s}.rs-f2{animation-delay:-2.4s;animation-duration:6s}.rs-f3{animation-delay:-3.6s;animation-duration:5.5s}
@@ -73,5 +74,5 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 .rs-tw path:nth-child(2){animation-delay:-.7s}.rs-tw path:nth-child(3){animation-delay:-1.4s}.rs-tw path:nth-child(4){animation-delay:-2.1s}.rs-tw path:nth-child(5){animation-delay:-1s}
 @keyframes rs-tw{0%,100%{scale:1}50%{scale:.7}}
 @media (prefers-reduced-motion:reduce){.rs-fl,.rs-tw path{animation:none}}
-@media (max-width:640px){.rs{padding-top:7rem}.rs p{font-size:16px}}
+@media (max-width:640px){.rs{padding-top:6rem}}
 </style>
