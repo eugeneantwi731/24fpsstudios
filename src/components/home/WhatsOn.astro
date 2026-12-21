@@ -1,0 +1,294 @@
+---
+// What's on: the corkboard of the next event (poster), other events (tickets), a notice
+// (sticky note), a recent past event and the two latest feed posts (polaroids).
+// Events and the notice come from `whatsOn` in src/data/home.js. Posts are the latest
+// published ones from the feed, passed in by the page.
+import { whatsOn } from '../../data/home.js';
+
+interface Post { href: string; image: string | null; title: string; ago: string }
+const { posts = [] } = Astro.props as { posts?: Post[] };
+
+const { poster, tickets = [], notice, past, fallbackPosts = [] } = whatsOn;
+const feedPosts: Post[] = posts.length > 0 ? posts : fallbackPosts;
+
+const pinColor = { pink: '#E9295D', teal: '#3FD3D5', yellow: '#FEC843', purple: '#9F6ACD' } as const;
+const pin = (c: keyof typeof pinColor) =>
+  `<svg class="wo-pin" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="22" cy="30" rx="9" ry="3.2" fill="#3a2410" opacity=".25"/><path d="M20 22 L23 31" stroke="#c9c9cf" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="17" r="9.5" fill="${pinColor[c]}" stroke="#141414" stroke-width="2.2"/><path d="M15.5 13.5 q2.5 -3 6 -2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".85"/></svg>`;
+const mark = '<svg class="wo-mark" aria-hidden="true"><path pathLength="1"/></svg>';
+const clock = '<svg class="wo-ico"><use href="#wo-i-clock"/></svg>';
+const place = '<svg class="wo-ico"><use href="#wo-i-pin"/></svg>';
+const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+const show = poster || tickets.length > 0 || notice || past || feedPosts.length > 0;
+---
+
+{show && (
+<section class="wo" id="whats-on" aria-label="What's on at 24fps">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="wo-i-clock" viewBox="0 0 24 24">
+      <path d="M12 3.3c4.9-.3 8.7 3.6 8.8 8.4.1 4.9-3.8 8.8-8.7 8.9-4.8.1-8.8-3.8-8.9-8.6C3.1 7.3 7.1 3.6 12 3.3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M4.2 9.6c1-3.6 4.3-6.6 8.4-6.8 3.4-.1 6.4 1.8 7.7 4.8M20.9 13.6c-.6 3.9-4 6.9-8.1 7.1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity=".5" transform="rotate(-6 12 12) translate(.4 -.3)"/>
+      <path d="M12 7.4l-.1 4.9 3.3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12 5v1.1M19 12h-1.1M12 19v-1.1M5 12h1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M20.6 4.4l1.2-1.3M18.5 2.4l.5-1.5M22.6 6.6l1-.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="wo-i-pin" viewBox="0 0 24 24">
+      <path d="M12 20.6c-.4-.3-6.5-6.2-6.6-10.9C5.3 6 8.3 2.9 12 2.8c3.8-.1 6.8 3 6.8 6.9 0 4.8-6.3 10.6-6.8 10.9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12.1 6.9c1.6-.1 2.9 1.2 2.9 2.8 0 1.5-1.3 2.8-2.9 2.8-1.6.1-2.9-1.2-2.9-2.8-.1-1.5 1.3-2.8 2.9-2.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M5.9 8.6c.6-3.4 3.2-5.9 6.6-6.2 3.2-.2 6 1.9 6.9 4.8M17.9 12.3c-1.3 3.4-4.3 6.6-5.6 7.9" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity=".5" transform="translate(.6 -.4)"/>
+      <path d="M8.3 22.6c2.4.5 5 .5 7.4-.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <div class="wo__head" data-dof>
+    <img src="/images/headings/whats-on.svg" alt="What's On" />
+    <a class="wo__all" href="/feed">SEE EVERYTHING <Fragment set:html={arrow} /></a>
+  </div>
+
+  <div class="wo-board" data-dof>
+    {poster && (
+      <a class="wo-poster wo-pinned" href={poster.href} aria-label={`${poster.title}, ${poster.time}, ${poster.venue}. ${poster.cta}.`}>
+        <Fragment set:html={mark} />
+        <Fragment set:html={pin('pink')} />
+        <div class="wo-poster__shadow"><div class="wo-poster__paper">
+          <div class="wo-poster__sheet">
+            <div class="wo-cover" style={`background-image:url(${poster.image})`}></div>
+            <div class="wo-poster__top"><span class="wo-poster__presents">24FPS PRESENTS</span><span class="wo-poster__date"><small>{poster.weekday}</small><b>{poster.day}</b><small>{poster.month}</small></span></div>
+            <div class="wo-poster__bottom">
+              <span class="wo-stamp wo-s-screen">{poster.kind}</span> {poster.tag && <span class="wo-poster__kind">{poster.tag}</span>}
+              <h3 class="wo-poster__title">{poster.title}</h3>
+              <p class="wo-poster__info">{poster.info}</p>
+              <p class="wo-meta wo-meta--poster"><span><Fragment set:html={clock} />{poster.time}</span><span class="wo-venue"><Fragment set:html={place} />{poster.venue}</span></p>
+            </div>
+          </div>
+          <span class="wo-poster__tab">{poster.cta} <Fragment set:html={arrow} /></span>
+        </div></div>
+        {poster.chalk && (
+          <div class="wo-chalk wo-chalk--friday" aria-hidden="true">{poster.chalk}<svg viewBox="0 0 80 60"><path d="M74 8 C50 4 26 14 12 40" fill="none" stroke="#2b2620" stroke-width="2.6" stroke-linecap="round"/><path d="M6 30 L12 42 L24 36" fill="none" stroke="#2b2620" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        )}
+      </a>
+    )}
+
+    <div class="wo-board__col wo-board__col--mid">
+      {tickets.map((t) => (
+        <a class="wo-ticket wo-pinned" href={t.href}>
+          <Fragment set:html={mark} />
+          <Fragment set:html={pin('teal')} />
+          <div class="wo-ticket__paper">
+            <div class="wo-ticket__stub"><b>{t.day}</b><small>{t.month}</small></div>
+            <div class="wo-ticket__body"><span class="wo-stamp wo-s-work">{t.kind}</span><h5>{t.title}</h5><p class="wo-meta"><span><Fragment set:html={clock} />{t.time}</span><span><Fragment set:html={place} />{t.venue}</span></p><span class="wo-cta">{t.cta} <Fragment set:html={arrow} /></span></div>
+          </div>
+        </a>
+      ))}
+
+      {notice && (
+        <a class="wo-sticky wo-pinned" href={notice.href}>
+          <Fragment set:html={mark} />
+          <span class="wo-tape" style="--tp:var(--pink);--tr:3deg"></span>
+          <div class="wo-sticky__paper"><span class="wo-stamp wo-s-news">Notice</span><p style="margin-top:12px" set:html={notice.text}></p><span class="wo-cta wo-sticky__cta">{notice.cta} <Fragment set:html={arrow} /></span></div>
+        </a>
+      )}
+
+      {past && (
+        <a class="wo-ticket wo-past wo-pinned" href={past.href}>
+          <Fragment set:html={mark} />
+          <span class="wo-tape" style="--tp:var(--yellow);--tr:-3deg"></span>
+          <div class="wo-ticket__paper">
+            <div class="wo-ticket__stub"><b>{past.day}</b><small>{past.month}</small></div>
+            <div class="wo-ticket__body"><span class="wo-stamp wo-s-past">{past.kind}</span><h5>{past.title}</h5><p class="wo-meta"><span><Fragment set:html={clock} />{past.time}</span><span><Fragment set:html={place} />{past.venue}</span></p><span class="wo-past__note">{past.note}</span></div>
+          </div>
+        </a>
+      )}
+    </div>
+
+    <div class="wo-board__col wo-board__col--right">
+      {feedPosts.slice(0, 2).map((p, i) => (
+        <a class={`wo-polaroid wo-pinned ${i === 0 ? 'wo-post-a' : 'wo-post-b'}`} href={p.href}>
+          <Fragment set:html={mark} />
+          {i === 0 ? <span class="wo-tape" style="--tp:var(--purple);--tr:-4deg"></span> : <Fragment set:html={pin('yellow')} />}
+          <div class="wo-cover" style={p.image ? `background-image:url(${p.image})` : 'background:#e9e3e8'}></div>
+          <span class="wo-stamp wo-s-post" style="margin:12px 0 0 4px">Post</span><h5>{p.title}</h5><small>{p.ago}</small>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+)}
+
+<style is:global>
+@font-face{font-family:"Luckiest Guy";src:url(/fonts/LuckiestGuy.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Gochi Hand";src:url(/fonts/GochiHand.ttf) format("truetype");font-display:swap}
+.wo{--pink:#E9295D;--teal:#3FD3D5;--yellow:#FEC843;--purple:#9F6ACD;--black:#1A1A1A;--off:#F8F5F5;--muted:#6B7280;--chalk:#2b2620;--display:"Luckiest Guy",Raleway,sans-serif;--hand:"Gochi Hand","Comic Sans MS",cursive;font-family:Raleway,system-ui,sans-serif;color:var(--black)}
+.wo a{color:inherit;text-decoration:none}
+.wo{max-width:1400px;margin:0 auto;padding:64px 32px 90px}
+.wo__head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.wo__head img{height:118px;margin-left:-10px;display:block}
+.wo__all{font-size:.85rem;font-weight:800;letter-spacing:.06em;color:var(--pink);margin-bottom:16px;display:inline-flex;gap:8px;align-items:center}
+.wo__all svg{width:16px;height:16px;transition:transform .2s}.wo__all:hover svg{transform:translateX(4px)}
+
+/* ── the board ── */
+.wo-board{position:relative;padding:40px 8px 20px;
+  display:grid;grid-template-columns:minmax(380px,1.3fr) 1fr .95fr;gap:52px;align-items:stretch}
+.wo-board__col{display:flex;flex-direction:column;gap:46px;position:relative;z-index:1}
+.wo-board__col--mid{justify-content:space-between;padding:8px 0 10px;gap:44px}
+.wo-doodle{align-self:center;width:150px;color:var(--chalk);font-family:var(--hand);font-size:24px;text-align:center;transform:rotate(-4deg);opacity:.9;pointer-events:none}
+.wo-doodle svg{display:block;width:150px;height:46px;margin:0 auto 2px;overflow:visible}
+.wo-board__col--right{gap:40px}
+
+/* everything pinned */
+.wo-pinned{position:relative;display:block;transform:rotate(var(--r,0deg))}
+.wo-pinned:focus-visible{outline:none}
+/* hover: a pink marker circle is drawn around the item, nothing moves */
+.wo-mark{position:absolute;left:-18px;top:-16px;width:calc(100% + 36px);height:calc(100% + 32px);pointer-events:none;overflow:visible;z-index:6}
+.wo-mark path{fill:none;stroke:var(--pink);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .55s cubic-bezier(.4,0,.2,1),opacity 0s .55s}
+.wo-pinned:hover .wo-mark path,.wo-pinned:focus-visible .wo-mark path{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset .55s cubic-bezier(.4,0,.2,1),opacity 0s}
+.wo-pin{position:absolute;top:-16px;left:50%;width:40px;height:40px;margin-left:-20px;z-index:4}
+.wo-tape{position:absolute;top:-13px;left:50%;width:92px;height:26px;margin-left:-46px;z-index:4;opacity:.9;transform:rotate(var(--tr,-3deg));
+  background:color-mix(in srgb,var(--tp) 60%,rgba(255,255,255,.4));
+  clip-path:polygon(3% 8%,10% 0,22% 9%,35% 1%,48% 8%,62% 0,76% 9%,89% 1%,100% 10%,97% 92%,88% 100%,75% 92%,61% 100%,47% 91%,33% 100%,20% 92%,8% 100%,0 90%)}
+.wo-cover{background-size:cover;background-position:center}
+.wo-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:800;color:#3b3b44}
+.wo-meta span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.wo-ico{width:20px;height:20px;flex:none;color:var(--pink);overflow:visible}
+.wo-meta--poster{margin-top:12px;font-size:15px;color:#fff}
+.wo-meta--poster .wo-venue{white-space:normal;align-items:flex-start}.wo-meta--poster .wo-venue .wo-ico{flex:none;margin-top:-2px}
+.wo-meta--poster .wo-ico{width:21px;height:21px;color:var(--yellow)}
+.wo-past .wo-meta,.wo-past .wo-ico{color:#8b8b95}
+.wo-stamp{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--sc);
+  padding:3px 8px 2px;border:2px solid var(--sc);border-radius:4px 7px 5px 6px / 6px 4px 7px 5px;transform:rotate(-2deg);
+  box-shadow:1px 1px 0 color-mix(in srgb,var(--sc) 35%,transparent);background:rgba(255,255,255,.4)}
+.wo-s-post{--sc:#7a4fb0}.wo-s-work{--sc:#0c8f92}.wo-s-screen{--sc:#c41e4a}.wo-s-news{--sc:#a3264f}.wo-s-past{--sc:#6b6b76}
+.wo-poster .wo-stamp{--sc:var(--black);background:var(--yellow);border-color:var(--black);box-shadow:2px 2px 0 var(--black);font-size:12px;padding:5px 10px 4px;margin-bottom:10px}
+
+/* ── the poster ── */
+.wo-poster{--r:-2deg;align-self:center;z-index:2}
+.wo-poster__sheet{position:relative;aspect-ratio:3 / 4.6;overflow:hidden}
+.wo-poster__sheet .wo-cover{position:absolute;inset:0}
+.wo-poster__sheet::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(to bottom,rgba(12,8,18,.75) 0%,rgba(12,8,18,0) 28%,rgba(12,8,18,0) 45%,rgba(12,8,18,.92) 100%)}
+.wo-poster__top{position:absolute;left:20px;right:20px;top:18px;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;color:#fff}
+.wo-poster__presents{font-size:11px;font-weight:900;letter-spacing:.3em;opacity:.9;margin-top:6px}
+.wo-poster__date{text-align:center;font-family:var(--display);line-height:.9;background:var(--yellow);color:var(--black);
+  padding:9px 10px 5px;border:2.5px solid var(--black);border-radius:8px 11px 9px 12px;transform:rotate(4deg);box-shadow:3px 3px 0 var(--black)}
+.wo-poster__date small{display:block;font-size:13px;letter-spacing:.06em}
+.wo-poster__date b{display:block;font-size:44px;font-weight:400}
+.wo-poster__bottom{position:absolute;left:22px;right:22px;bottom:22px;z-index:2;color:#fff}
+.wo-poster__kind{font-size:12.5px;font-weight:900;letter-spacing:.2em;color:#fff;margin-left:10px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.wo-poster__title{font-family:var(--display);font-weight:400;font-size:clamp(36px,4vw,58px);line-height:.95;margin:8px 0 10px;letter-spacing:.01em;
+  text-shadow:0 3px 0 var(--black),2px 3px 0 var(--black),-2px 3px 0 var(--black)}
+.wo-poster__info{font-size:15px;font-weight:700;line-height:1.5;opacity:.92}
+/* poster image and tear-off tab are one sheet of paper */
+.wo-poster__shadow{filter:drop-shadow(0 16px 18px rgba(60,35,15,.28))}
+.wo-poster__paper{border-radius:4px;overflow:hidden;background:#fffaf0;
+  -webkit-mask:radial-gradient(circle at 0 calc(100% - 52px),#0000 7px,#000 7.5px) left / 51% 100% no-repeat,
+               radial-gradient(circle at 100% calc(100% - 52px),#0000 7px,#000 7.5px) right / 51% 100% no-repeat;
+          mask:radial-gradient(circle at 0 calc(100% - 52px),#0000 7px,#000 7.5px) left / 51% 100% no-repeat,
+               radial-gradient(circle at 100% calc(100% - 52px),#0000 7px,#000 7.5px) right / 51% 100% no-repeat}
+.wo-poster__sheet{border-radius:0}
+.wo-poster__tab{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 20px;
+  background:#fffaf0;border-top:2.5px dashed rgba(26,26,26,.4);
+  font-size:13px;font-weight:900;letter-spacing:.12em;color:var(--black);transition:background .2s,color .2s}
+.wo-poster__tab svg{width:18px;height:18px;color:var(--pink);transition:transform .2s,color .2s}
+.wo-poster:hover .wo-poster__tab,.wo-poster:focus-visible .wo-poster__tab{background:var(--pink);color:#fff}
+.wo-poster:hover .wo-poster__tab svg,.wo-poster:focus-visible .wo-poster__tab svg{color:#fff;transform:translateX(5px)}
+
+/* buttons on tickets and notes switch on when the item is hovered (the whole item is the link) */
+.wo-cta{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 6px;margin-top:10px;font-size:12px;font-weight:900;letter-spacing:.1em;
+  color:var(--black);background:#fff;border:2px solid var(--black);border-radius:8px 6px 9px 7px / 7px 9px 6px 8px;
+  transition:background .2s,color .2s,border-color .2s}
+.wo-cta svg{width:15px;height:15px;color:var(--pink);transition:transform .2s,color .2s}
+.wo-pinned:hover .wo-cta,.wo-pinned:focus-visible .wo-cta{background:var(--pink);border-color:var(--pink);color:#fff}
+.wo-pinned:hover .wo-cta svg,.wo-pinned:focus-visible .wo-cta svg{color:#fff;transform:translateX(4px)}
+.wo-past__note{transition:color .2s}
+.wo-past:hover .wo-past__note,.wo-past:focus-visible .wo-past__note{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+
+/* chalk note around the date */
+.wo-chalk{position:absolute;z-index:5;pointer-events:none;color:var(--chalk);font-family:var(--hand);font-size:26px;line-height:1}
+.wo-chalk--friday{top:-64px;left:calc(100% - 96px);width:170px;transform:rotate(5deg)}
+.wo-chalk--friday svg{position:absolute;left:-58px;top:20px;width:80px;height:60px;overflow:visible}
+
+/* ── ticket ── */
+.wo-ticket{--r:2deg}
+.wo-ticket{filter:drop-shadow(0 14px 14px rgba(60,35,15,.22))}
+.wo-ticket__paper{position:relative;display:grid;grid-template-columns:92px 1fr;background:#fff9e6;border-radius:10px;
+  -webkit-mask:radial-gradient(circle at 92px 0,#0000 9.5px,#000 10px) top / 100% 51% no-repeat,
+               radial-gradient(circle at 92px 100%,#0000 9.5px,#000 10px) bottom / 100% 51% no-repeat;
+          mask:radial-gradient(circle at 92px 0,#0000 9.5px,#000 10px) top / 100% 51% no-repeat,
+               radial-gradient(circle at 92px 100%,#0000 9.5px,#000 10px) bottom / 100% 51% no-repeat}
+.wo-ticket__stub{border-right:2.5px dashed rgba(26,26,26,.3);text-align:center;padding:20px 6px 16px;font-family:var(--display);color:#0c8f92;line-height:.9}
+.wo-ticket__stub b{display:block;font-size:46px;font-weight:400}
+.wo-ticket__stub small{display:block;font-size:15px;color:var(--black);margin-top:4px}
+.wo-ticket__body{padding:16px 18px 16px 20px}
+.wo-ticket__kind{font-size:10.5px;font-weight:900;letter-spacing:.3em;color:#0c8f92}
+.wo-ticket__body h5{font-size:19px;font-weight:900;line-height:1.25;margin:6px 0 6px}
+.wo-ticket__body .wo-meta{margin-top:2px}
+.wo-ticket__go{display:inline-flex;gap:6px;align-items:center;margin-top:10px;font-size:12px;font-weight:900;letter-spacing:.1em}
+.wo-ticket__go svg{width:15px;height:15px;color:var(--pink)}
+
+/* ── polaroids (feed posts) ── */
+.wo-polaroid{background:#fff;padding:12px 12px 16px;border-radius:2px;box-shadow:0 18px 30px -20px rgba(60,35,15,.5)}
+.wo-polaroid .wo-cover{aspect-ratio:4 / 3;border-radius:1px}
+.wo-polaroid h5{font-family:var(--hand);font-weight:400;font-size:23px;line-height:1.15;margin:10px 4px 6px;color:#222}
+.wo-polaroid small{display:block;margin:0 4px;font-size:10.5px;font-weight:800;letter-spacing:.18em;color:var(--muted)}
+.wo-post-a{--r:-3deg}
+.wo-post-b{--r:2.5deg}
+
+/* ── sticky note ── */
+.wo-sticky{--r:-2.5deg;align-self:center;width:min(100%,300px)}
+.wo-sticky__paper{position:relative;aspect-ratio:1;background:var(--yellow);padding:26px 22px 20px;box-shadow:0 18px 30px -20px rgba(60,35,15,.5);
+  background-image:linear-gradient(135deg,transparent 88%,rgba(0,0,0,.08) 88%,rgba(0,0,0,.02) 100%)}
+.wo-sticky__paper p{font-family:var(--hand);font-size:26px;line-height:1.15;color:#2a2205}
+.wo-sticky__paper p u{text-decoration-thickness:2px;text-underline-offset:3px}
+.wo-sticky__cta{position:absolute;left:22px;bottom:20px;background:rgba(255,255,255,.55)}
+.wo-sticky__go svg{width:15px;height:15px;color:var(--pink)}
+
+/* past event: kept on the board, clearly finished */
+.wo-past{--r:-1.5deg}
+.wo-past .wo-ticket__paper{background:#f4efe9;grid-template-columns:92px 1fr}
+.wo-past .wo-ticket__stub{color:#8b8b95;position:relative}
+.wo-past .wo-ticket__stub::after{content:"";position:absolute;left:12px;right:12px;top:30%;height:4px;border-radius:3px;background:var(--pink);transform:rotate(-14deg);opacity:.85}
+.wo-past .wo-ticket__body h5{color:#3a3a42}
+.wo-past__note{font-family:var(--hand);font-size:20px;color:var(--pink);margin-top:6px;transform:rotate(-2deg);display:inline-block}
+
+@media (max-width:980px){
+  .wo-doodle{display:none}
+  .wo{padding:48px 16px 70px}
+  .wo__head img{height:84px}
+  .wo-board{grid-template-columns:1fr 1fr;padding:30px 4px 20px;gap:40px 22px}
+  .wo-board{grid-template-columns:1fr}
+  .wo-poster{max-width:420px;justify-self:center;width:100%}
+  .wo-board__col--mid{padding:0;gap:40px}
+  .wo-board__col--right{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .wo-chalk--friday{display:none}
+}
+@media (max-width:460px){ .wo-board__col--right{gap:16px} .wo-polaroid{padding:7px 7px 10px} .wo-polaroid h5{font-size:15.5px;margin:7px 2px 4px} .wo-polaroid small{font-size:8.5px;letter-spacing:.12em;margin:0 2px} .wo-sticky{width:min(100%,240px)} .wo-sticky__paper p{font-size:21px} }
+@media (prefers-reduced-motion:reduce){.wo-mark path{transition:none}}
+
+</style>
+
+<script>
+  // draw each marker loop at the real size of its item, slightly uneven like a hand-drawn circle
+  (function () {
+    const j = (n: number) => (Math.random() * 2 - 1) * n;
+    const draw = () =>
+      document.querySelectorAll('.wo-mark').forEach((svg) => {
+        const box = svg.parentElement as HTMLElement;
+        const W = box.offsetWidth + 36,
+          H = box.offsetHeight + 32;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        const r = Math.min(26, W / 6, H / 6);
+        const d = `M${r + 4 + j(2)} ${4 + j(1.5)}
+        L${W - r - 2 + j(2)} ${2 + j(1.5)} Q${W - 2} ${2} ${W - 3 + j(1)} ${r + 2 + j(2)}
+        L${W - 2 + j(1.5)} ${H - r - 3 + j(2)} Q${W - 2} ${H - 2} ${W - r - 3 + j(2)} ${H - 3 + j(1)}
+        L${r + 2 + j(2)} ${H - 2 + j(1.5)} Q${2} ${H - 2} ${3 + j(1)} ${H - r - 2 + j(2)}
+        L${2 + j(1.5)} ${r + 4 + j(2)} Q${3} ${4} ${r + 2} ${3 + j(1)} L${r + 34} ${1 + j(1)}`;
+        svg.querySelector('path')!.setAttribute('d', d.replace(/\s+/g, ' '));
+      });
+    draw();
+    let t: ReturnType<typeof setTimeout>;
+    window.addEventListener('resize', () => {
+      clearTimeout(t);
+      t = setTimeout(draw, 150);
+    });
+    window.addEventListener('load', draw);
+  })();
+</script>

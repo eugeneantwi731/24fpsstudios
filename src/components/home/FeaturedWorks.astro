@@ -8,7 +8,7 @@ const films = featuredWorks ?? [];
 
 {films.length > 0 && (
   <section class="fw" id="featured-works" aria-roledescription="carousel" aria-label="Featured works">
-    <div class="fw__head">
+    <div class="fw__head" data-dof>
       <img src="/images/headings/featured-works.svg" alt="Featured Works" />
       <a class="fw__all" href="/work">VIEW ALL WORK
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
@@ -32,11 +32,11 @@ const films = featuredWorks ?? [];
       ))}
     </ul>
 
-    <div class="fw-reel" id="fw-reel">
+    <div class="fw-reel" id="fw-reel" data-dof>
       <div class="fw-track" id="fw-track"></div>
     </div>
 
-    <div class="fw__info">
+    <div class="fw__info" data-dof>
       <p class="fw-sr-only" id="fw-info" aria-live="polite"></p>
       <div class="fw__segs" id="fw-segs" role="tablist" aria-label="Choose a film"></div>
     </div>
@@ -45,11 +45,11 @@ const films = featuredWorks ?? [];
 
 {films.length === 0 && (
   <section class="fw fw--empty" id="featured-works" aria-label="Featured works">
-    <div class="fw__head">
+    <div class="fw__head" data-dof>
       <img src="/images/headings/featured-works.svg" alt="Featured Works" />
     </div>
-    <div class="fw__empty-band" aria-hidden="true"></div>
-    <div class="fw__info">
+    <div class="fw__empty-band" aria-hidden="true" data-dof></div>
+    <div class="fw__info" data-dof>
       <div class="fw__text">
         <p class="fw__meta" style="--c: var(--pink)">Coming soon</p>
         <h3 class="fw__title">The first films are on their way</h3>

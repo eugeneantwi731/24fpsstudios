@@ -4,6 +4,7 @@ import { hero } from '../data/home.js';
 import TrustAbout from '../components/home/TrustAbout.astro';
 import PeopleStrip from '../components/home/PeopleStrip.astro';
 import FeaturedWorks from '../components/home/FeaturedWorks.astro';
+import WhatsOn from '../components/home/WhatsOn.astro';
 import { dedupeMembers, pickForHome, type PublicMember } from '../lib/people';
 import { createClient } from '@supabase/supabase-js';
 
@@ -15,12 +16,32 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 // If anything goes wrong, the count and the strip are simply left out.
 let memberCount: number | null = null;
 let people: ReturnType<typeof pickForHome> = [];
+let latestPosts: { href: string; image: string | null; title: string; ago: string }[] = [];
+
+function ago(iso: string | null) {
+  if (!iso) return '';
+  const days = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
+  if (days === 0) return 'TODAY';
+  if (days === 1) return 'YESTERDAY';
+  if (days < 14) return days + ' DAYS AGO';
+  if (days < 60) return Math.floor(days / 7) + ' WEEKS AGO';
+  return Math.floor(days / 30) + ' MONTHS AGO';
+}
 try {
   const env = (Astro.locals as any).runtime?.env;
   const url = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
   const key = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
   if (url && key) {
-    const { data, error } = await createClient(url, key)
+    const sb = createClient(url, key);
+    const { data: postRows } = await sb
+      .from('blog_posts')
+      .select('slug, title, cover_image_url, published_at')
+      .eq('status', 'published')
+      .order('published_at', { ascending: false })
+      .limit(2);
+    latestPosts = (postRows ?? []).map((r: any) => ({ href: '/feed/' + r.slug, image: r.cover_image_url, title: r.title, ago: ago(r.published_at) }));
+
+    const { data, error } = await sb
       .from('members')
       .select('slug, name, role, category, photo_url')
       .eq('published', true)
@@ -94,6 +115,7 @@ const heroIllustration = '/images/24fps-illustration-trim.png'; // artwork only,
 
   <TrustAbout memberCount={memberCount} />
   <FeaturedWorks />
+  <WhatsOn posts={latestPosts} />
   <PeopleStrip people={people} />
 
   <!-- Hero lightning (trial): light sweeps through the illustration's outlines, then

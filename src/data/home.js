@@ -55,4 +55,38 @@ export const zone = {
 //     title: 'Film title', log: 'One line about the film.', credit: 'Directed by …',
 //     href: '/work/film-slug',
 //   }
-export const featuredWorks = [];
+// PLACEHOLDER films from the design preview. Swap each one for a real member film (and its still) when ready.
+export const featuredWorks = [
+  { still: "/images/featured/sunset-drive.jpg", color: "purple", type: "2D Short", runtime: "2:45", year: "2026",
+    title: "Sunset Drive", log: "A boy, a rooftop and the last bus out of Kumasi.", credit: "Directed by Ama Owusu with a crew of 6", href: '/work' },
+  { still: "/images/featured/circuit.jpg", color: "teal", type: "3D Short", runtime: "3:12", year: "2026",
+    title: "Circuit", log: "A repair bot learns that some things should stay broken.", credit: "Directed by Kojo Mensah", href: '/work' },
+  { still: "/images/featured/kiko-and-the-sparks.jpg", color: "yellow", type: "Pilot", runtime: "11:00", year: "2026",
+    title: "Kiko &amp; The Sparks", log: "Ten-year-old Kiko starts a band with three runaway sparks.", credit: "A 24fps group project", href: '/work' },
+  { still: "/images/featured/beyond-the-baobab.jpg", color: "pink", type: "Grad Film", runtime: "6:33", year: "2025",
+    title: "Beyond the Baobab", log: "Two brothers chase a spirit across the savanna to bring their father home.", credit: "Directed by Efua Asante", href: '/work' },
+];
+
+// What's on corkboard. PLACEHOLDER content from the design preview: replace with the real next
+// event, upcoming events, notice and a recent past event. Leave a key out (or set it to null /
+// []) and that piece of the board is simply not shown. The two polaroids are the latest published
+// posts from the feed; `fallbackPosts` only show when the feed has none yet.
+export const whatsOn = {
+  poster: {
+    href: '/feed', image: '/images/whats-on/poster.jpg',
+    weekday: 'FRI', day: '09', month: 'JAN',
+    kind: 'Screening', tag: 'FREE ENTRY', title: 'Student Shorts Night',
+    info: 'Five new shorts from the crew, then a Q&A with the directors.',
+    time: '6:00 PM', venue: '3D Studio, Faculty of Art, KNUST', cta: 'SAVE A SEAT',
+    chalk: 'this Friday!',
+  },
+  tickets: [
+    { href: '/feed', day: '14', month: 'JAN', kind: 'Workshop', title: 'Blender Basics: Your First Walk Cycle', time: 'Wed, 4:00 PM', venue: 'Lab 2', cta: 'RSVP' },
+  ],
+  notice: { href: '/join', text: 'Crew applications close <u>31 Jan</u>! Tell a friend who draws in the margins.', cta: 'APPLY' },
+  past: { href: '/feed', day: '12', month: 'DEC', kind: 'Past screening', title: 'December Showcase', time: 'Sat, 5:00 PM', venue: '3D Studio', note: 'full house! see the recap →' },
+  fallbackPosts: [
+    { href: '/feed', image: '/images/whats-on/post-storyboard.jpg', title: 'how we storyboarded Sunset Drive in one weekend', ago: '3 DAYS AGO' },
+    { href: '/feed', image: '/images/whats-on/post-lighting.jpg', title: 'lighting a robot: notes from our 3D jam', ago: '2 WEEKS AGO' },
+  ],
+};
