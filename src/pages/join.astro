@@ -57,9 +57,8 @@ import '../styles/join.css';
         </div>
 
         <p class="hero__sub">
-          We're introducing 24fps to new faces this Friday. Fill this in if you'd
-          like to be part of it - an administrator will reach out to vet you
-          before you're officially welcomed in.
+          Want to be part of 24fps? Fill this in and an administrator will reach out
+          to get to know you before you are officially welcomed in.
         </p>
       </div>
     </header>
@@ -71,28 +70,25 @@ import '../styles/join.css';
           <label>Website <input type="text" id="website-hp" name="website" tabindex="-1" autocomplete="off" /></label>
         </div>
 
-        <!-- ══ SECTION 01: WHO THEY ARE ══ -->
+        <!-- ══ SECTION 01: ABOUT YOU ══ -->
         <div class="section" id="sec-01">
           <div class="section__head">
             <div class="section__head-left">
               <span class="section__num" style="--clr: var(--pink)">01</span>
               <div class="section__title-wrap">
                 <div class="section__title-underline-wrap">
-                  <h2 class="section__title">Who They Are</h2>
+                  <h2 class="section__title">About You</h2>
                   <svg class="section__title-underline" viewBox="0 0 70.82 4.26" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><path d="M1.23 4.26c-1.11,0.11 -2.41,-2 0.49,-2.29 16.96,-1.66 44.64,-2.65 62.25,-1.38 0.87,0.06 6.9,0.29 6.84,1.21 -0.05,0.85 -5.65,0.51 -6.49,0.51 -8.2,-0.08 -14.21,-0.26 -22.66,-0.11 -13,0.24 -27.49,0.71 -40.44,2.06z" fill="#E9295D"/></svg>
                 </div>
                 <p class="section__sub">Tell us the basics.</p>
               </div>
             </div>
             <div class="section__icon-bg">
-              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="8" r="4" stroke="var(--pink)" stroke-width="1.8"/>
-                <path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6" stroke="var(--pink)" stroke-width="1.8" stroke-linecap="round"/>
-              </svg>
+              <img src="/images/identity-icon.svg" alt="" aria-hidden="true" />
             </div>
           </div>
 
-          <div class="fields fields--3">
+          <div class="fields fields--2">
             <div class="field">
               <label class="label" for="full-name">Full Name <span class="req">*</span></label>
               <input class="input" id="full-name" name="full_name" type="text"
@@ -112,9 +108,6 @@ import '../styles/join.css';
               <span class="hint">We'll use this to reach you on WhatsApp about your application.</span>
               <span class="err" id="err-phone"></span>
             </div>
-          </div>
-
-          <div class="fields fields--status-only" style="margin-top:16px">
             <div class="field">
               <label class="label" for="status-btn">Status <span class="req">*</span></label>
               <div class="category-dd-wrap" id="status-dd-wrap">
@@ -136,6 +129,7 @@ import '../styles/join.css';
             </div>
           </div>
 
+
           <div class="fields fields--program-year" id="field-student-info" style="display:none; margin-top:16px">
             <div class="field">
               <label class="label" for="student-program">Program <span class="req">*</span></label>
@@ -152,27 +146,25 @@ import '../styles/join.css';
           </div>
         </div>
 
-        <!-- ══ SECTION 02: WHY THEY WANT IN ══ -->
+        <!-- ══ SECTION 02: WHY 24FPS ══ -->
         <div class="section" id="sec-02">
           <div class="section__head">
             <div class="section__head-left">
               <span class="section__num" style="--clr: var(--teal)">02</span>
               <div class="section__title-wrap">
                 <div class="section__title-underline-wrap">
-                  <h2 class="section__title">Why They Want In</h2>
+                  <h2 class="section__title">Why 24fps</h2>
                   <svg class="section__title-underline" viewBox="0 0 70.82 4.26" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><path d="M1.23 4.26c-1.11,0.11 -2.41,-2 0.49,-2.29 16.96,-1.66 44.64,-2.65 62.25,-1.38 0.87,0.06 6.9,0.29 6.84,1.21 -0.05,0.85 -5.65,0.51 -6.49,0.51 -8.2,-0.08 -14.21,-0.26 -22.66,-0.11 -13,0.24 -27.49,0.71 -40.44,2.06z" fill="#3FD3D5"/></svg>
                 </div>
-                <p class="section__sub">What's pulling you toward us?</p>
+                <p class="section__sub">What is pulling you toward us?</p>
               </div>
             </div>
             <div class="section__icon-bg">
-              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 21s-7.5-4.6-10-9.3C.4 8 2 4 6 4c2.2 0 3.7 1.3 6 3.6C14.3 5.3 15.8 4 18 4c4 0 5.6 4 4 7.7-2.5 4.7-10 9.3-10 9.3z" stroke="var(--teal)" stroke-width="1.8" stroke-linejoin="round"/>
-              </svg>
+              <img src="/images/your-role-icon.svg" alt="" aria-hidden="true" />
             </div>
           </div>
 
-          <div class="fields fields--2">
+          <div class="fields">
             <div class="field">
               <label class="label" for="why-join">Why do you want to join? <span class="req">*</span></label>
               <textarea class="input textarea" id="why-join" name="why_join" rows="4"
@@ -181,22 +173,13 @@ import '../styles/join.css';
               <span class="err" id="err-why-join"></span>
             </div>
             <div class="field">
-              <label class="label" for="heard-about">How did you hear about us? <span class="req">*</span></label>
-              <div class="category-dd-wrap" id="heard-dd-wrap">
-                <button type="button" class="input category-dd-trigger" id="heard-btn"
-                        aria-haspopup="listbox" aria-expanded="false">
-                  <span class="category-dd-label" id="heard-dd-label">Select an option</span>
-                  <svg class="category-dd-caret" viewBox="0 0 16 16" fill="none">
-                    <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                  </svg>
-                </button>
-                <ul class="category-dd-list" id="heard-dd-list" role="listbox" style="display:none">
-                  <li class="category-dd-item" role="option" data-value="word-of-mouth">Word of mouth</li>
-                  <li class="category-dd-item" role="option" data-value="poster">Poster / flyer</li>
-                  <li class="category-dd-item" role="option" data-value="social-media">Social media</li>
-                  <li class="category-dd-item" role="option" data-value="friend-referral">Friend referral</li>
-                  <li class="category-dd-item" role="option" data-value="other">Other</li>
-                </ul>
+              <span class="label" id="heard-label">How did you hear about us? <span class="req">*</span></span>
+              <div class="chips" role="radiogroup" aria-labelledby="heard-label" id="heard-btn">
+                <button type="button" class="chip" role="radio" aria-checked="false" data-value="word-of-mouth">Word of mouth</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-value="poster">Poster or flyer</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-value="social-media">Social media</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-value="friend-referral">Friend referral</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-value="other">Other</button>
               </div>
               <input type="hidden" id="heard-about" name="heard_about" required />
               <span class="err" id="err-heard-about"></span>
@@ -204,23 +187,21 @@ import '../styles/join.css';
           </div>
         </div>
 
-        <!-- ══ SECTION 03: WHAT THEY BRING ══ -->
+        <!-- ══ SECTION 03: WHAT YOU BRING ══ -->
         <div class="section" id="sec-03">
           <div class="section__head">
             <div class="section__head-left">
               <span class="section__num" style="--clr: var(--yellow)">03</span>
               <div class="section__title-wrap">
                 <div class="section__title-underline-wrap">
-                  <h2 class="section__title">What They Bring</h2>
+                  <h2 class="section__title">What You Bring</h2>
                   <svg class="section__title-underline" viewBox="0 0 70.82 4.26" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><path d="M1.23 4.26c-1.11,0.11 -2.41,-2 0.49,-2.29 16.96,-1.66 44.64,-2.65 62.25,-1.38 0.87,0.06 6.9,0.29 6.84,1.21 -0.05,0.85 -5.65,0.51 -6.49,0.51 -8.2,-0.08 -14.21,-0.26 -22.66,-0.11 -13,0.24 -27.49,0.71 -40.44,2.06z" fill="#FEC843"/></svg>
                 </div>
-                <p class="section__sub">Skills, experience, and proof of work.</p>
+                <p class="section__sub">Skills, experience and proof of work.</p>
               </div>
             </div>
             <div class="section__icon-bg">
-              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.6 1 .6 1.6v.1h6v-.1c0-.6.1-1.2.6-1.6A6 6 0 0 0 12 3z" stroke="var(--yellow)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+              <img src="/images/expertise-icon.svg" alt="" aria-hidden="true" />
             </div>
           </div>
 
@@ -287,10 +268,7 @@ import '../styles/join.css';
               </div>
             </div>
             <div class="section__icon-bg">
-              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="var(--purple)" stroke-width="1.8" stroke-linejoin="round"/>
-                <path d="M9.5 12.2l1.8 1.8 3.3-3.6" stroke="var(--purple)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+              <img src="/images/your-bio-icon.svg" alt="" aria-hidden="true" />
             </div>
           </div>
 
@@ -349,7 +327,7 @@ import '../styles/join.css';
           <p class="success-text">
             An administrator will contact you soon for the next steps.<br/><br/>
             Thank you for your interest in joining <span class="success-brand">24fps</span> Decode Animation Lab.
-            Our team will review your application and reach out to you before Friday's session.
+            Our team will review your application and reach out to you soon.
           </p>
 
           <a href="/" class="success-btn">

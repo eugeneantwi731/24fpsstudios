@@ -96,6 +96,15 @@
   });
 
   initDropdown('heard', 'heard-about');
+
+  /* how did you hear: single-choice chips */
+  const heardChips = Array.from(document.querySelectorAll<HTMLButtonElement>('#heard-btn .chip'));
+  heardChips.forEach(chip => chip.addEventListener('click', () => {
+    const wasOn = chip.getAttribute('aria-checked') === 'true';   // click a lit chip again to clear it
+    heardChips.forEach(c => c.setAttribute('aria-checked', String(c === chip && !wasOn)));
+    (document.getElementById('heard-about') as HTMLInputElement).value = wasOn ? '' : (chip.dataset.value || '');
+    setError('heard-btn', 'err-heard-about', '');
+  }));
   initDropdown('experience', 'experience');
 
   /* ── SKILLS TAG INPUT ── */
