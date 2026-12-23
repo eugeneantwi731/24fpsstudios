@@ -1,0 +1,50 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getAdminSupabase } from '../../lib/supabase-admin';
+import { isAdmin } from '../../lib/admin/permissions';
+import { adminHref } from '../../lib/admin/routing';
+
+export const prerender = false;
+
+const me = Astro.locals.adminUser!;
+const href = (path: string) => adminHref(Astro.url.hostname, path);
+if (!isAdmin(me.role)) return Astro.redirect(href('/'));
+
+const db = getAdminSupabase((Astro.locals as any).runtime?.env);
+const { data } = await db.from('history').select('*').order('created_at', { ascending: false }).limit(300);
+const rows = data ?? [];
+const who = [...new Map(rows.map((r) => [r.user_id, r.user_id === me.id ? 'You' : r.user_name ?? 'Someone'])).entries()];
+const sections = [...new Set(rows.map((r) => r.section))];
+// Where "Open it" goes, by kind of item. Later stages add theirs.
+const open: Record<string, string> = { person: '/settings#people' };
+const show = (v: unknown) => v === null || v === '' ? 'Nothing' : Array.isArray(v) ? v.join(', ') : String(v);
+---
+<AdminLayout title="History" section="history">
+  <div class="page-h page-h-row"><h1>History</h1>
+    <div class="hs-filt">
+      <div class="box"><select id="hs-who" aria-label="Person"><option value="">Everyone</option>{who.map(([id, name]) => <option value={id}>{name}</option>)}</select></div>
+      <div class="box"><select id="hs-sec" aria-label="Section"><option value="">All sections</option>{sections.map((s) => <option>{s}</option>)}</select></div>
+    </div>
+  </div>
+  <div id="hs-list">
+    {rows.map((r) => (
+      <div class="hs-item" data-id={r.id} data-at={r.created_at} data-who={r.user_id} data-sec={r.section}>
+        <a class="row" href="#"><span class="hs-sec">{r.section.toUpperCase()}</span><div class="t"><p>{r.undone_by && <span class="rt hid">UNDONE</span>} <span class="who">{r.user_id === me.id ? 'You' : r.user_name ?? 'Someone'}</span> {r.summary}</p></div><time></time></a>
+        <div class="hs-more" hidden>
+          {r.diff.length > 0 && (
+            <table class="dup-t hs-diff"><thead><tr><th></th><th>Was</th><th>Now</th></tr></thead>
+              <tbody>{r.diff.map((c: any) => <tr><th>{c.field.replace('_', ' ')}</th><td>{show(c.before)}</td><td>{show(c.after)}</td></tr>)}</tbody>
+            </table>
+          )}
+          {r.undone_by ? <p class="hs-why">This change was undone.</p> : !r.undoable && <p class="hs-why">{r.no_undo_reason}</p>}
+          <div class="hs-acts">
+            {open[r.item_type] && <a class="btn2 ghost" href={href(open[r.item_type])}>Open it</a>}
+            {r.undoable && !r.undone_by && <button type="button" class="btn2" data-undo>Undo this change</button>}
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+  <p class="ap-empty" id="hs-empty" hidden>Nothing here.</p>
+  <script>import '../../scripts/admin/history';</script>
+</AdminLayout>
