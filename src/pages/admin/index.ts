@@ -95,7 +95,11 @@ window.API=(()=>{
       if(p&&/^(data|blob):/.test(p.photo||''))f.photo=await shrink(p.photo);
       if(p)Object.assign(f,{name:((p.first||'')+' '+(p.last||'')).trim(),nickname:p.nick,category:p.cat,program:p.program,role:p.role,
         expertise:p.tags||[],bio:p.bio,email:p.email,portfolio:p.portfolio,socials:p.socials||[],removePhoto:p.photo===''?'yes':'',shown:p.shown===false?'':'on'});
-      return send(uid?'/api/admin/team/'+uid:'/api/admin/team',f,true);
+      // Saving someone already listed changes nothing the screen does not show, so it stays put.
+      const stay=uid&&action==='save';
+      const done=await send(uid?'/api/admin/team/'+uid:'/api/admin/team',f,!stay);
+      if(stay&&done){window.saved();if(DATA.forms[uid])Object.assign(DATA.forms[uid].row,{name:f.name,nickname:f.nickname,category:f.category,program:f.program,role:f.role,expertise:f.expertise,bio:f.bio,email:f.email,portfolio:f.portfolio,socials:f.socials})}
+      return done;
     },
   };
 })();

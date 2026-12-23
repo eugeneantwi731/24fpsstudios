@@ -63,6 +63,14 @@
   window.accountChanged = () => Boolean(photo || $('pw-new').value || accountNow() !== accountWas);
   addEventListener('load', () => { siteWas = JSON.stringify(siteNow()); accountWas = accountNow(); });
 
+  window.saved = () => {
+    const bar = $('savebar'), text = bar.querySelector('p'), buttons = bar.querySelectorAll('button');
+    text.textContent = 'Saved.';
+    buttons.forEach((b) => { b.hidden = true; });
+    bar.classList.add('show');
+    setTimeout(() => { bar.classList.remove('show'); text.textContent = 'You have unsaved changes.'; buttons.forEach((b) => { b.hidden = false; }); }, 1500);
+  };
+
   $('save').addEventListener('click', async (e) => {
     const view = location.hash.slice(1);
     if (!['settings', 'account', 'site', 'join', 'messages-settings', 'people'].includes(view)) return;
@@ -76,12 +84,28 @@
         currentPassword: $('pw-cur').value, newPassword, again: root.querySelectorAll('#pw input')[2].value,
       });
       if (!ok) return alert((out.fields || []).map((f) => f[1]).join('\n') || out.error || 'That did not save.');
+      // Show the new details where they appear, so the page need not load again.
+      const name = full($('f-name').value, $('f-last').value), mail = $('f-mail').value.trim();
+      Object.assign(me, { fullName: name, email: mail });
+      Object.assign(DATA.me, { name, first: name.split(' ')[0], email: mail });
+      document.querySelector('.me .av').textContent = initials(name);
+      document.querySelector('.me b').textContent = name;
+      document.querySelector('.mm-head b').textContent = name;
+      document.querySelector('.mm-head span').textContent = mail;
+      const greeting = document.querySelector('.hello h1')?.firstChild;
+      if (greeting) greeting.textContent = greeting.textContent.replace(/,.*$/, ', ' + DATA.me.first);
+      photo = undefined;
+      root.querySelectorAll('#pw input').forEach((i) => { i.value = ''; });
+      $('pw').hidden = true;
+      accountWas = accountNow();
     }
     if (me.isAdmin && JSON.stringify(siteNow()) !== siteWas) {
       const res = await fetch('/api/admin/store', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'settings', version: STORED.settings?.version ?? 0, data: [siteNow()] }) }).catch(() => null);
       if (!res?.ok) return alert((await res?.json().catch(() => ({})))?.error || 'That did not save.');
+      STORED.settings = { data: [siteNow()], version: (await res.json()).version };
+      siteWas = JSON.stringify(siteNow());
     }
-    location.reload();
+    window.saved();
   });
 
   // ── see their form: what someone sent, on the form they filled in ──

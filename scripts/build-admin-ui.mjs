@@ -85,7 +85,7 @@ swap('setTimeout(()=>msDraw(),1400);return}', 'setTimeout(()=>msDraw(),1400)});r
 swap('if(on("[data-tm-remove]")){const m=MEMBERS.find(x=>x.id===tmSel);', 'if(on("[data-tm-remove]")){const m=MEMBERS.find(x=>x.id===tmSel);API.team(m.uid,"remove");return;');
 swap('if(on("[data-tm-restore]")){const m=MEMBERS.find(x=>x.id===tmSel);', 'if(on("[data-tm-restore]")){const m=MEMBERS.find(x=>x.id===tmSel);API.team(m.uid,"restore");return;');
 swap('if(on("[data-tm-add]")){const d=tmRead();if(!showErrs(document.getElementById("tm-form"),tmErrs(d)))return;', 'if(on("[data-tm-add]")){const d=tmRead();if(!showErrs(document.getElementById("tm-form"),tmErrs(d)))return;API.team(null,"add",d);return;');
-swap('if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d)}', 'if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d);API.team(p.uid,"save-submission",p.draft)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d);API.team(m.uid,"save",m)}return;');
+swap('if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d)}', 'if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d);API.team(p.uid,"save-submission",p.draft);return}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d);API.team(m.uid,"save",m)}');
 swap('if(d.photo===undefined)delete d.photo;Object.assign(m,d);tmDraw()}', 'if(d.photo===undefined)delete d.photo;Object.assign(m,d);API.team(m.uid,"save",m)}');
 
 // Saved lists take the place of the prototype's own, as soon as each is declared.
@@ -108,7 +108,7 @@ swap('try{sessionStorage.removeItem("fps-in")}catch(_){}document.getElementById(
 swap("<script>", "<script>/*DATA*/</script>\n<script>");
 
 // The pages that already save for real.
-swap('</body>', '<script>document.querySelectorAll(\'a[href="#settings"],a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+"/"+a.getAttribute("href").slice(1)}));</script>\n</body>');
+swap('</body>', '<script>document.querySelectorAll(\'a[href="#settings"],a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>\n</body>');
 
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');

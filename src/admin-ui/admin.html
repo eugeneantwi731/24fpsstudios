@@ -2172,7 +2172,7 @@ tmDet.addEventListener("click",e=>{const on=s=>e.target.closest(s);
   if(on("[data-tm-edit]")){tmEditing=true;tmDirty=false;tmConfirm=false;tmDraw();const f=document.getElementById("tf-name");f&&f.focus();return}
   if(on("[data-tm-discard]")){tmEditing=false;tmDirty=false;tmDraw();return}
   if(on("[data-tm-save]")){const d=tmRead();if(!d)return;if(!showErrs(document.getElementById("tm-form"),tmErrs(d)))return;if(d.photo===undefined)delete d.photo;
-    if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d);API.team(p.uid,"save-submission",p.draft)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d);API.team(m.uid,"save",m)}return;
+    if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d);API.team(p.uid,"save-submission",p.draft);return}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d);API.team(m.uid,"save",m)}
     tmEditing=false;tmDirty=false;tmDraw();return}
   if(on("[data-back]")){tmWrap.classList.remove("show-detail");tmNew=false;tmEditing=false;tmDirty=false;tmDraw();return}
   const tagx=on(".tm-tag button");if(tagx){tagx.parentElement.remove();0;return}
@@ -3186,5 +3186,5 @@ btList.addEventListener("drop",e=>{if(btDragId==null)return;e.preventDefault();c
   btDragId=null;btDraw()});
 btDraw();
 </script>
-<script>document.querySelectorAll('a[href="#settings"],a[href="#history"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+"/"+a.getAttribute("href").slice(1)}));</script>
+<script>document.querySelectorAll('a[href="#settings"],a[href="#history"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>
 </body></html>
