@@ -45,11 +45,13 @@ export const destroySession = (kv: KvStore, token: string) => kv.delete(key(toke
 export async function resolveSession(db: any, kv: KvStore, token: string): Promise<SessionUser | null> {
   const session = await readSession(kv, token);
   if (!session) return null;
-  const { data } = await db
+  const { data, error } = await db
     .from('admin_users')
     .select('id, username, name, role, session_version, must_change_password')
     .eq('id', session.userId)
     .maybeSingle();
+  // An outage is not a sign-out: fail the request and keep the cookie.
+  if (error) throw new Error(error.message);
   if (!data || data.session_version !== session.version) return null;
   return {
     id: data.id,

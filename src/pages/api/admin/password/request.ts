@@ -22,6 +22,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const db = getAdminSupabase(env);
     const { data: user } = await db.from('admin_users').select('*').eq(id.includes('@') ? 'email' : 'username', id).maybeSingle();
     if (!user?.email) return;
+    if (!env.ADMIN_BASE_URL) return console.error('[password/request] ADMIN_BASE_URL is not set');
     const { data: owner } = await db.from('admin_users').select('name, role_line').eq('role', 'main_admin').maybeSingle();
     const token = await issueToken(db, user.id, 'reset');
     // The link's host comes from configuration, never from the request.

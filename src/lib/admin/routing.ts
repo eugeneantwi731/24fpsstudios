@@ -28,7 +28,8 @@ export function routeFor(host: string, pathname: string): Route {
   if (pathname.startsWith('/_') || pathname.startsWith('/api/') || /\.[a-z0-9]+$/i.test(pathname)) {
     return { kind: 'pass' };
   }
-  if (isUnder(pathname, '/admin')) return { kind: 'redirect', to: pathname.slice('/admin'.length) || '/' };
+  // One leading slash only: "//host" would leave the site.
+  if (isUnder(pathname, '/admin')) return { kind: 'redirect', to: `/${pathname.slice('/admin'.length).replace(/^\/+/, '')}` };
   if (ADMIN_SECTIONS.includes(pathname.split('/')[1])) return { kind: 'rewrite', to: `/admin${pathname}` };
   return { kind: 'redirect', to: `https://24fpsstudios.com${pathname}` };
 }

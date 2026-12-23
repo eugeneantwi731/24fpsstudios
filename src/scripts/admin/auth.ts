@@ -1,5 +1,7 @@
 // Sign in, ask for a reset link, and choose a password.
 
+import { postForm } from './request';
+
 const { home, signIn } = document.body.dataset;
 const form = (id: string) => document.getElementById(id) as HTMLFormElement | null;
 
@@ -16,15 +18,10 @@ async function send(f: HTMLFormElement, url: string, busy: string) {
   const label = button.textContent;
   button.disabled = true;
   button.textContent = busy;
-  try {
-    const res = await fetch(url, { method: 'POST', body: new FormData(f) });
-    return { status: res.status, data: await res.json().catch(() => ({})) };
-  } catch {
-    return { status: 0, data: { error: 'Could not reach the server. Check your connection and try again.' } };
-  } finally {
-    button.disabled = false;
-    button.textContent = label;
-  }
+  const result = await postForm(url, new FormData(f));
+  button.disabled = false;
+  button.textContent = label;
+  return result;
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-peek]').forEach((b) => b.addEventListener('click', () => {

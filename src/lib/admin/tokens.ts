@@ -24,10 +24,18 @@ export async function issueToken(db: any, adminId: string, kind: TokenKind, now 
   return raw;
 }
 
+/** Every unused link for a person stops working, apart from one kind if asked. */
+export async function voidTokens(db: any, adminId: string, keep?: TokenKind, now = new Date()): Promise<void> {
+  let query = db.from('account_tokens').update({ used_at: now.toISOString() }).eq('admin_id', adminId).is('used_at', null);
+  if (keep) query = query.neq('kind', keep);
+  const { error } = await query;
+  if (error) throw new Error(error.message);
+}
+
 /** Spends a token. Null when it is unknown, already used or expired. */
 export async function useToken(db: any, raw: string, kind: TokenKind, now = new Date()): Promise<{ adminId: string } | null> {
   // One statement, so two requests cannot both spend it.
-  const { data } = await db
+  const { data, error } = await db
     .from('account_tokens')
     .update({ used_at: now.toISOString() })
     .eq('token_hash', await sha256(raw))
@@ -36,12 +44,13 @@ export async function useToken(db: any, raw: string, kind: TokenKind, now = new 
     .gt('expires_at', now.toISOString())
     .select('admin_id')
     .maybeSingle();
+  if (error) throw new Error(error.message);
   return data ? { adminId: data.admin_id } : null;
 }
 
 /** Whether a link still works, without spending it. For showing the right screen. */
 export async function peekToken(db: any, raw: string, kind: TokenKind, now = new Date()): Promise<{ adminId: string } | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('account_tokens')
     .select('admin_id')
     .eq('token_hash', await sha256(raw))
@@ -49,5 +58,6 @@ export async function peekToken(db: any, raw: string, kind: TokenKind, now = new
     .is('used_at', null)
     .gt('expires_at', now.toISOString())
     .maybeSingle();
+  if (error) throw new Error(error.message);
   return data ? { adminId: data.admin_id } : null;
 }

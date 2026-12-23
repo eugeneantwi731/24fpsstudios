@@ -35,6 +35,8 @@ export interface AccountPerson {
   by: string;
   link: string;
   sender: Sender;
+  /** An admin reset it: the old password no longer works. */
+  byAdmin?: boolean;
 }
 
 export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subject: string; html: string } {
@@ -52,9 +54,13 @@ export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subj
       + paragraph('This link works for 7 days. If you were not expecting this email, you can ignore it.', SMALL)
     : heading('Reset your password')
       + paragraph(`Hi ${esc(p.first)},`)
-      + paragraph(`Someone asked to reset the password for <b>@${esc(p.user)}</b> on the 24fps admin.`)
+      + paragraph(p.byAdmin
+        ? `${esc(p.by)} reset the password for <b>@${esc(p.user)}</b> on the 24fps admin. Your old password no longer works.`
+        : `Someone asked to reset the password for <b>@${esc(p.user)}</b> on the 24fps admin.`)
       + button(p.link, 'Choose a new password')
-      + paragraph('This link works for one hour. If you did not ask for this, you can ignore this email and your password stays the same.', SMALL);
+      + paragraph(p.byAdmin
+        ? 'This link works for one hour. After that, use "Forgot it?" on the sign-in screen for a new one.'
+        : 'This link works for one hour. If you did not ask for this, you can ignore this email and your password stays the same.', SMALL);
   const html = `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A"><tr><td align="center">
   <table width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px"><tr><td style="padding:36px 36px 30px">
     ${body}

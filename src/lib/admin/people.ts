@@ -2,7 +2,7 @@
 
 import { hashPassword, verifyPassword } from '../auth';
 import { canManage, isAdmin, type Role } from './permissions';
-import { issueToken } from './tokens';
+import { issueToken, voidTokens } from './tokens';
 import { accountEmail, sendEmail } from './email';
 import { diff, type Change } from './diff';
 import { record, registerUndo } from './history';
@@ -45,6 +45,8 @@ export function validatePerson(input: NewPerson): FieldError[] {
 }
 
 async function sendLink(db: any, env: Env, actorId: string, person: any, kind: 'invite' | 'reset'): Promise<boolean> {
+  // Without the admin's address the link would be dead.
+  if (!env.ADMIN_BASE_URL) return false;
   const sender = await load(db, actorId);
   const token = await issueToken(db, person.id, kind);
   const mail = accountEmail(kind, {
@@ -53,6 +55,7 @@ async function sendLink(db: any, env: Env, actorId: string, person: any, kind: '
     role: person.role,
     by: sender?.name || sender?.username || 'An admin',
     link: `${env.ADMIN_BASE_URL}/${kind}?token=${token}`,
+    byAdmin: kind === 'reset',
     sender: { name: sender?.name || '24fps', roleLine: sender?.role_line || 'Admin' },
   });
   const sent = await sendEmail(env, { to: person.email, ...mail });
@@ -124,6 +127,8 @@ export async function updatePerson(db: any, actor: Actor, id: string, input: { n
   const changes = diff(person, patch);
   if (!changes.length) return { ok: true };
   await must(db.from('admin_users').update(patch).eq('id', id));
+  // A link sent to the old address must not outlive it.
+  if (changes.some((c) => c.field === 'email')) await voidTokens(db, id);
   // Email changes are kept apart: undoing one would quietly move where reset links go.
   await record(db, entry(actor, person, `changed ${person.name || person.username}`, changes.filter((c) => c.field !== 'email')));
   const mail = changes.filter((c) => c.field === 'email');
@@ -143,9 +148,11 @@ export async function resetPerson(db: any, env: Env, actor: Actor, id: string, f
     emailSent = await sendLink(db, env, actor.id, person, 'reset');
     if (!emailSent) return fail(502, 'The reset email could not be sent. Nothing was changed.');
     await must(db.from('admin_users').update({ password_hash: await hashPassword(crypto.randomUUID()), session_version }).eq('id', id));
+    await voidTokens(db, id, 'reset');
   } else {
     if (String(firstPassword ?? '').length < 8) return invalid([['firstPassword', SHORT]]);
     await must(db.from('admin_users').update({ password_hash: await hashPassword(firstPassword!), must_change_password: true, session_version }).eq('id', id));
+    await voidTokens(db, id);
   }
   await record(db, entry(actor, person, `reset the password for ${person.name || person.username}`, [], 'A password reset cannot be undone.'));
   return { ok: true, emailSent };
@@ -185,7 +192,8 @@ export async function updateAccount(db: any, actor: Actor, input: AccountInput):
   if (email && !MAIL.test(email)) errors.push(['email', BAD_MAIL]);
   else if (email && (await taken(db, 'email', email, actor.id))) errors.push(['email', 'That email is already in use.']);
 
-  const changing = Boolean(input.currentPassword || input.newPassword || input.again);
+  // The current password alone may just be the browser filling it in.
+  const changing = Boolean(input.newPassword || input.again);
   if (changing) {
     if (!input.currentPassword || !(await verifyPassword(input.currentPassword, person.password_hash))) errors.push(['currentPassword', 'Enter your current password.']);
     else if ((input.newPassword ?? '').length < 8) errors.push(['newPassword', SHORT]);
@@ -203,6 +211,7 @@ export async function updateAccount(db: any, actor: Actor, input: AccountInput):
   const session_version = person.session_version + 1;
   const password = changing ? { password_hash: await hashPassword(input.newPassword!), session_version } : {};
   if (changes.length || changing) await must(db.from('admin_users').update({ ...patch, ...password }).eq('id', actor.id));
+  if (changing || changes.some((c) => c.field === 'email')) await voidTokens(db, actor.id);
   await record(db, entry(actor, person, 'changed their account', changes.filter((c) => c.field !== 'email')));
   const mail = changes.filter((c) => c.field === 'email');
   if (mail.length) await record(db, entry(actor, person, 'changed their email', mail, 'Email changes cannot be undone.'));

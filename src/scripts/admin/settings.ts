@@ -2,15 +2,7 @@
 
 import { watchForm } from './save-bar';
 import { showErrors } from './fields';
-
-async function post(url: string, body: FormData) {
-  try {
-    const res = await fetch(url, { method: 'POST', body });
-    return { ok: res.ok, data: await res.json().catch(() => ({})) };
-  } catch {
-    return { ok: false, data: { error: 'Could not reach the server. Check your connection and try again.' } };
-  }
-}
+import { postForm as post } from './request';
 
 const account = document.getElementById('account-form') as HTMLFormElement;
 const password = document.getElementById('pw')!;
@@ -45,7 +37,7 @@ async function act(id: string, fields: Record<string, string>, done: string) {
   const body = new FormData();
   Object.entries(fields).forEach(([k, v]) => body.set(k, v));
   const { ok, data } = await post(`/api/admin/people/${id}`, body);
-  if (!ok) { alert(data.error); return; }
+  if (!ok) { alert(data.error); location.reload(); return; }
   after(data.emailSent === false && fields.action === 'resend' ? 'The invite could not be sent.' : done);
 }
 

@@ -18,6 +18,10 @@ alter table admin_users
 
 create unique index if not exists admin_users_email_key on admin_users (lower(email));
 
+-- The old admin treated a missing role as admin.
+update admin_users set role = 'admin' where role is null;
+alter table admin_users alter column role set not null;
+
 alter table admin_users drop constraint if exists admin_users_role_check;
 alter table admin_users add constraint admin_users_role_check check (role in ('main_admin', 'admin', 'editor'));
 create unique index if not exists admin_users_one_main on admin_users (role) where role = 'main_admin';
