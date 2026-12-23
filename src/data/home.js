@@ -53,18 +53,18 @@ export const zone = {
 //     color: 'pink',                          // pink | teal | yellow | purple
 //     type: '2D Short', runtime: '2:45', year: '2026',
 //     title: 'Film title', log: 'One line about the film.', credit: 'Directed by …',
-//     href: '/work/film-slug',
+//     href: '/projects/film-slug',
 //   }
 // PLACEHOLDER films from the design preview. Swap each one for a real member film (and its still) when ready.
 export const featuredWorks = [
   { still: "/images/featured/sunset-drive.jpg", color: "purple", type: "2D Short", runtime: "2:45", year: "2026",
-    title: "Sunset Drive", log: "A boy, a rooftop and the last bus out of Kumasi.", credit: "Directed by Ama Owusu with a crew of 6", href: '/work' },
+    title: "Sunset Drive", log: "A boy, a rooftop and the last bus out of Kumasi.", credit: "Directed by Ama Owusu with a crew of 6", href: '/projects' },
   { still: "/images/featured/circuit.jpg", color: "teal", type: "3D Short", runtime: "3:12", year: "2026",
-    title: "Circuit", log: "A repair bot learns that some things should stay broken.", credit: "Directed by Kojo Mensah", href: '/work' },
+    title: "Circuit", log: "A repair bot learns that some things should stay broken.", credit: "Directed by Kojo Mensah", href: '/projects' },
   { still: "/images/featured/kiko-and-the-sparks.jpg", color: "yellow", type: "Pilot", runtime: "11:00", year: "2026",
-    title: "Kiko &amp; The Sparks", log: "Ten-year-old Kiko starts a band with three runaway sparks.", credit: "A 24fps group project", href: '/work' },
+    title: "Kiko &amp; The Sparks", log: "Ten-year-old Kiko starts a band with three runaway sparks.", credit: "A 24fps group project", href: '/projects' },
   { still: "/images/featured/beyond-the-baobab.jpg", color: "pink", type: "Grad Film", runtime: "6:33", year: "2025",
-    title: "Beyond the Baobab", log: "Two brothers chase a spirit across the savanna to bring their father home.", credit: "Directed by Efua Asante", href: '/work' },
+    title: "Beyond the Baobab", log: "Two brothers chase a spirit across the savanna to bring their father home.", credit: "Directed by Efua Asante", href: '/projects' },
 ];
 
 // What's on corkboard. PLACEHOLDER content from the design preview: replace with the real next

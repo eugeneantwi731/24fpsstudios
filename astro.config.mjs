@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 export default defineConfig({
   site: 'https://24fpsstudios.com',
   output: 'server',
+  redirects: { '/work': '/projects' },
   adapter: cloudflare({
     imageService: 'passthrough',
     sessionKVBindingName: undefined,

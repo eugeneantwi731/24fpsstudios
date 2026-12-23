@@ -7,10 +7,10 @@ const films = featuredWorks ?? [];
 ---
 
 {films.length > 0 && (
-  <section class="fw" id="featured-works" aria-roledescription="carousel" aria-label="Featured works">
+  <section class="fw" id="featured-works" aria-roledescription="carousel" aria-label="Featured projects">
     <div class="fw__head" data-dof>
-      <img src="/images/headings/featured-works.svg" alt="Featured Works" />
-      <a class="fw__all" href="/work">VIEW ALL WORK
+      <img src="/images/headings/featured-projects.svg" alt="Featured Projects" />
+      <a class="fw__all" href="/projects">VIEW ALL PROJECTS
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
     </div>
 
@@ -44,9 +44,9 @@ const films = featuredWorks ?? [];
 )}
 
 {films.length === 0 && (
-  <section class="fw fw--empty" id="featured-works" aria-label="Featured works">
+  <section class="fw fw--empty" id="featured-works" aria-label="Featured projects">
     <div class="fw__head" data-dof>
-      <img src="/images/headings/featured-works.svg" alt="Featured Works" />
+      <img src="/images/headings/featured-projects.svg" alt="Featured Projects" />
     </div>
     <div class="fw__empty-band" aria-hidden="true" data-dof></div>
     <div class="fw__info" data-dof>

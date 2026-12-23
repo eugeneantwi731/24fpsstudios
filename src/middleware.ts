@@ -14,8 +14,24 @@ const PUBLIC_API_PATHS = [
   '/api/admin/setup',
 ];
 
+const ADMIN_HOST = 'admin.24fpsstudios.com';
+const MAIN_HOSTS = ['24fpsstudios.com', 'www.24fpsstudios.com'];
+
 export const onRequest = defineMiddleware(async (context, next) => {
-  const { pathname } = context.url;
+  const { pathname, hostname, search } = context.url;
+
+  // The subdomain root opens the admin panel (the login page forwards to the
+  // dashboard when a session cookie is already present).
+  if (hostname === ADMIN_HOST && pathname === '/') {
+    return context.redirect('/admin');
+  }
+
+  // Admin pages on the main domain move to the subdomain. Exact hosts only, so
+  // localhost and *.pages.dev previews keep serving /admin themselves.
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
+  if (MAIN_HOSTS.includes(hostname) && isAdminPage) {
+    return context.redirect(`https://${ADMIN_HOST}${pathname}${search}`);
+  }
 
   const isAdminRoute = pathname.startsWith('/admin') || pathname.startsWith('/api/admin');
   if (!isAdminRoute) return next();
