@@ -36,6 +36,12 @@ describe('history', () => {
     expect(await undo(db, db.tables.history[0].id, 'u1')).toEqual({ ok: false, reason: 'newer_change' });
     expect(await undo(db, db.tables.history[0].id, 'u1', true)).toEqual({ ok: true });
   });
+  it('does not warn for a later note or message that changed no field', async () => {
+    const db = fakeDb({ admin_users: people(), cards: [{ id: 'c1', colour: 'blue' }] });
+    await record(db, entry(colour('red', 'blue')));
+    await record(db, entry([], { noUndoReason: 'Notes stay.' }));
+    expect(await undo(db, db.tables.history[0].id, 'u1')).toEqual({ ok: true });
+  });
   it('will not undo twice, or undo what cannot be undone', async () => {
     const db = fakeDb({ admin_users: people(), cards: [{ id: 'c1', colour: 'blue' }] });
     await record(db, entry(colour('red', 'blue')));

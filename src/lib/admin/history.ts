@@ -62,13 +62,15 @@ export async function undo(db: any, entryId: string, actorId: string, force = fa
   if (!force) {
     const { data: newer } = await db
       .from('history')
-      .select('id')
+      .select('diff')
       .eq('item_type', entry.item_type)
       .eq('item_id', entry.item_id)
       .is('undone_by', null)
       .is('undid', null)
       .gt('created_at', entry.created_at);
-    if (newer?.length) return { ok: false, reason: 'newer_change' };
+    // Only a later change to the same field would be lost.
+    const fields = new Set(entry.diff.map((c: Change) => c.field));
+    if (newer?.some((n: any) => n.diff.some((c: Change) => fields.has(c.field)))) return { ok: false, reason: 'newer_change' };
   }
 
   await undoer.apply(db, entry.item_id, entry.diff);

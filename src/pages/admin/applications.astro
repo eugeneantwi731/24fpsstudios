@@ -1,0 +1,98 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getAdminSupabase } from '../../lib/supabase-admin';
+import { STATES, ago, portfolioUrl, type State } from '../../lib/admin/applications';
+
+export const prerender = false;
+
+const db = getAdminSupabase((Astro.locals as any).runtime?.env);
+const [{ data, error }, { data: trail }] = await Promise.all([
+  db.from('join_submissions').select('*').order('created_at', { ascending: false }),
+  db.from('history').select('item_id, user_name, summary, created_at').eq('item_type', 'application').order('created_at', { ascending: true }),
+]);
+if (error) throw new Error(error.message);
+const apps = data ?? [];
+
+const tone: Record<State, [string, string]> = { pending: ['c-pink', '#C41E4A'], reviewing: ['c-yellow', '#8A6000'], approved: ['c-teal', '#0A7E80'], rejected: ['c-purple', '#6A35A8'] };
+const tags = ['c-pink', 'c-teal', 'c-yellow', 'c-purple'];
+const WHO: Record<string, string> = { student: 'Student', alumni: 'Alumni', 'non-student': 'Non-student' };
+const EXP: Record<string, string> = { beginner: 'Beginner', 'some-experience': 'Some experience', experienced: 'Experienced' };
+const HEARD: Record<string, string> = { 'word-of-mouth': 'Word of mouth', poster: 'Poster or flyer', 'social-media': 'Social media', 'friend-referral': 'Friend referral', other: 'Other' };
+const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const level = (a: any) => a.student_year || WHO[a.status_type] || '';
+const tabs = [...Object.entries(STATES), ['all', 'All']] as [string, string][];
+const count = (k: string) => apps.filter((a) => k === 'all' || a.status === k).length;
+---
+<AdminLayout title="Applications" section="applications">
+  <div class="lhead">
+    <div class="page-h"><h1>Applications</h1></div>
+    <div class="ap-tabs" role="tablist">
+      {tabs.map(([k, label]) => <button type="button" class="ap-tab" role="tab" data-k={k} aria-selected={k === 'pending' ? 'true' : 'false'}>{label} <b>{count(k)}</b></button>)}
+    </div>
+  </div>
+  <div class="ap-wrap">
+    <div class="ap-list panel">
+      {apps.map((a) => (
+        <button type="button" class={`ap-row ${tone[a.status as State][0]}`} data-id={a.id} data-state={a.status}>
+          <span class="ini">{initials(a.full_name)}</span>
+          <span class="t"><b>{a.full_name}<time>{ago(a.created_at)}</time></b>
+            <small><span class="rt" style={`color:${tone[a.status as State][1]}`} hidden>{STATES[a.status as State].toUpperCase()} </span>{level(a)} · {(a.skills ?? []).join(', ')}</small></span>
+        </button>
+      ))}
+      <p class="ap-empty" hidden>Nothing here.</p>
+    </div>
+    {apps.map((a) => {
+      const state = a.status as State;
+      const link = portfolioUrl(a.portfolio ?? '');
+      const phone = String(a.phone ?? '');
+      const digits = phone.replace(/\D/g, '').replace(/^0/, '233');
+      const history = (trail ?? []).filter((h) => h.item_id === a.id);
+      return (
+        <article class="ap-detail panel" data-detail={a.id} data-name={a.full_name} data-email={a.email} hidden>
+          <button type="button" class="ad-back" data-back><svg class="i"><use href="#arrow" /></svg>All applications</button>
+          <div class={`ad-top ${tone[state][0]}`}><span class="ini">{initials(a.full_name)}</span><div><i class="kick" style={`color:${tone[state][1]}`}>{STATES[state].toUpperCase()}</i><h2>{a.full_name}</h2><p>Applied {day(a.created_at)}</p></div></div>
+          <div class="ad-contact">
+            <button type="button" data-compose="plain"><svg class="i"><use href="#mail" /></svg>{a.email}</button>
+            {digits && <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener"><svg class="i"><use href="#wa" /></svg>WhatsApp</a>}
+            {phone && <a href={`tel:${phone.replace(/\s/g, '')}`}><svg class="i"><use href="#phone" /></svg><span>{phone}</span></a>}
+          </div>
+          <form class="ad-compose" data-mail hidden novalidate>
+            <div class="ac-row"><span>TO</span><b>{a.email}</b></div>
+            <div class="ac-row"><span>SUBJECT</span><input name="subject" aria-label="Subject" /></div>
+            <textarea name="body" aria-label="Message"></textarea>
+            <div class="ac-foot"><button type="button" class="btn2 ghost" data-cancel>Cancel</button><button class="btn2 pink">Send</button></div>
+          </form>
+          <dl class="ad-facts">
+            <div><dt>STUDENT STATUS</dt><dd>{WHO[a.status_type] ?? a.status_type}</dd></div>
+            <div><dt>PROGRAM</dt><dd>{a.student_program || a.program || 'Not given'}</dd></div>
+            <div><dt>YEAR / LEVEL</dt><dd>{a.student_year || 'Not a student'}</dd></div>
+            <div><dt>EXPERIENCE</dt><dd>{EXP[a.experience] ?? a.experience}</dd></div>
+            <div><dt>HEARD ABOUT US</dt><dd>{HEARD[a.heard_about] ?? a.heard_about}</dd></div>
+            <div><dt>PORTFOLIO</dt><dd>{link ? <a href={link} target="_blank" rel="noopener noreferrer">{a.portfolio}</a> : a.portfolio || 'None'}</dd></div>
+          </dl>
+          <div class="ad-block"><h3>SKILLS</h3><p class="ad-skills">{(a.skills ?? []).map((t: string, i: number) => <span class={`sk ${tags[i % 4]}`}>{t}</span>)}</p></div>
+          <div class="ad-block"><h3>WHY THEY WANT TO JOIN</h3><p class="ad-why">{a.why_join}</p></div>
+          {state === 'approved' && (
+            <div class="ad-done yes"><b>Send {a.full_name.split(' ')[0]} the link to add their profile.</b>
+              <div class="ad-link"><input readonly value="https://24fpsstudios.com/member-form" aria-label="Profile link" /><button type="button" class="btn2 ghost" data-copy>Copy link</button><button type="button" class="btn2 pink" data-compose="invite">Email it</button></div>
+            </div>
+          )}
+          {state === 'rejected' && <div class="ad-done no">Marked not this time.</div>}
+          <div class="ad-decide">
+            {state === 'approved' || state === 'rejected'
+              ? <><span class="lbl">Changed your mind?</span><button type="button" class="btn2 ghost" data-set="reviewing">Move back to Reviewing</button></>
+              : <><span class="lbl">Decision</span>{state === 'pending' && <button type="button" class="ad-mark" data-set="reviewing">Mark as reviewing</button>}<button type="button" class="btn2 ghost" data-set="rejected">Not this time</button><button type="button" class="btn2 pink" data-set="approved">Accept</button></>}
+          </div>
+          <div class="ad-block ad-notes"><h3>NOTES FOR COORDINATORS</h3>
+            {a.admin_notes && <div class="note">{a.admin_notes}<small>From the old admin</small></div>}
+            {(a.notes ?? []).map((n: any) => <div class="note">{n.text}<small><b>{n.by}</b> · {day(n.at)}</small></div>)}
+            <div class="ad-addnote"><textarea aria-label="Add a note" placeholder="Add a note"></textarea><button type="button" class="btn2" data-note>Add</button></div>
+          </div>
+          {history.length > 0 && <ul class="ad-hist"><li>Applied<time>{day(a.created_at)}</time></li>{history.map((h) => <li>{h.user_name ?? 'Someone'} {h.summary}<time>{day(h.created_at)}</time></li>)}</ul>}
+        </article>
+      );
+    })}
+  </div>
+  <script>import '../../scripts/admin/applications';</script>
+</AdminLayout>

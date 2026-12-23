@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../../../lib/admin-auth';
 import { undo } from '../../../../../lib/admin/history';
 import '../../../../../lib/admin/people'; // registers how to undo changes to people
+import '../../../../../lib/admin/applications'; // and to applications
 
 export const prerender = false;
 
