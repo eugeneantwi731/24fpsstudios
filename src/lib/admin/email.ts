@@ -1,0 +1,87 @@
+// Account emails, sent through Brevo. Tables and inline styles only, so Gmail,
+// Outlook and phones show them the same. The layout follows the prototype.
+
+import type { Role } from './permissions';
+
+const LOGO = 'https://24fpsstudios.com/images/email/24fps-email-logo.png';
+
+const esc = (t: string) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+export interface Sender {
+  name: string;
+  roleLine: string;
+}
+
+export function signature(u: Sender): string {
+  return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A;border-collapse:collapse"><tr>
+  <td style="padding:0 14px 0 0;vertical-align:middle"><a href="https://24fpsstudios.com"><img src="${LOGO}" width="56" height="56" alt="24fps" style="display:block;border:0;border-radius:12px"></a></td>
+  <td style="vertical-align:middle">
+    <div style="font-size:16px;font-weight:800;line-height:1.25">${esc(u.name)}</div>
+    <div style="font-size:13px;font-weight:600;color:#6B6B73;margin-top:3px">${esc(u.roleLine)} · <a href="https://24fpsstudios.com" style="color:#E9295D;text-decoration:none;font-weight:800">24fpsstudios.com</a></div>
+  </td></tr></table>`;
+}
+
+const paragraph = (t: string, style = '') =>
+  `<p style="margin:14px 0 0;font-size:15px;line-height:1.6;font-weight:500;color:#1A1A1A;${style}">${t}</p>`;
+const heading = (t: string) => `<h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-.4px">${t}</h1>`;
+const button = (href: string, t: string) =>
+  `<table cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0"><tr><td style="background:#E9295D;border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:800;color:#ffffff;text-decoration:none">${t}</a></td></tr></table>`;
+const SMALL = 'font-size:13px;color:#6B6B73;margin-top:22px';
+
+export interface AccountPerson {
+  first: string;
+  user: string;
+  role: Role;
+  by: string;
+  link: string;
+  sender: Sender;
+}
+
+export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subject: string; html: string } {
+  const invite = kind === 'invite';
+  const subject = invite ? 'You have been added to the 24fps admin' : 'Reset your 24fps admin password';
+  const access = p.role === 'editor'
+    ? 'an <b>Editor</b>, so you can add and change content on the site'
+    : 'an <b>Admin</b>, so you can manage everything, including people';
+  const body = invite
+    ? heading(subject)
+      + paragraph(`Hi ${esc(p.first)},`)
+      + paragraph(`${esc(p.by)} added you to the 24fps admin as ${access}.`)
+      + paragraph(`Your username is <b>@${esc(p.user)}</b>.`)
+      + button(p.link, 'Set your password')
+      + paragraph('This link works for 7 days. If you were not expecting this email, you can ignore it.', SMALL)
+    : heading('Reset your password')
+      + paragraph(`Hi ${esc(p.first)},`)
+      + paragraph(`Someone asked to reset the password for <b>@${esc(p.user)}</b> on the 24fps admin.`)
+      + button(p.link, 'Choose a new password')
+      + paragraph('This link works for one hour. If you did not ask for this, you can ignore this email and your password stays the same.', SMALL);
+  const html = `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A"><tr><td align="center">
+  <table width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px"><tr><td style="padding:36px 36px 30px">
+    ${body}
+    <div style="margin-top:30px;padding-top:22px;border-top:1px solid #ECEAF0">${signature(p.sender)}</div>
+  </td></tr></table></td></tr></table>`;
+  return { subject, html };
+}
+
+export async function sendEmail(
+  env: { BREVO_API_KEY?: string },
+  message: { to: string; subject: string; html: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!env.BREVO_API_KEY) return { ok: false, error: 'Email is not set up yet.' };
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: '24fps', email: 'info@24fpsstudios.com' },
+        to: [{ email: message.to }],
+        subject: message.subject,
+        htmlContent: message.html,
+      }),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, error: `Email service replied ${res.status}.` };
+  } catch {
+    return { ok: false, error: 'Could not reach the email service.' };
+  }
+}
