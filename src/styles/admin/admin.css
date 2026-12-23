@@ -690,7 +690,7 @@ textarea.ta:focus{background:#fff;box-shadow:0 0 0 2px var(--pink)}
 .prow .you{font-size:13.5px;font-weight:700;color:var(--muted)}
 @container (max-width:600px){
   .phead{display:none}
-  .prow{grid-template-columns:130px minmax(0,1fr);row-gap:12px}.p-act{grid-column:1/-1;justify-content:flex-start}
+  .prow{grid-template-columns:130px minmax(0,1fr);row-gap:12px}.p-act{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
   .prow .who{grid-column:1/-1}
   .p-last .lbl{display:block;white-space:nowrap;font-size:10.5px;font-weight:900;letter-spacing:.1em;color:#a19dab;text-transform:uppercase;margin-bottom:2px}
 }
