@@ -43,7 +43,7 @@ const slugOf = (x: any) => `${String(x.title || x.caption || x.type).toLowerCase
 export function posts(feed: any[]) {
   return published(feed)
     .map((x) => ({
-      id: x.id, slug: slugOf(x), title: String(x.title || x.caption || ''), excerpt: String(x.excerpt || ''),
+      id: x.id, slug: (x.slug as string) || slugOf(x), title: String(x.title || x.caption || ''), excerpt: String(x.excerpt || ''),
       cover_image_url: picture(x.images?.[0]?.src) || null, category: String(x.type), featured: !!x.pin,
       author_name: String(x.author || '24fps'), read_minutes: null as number | null, published_at: x.date as string,
       content_html: blocksHtml(x.body) + (x.images ?? []).slice(1).map((i: any) => blocksHtml([{ t: 'img', ...i }])).join('') + (webLink(x.link) ? blocksHtml([{ t: 'media', url: x.link, cap: 'See the original' }]) : ''),
@@ -59,7 +59,7 @@ export function events(feed: any[], now = new Date()) {
       const d = new Date(`${x.ev.date}T12:00:00Z`);
       const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }).toUpperCase();
       return {
-        href: `/feed/${slugOf(x)}`, date: x.ev.date as string, title: String(x.title), info: String(x.excerpt || ''),
+        href: `/feed/${x.slug || slugOf(x)}`, date: x.ev.date as string, title: String(x.title), info: String(x.excerpt || ''),
         image: picture(x.images?.[0]?.src), kind: String(x.ev.kind || 'Event'), time: String(x.ev.time || ''), venue: String(x.ev.place || ''),
         day: part({ day: '2-digit' }), month: part({ month: 'short' }), weekday: part({ weekday: 'short' }),
         note: String(x.ev.recapNote || ''),

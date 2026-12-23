@@ -139,7 +139,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     })) : [],
     history: historyView(admin ? changes : [], data.me.name),
     site: siteDetails(saved.find((r: any) => r.key === 'settings')?.data ?? null),
-    emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY),
+    emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY || (locals as any).runtime?.env?.GMAIL_APP_PASSWORD),
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });

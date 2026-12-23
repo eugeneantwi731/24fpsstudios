@@ -1,4 +1,4 @@
-// Account emails, sent through Brevo. Tables and inline styles only, so Gmail,
+// Account emails, sent through Brevo, or the site's Gmail account without a Brevo key. Tables and inline styles only, so Gmail,
 // Outlook and phones show them the same. The layout follows the prototype.
 
 import type { Role } from './permissions';
@@ -70,10 +70,10 @@ export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subj
 }
 
 export async function sendEmail(
-  env: { BREVO_API_KEY?: string },
+  env: { BREVO_API_KEY?: string; GMAIL_USER?: string; GMAIL_APP_PASSWORD?: string },
   message: { to: string; subject: string; html: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!env.BREVO_API_KEY) return { ok: false, error: 'Email is not set up yet.' };
+  if (!env.BREVO_API_KEY) return sendWithGmail(env, message);
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -89,6 +89,26 @@ export async function sendEmail(
     return { ok: false, error: `Email service replied ${res.status}.` };
   } catch {
     return { ok: false, error: 'Could not reach the email service.' };
+  }
+}
+
+async function sendWithGmail(
+  env: { GMAIL_USER?: string; GMAIL_APP_PASSWORD?: string },
+  message: { to: string; subject: string; html: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) return { ok: false, error: 'Email is not set up yet.' };
+  try {
+    // Loaded here because it needs Cloudflare's sockets, which only exist when deployed.
+    const { WorkerMailer } = await import('worker-mailer');
+    const mailer = await WorkerMailer.connect({
+      host: 'smtp.gmail.com', port: 587, secure: false, startTls: true, authType: 'plain',
+      credentials: { username: env.GMAIL_USER, password: env.GMAIL_APP_PASSWORD },
+    });
+    await mailer.send({ from: { name: '24fps', email: env.GMAIL_USER }, to: { email: message.to }, subject: message.subject, html: message.html });
+    return { ok: true };
+  } catch (err) {
+    console.error('[email] Gmail send failed:', err);
+    return { ok: false, error: 'Could not send through Gmail.' };
   }
 }
 

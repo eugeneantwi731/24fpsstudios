@@ -6,6 +6,12 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 PUBLIC_SUPABASE_URL = "https://nxhtannzwwrlgfgdxnvw.supabase.co"
 PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54aHRhbm56d3dybGdmZ2R4bnZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4ODY3NzEsImV4cCI6MjA5NTQ2Mjc3MX0.aN5T5PgWQ4LyBU0iiGnZjxcyt6aIo3vnWfBDT3Xj_dY"
+ADMIN_BASE_URL = "https://admin.24fpsstudios.com"
+
+# Sign-in sessions for the live admin.
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "5b4ba2345969416eb60388e17cfe2828"
 
 # Preview deployments use the test database and their own sessions, never the live ones.
 # Set SUPABASE_SERVICE_ROLE_KEY (and BREVO_API_KEY) as secrets on the Preview environment.

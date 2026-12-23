@@ -48,3 +48,9 @@ describe('the contact form', () => {
     expect(d.tables.admin_store).toEqual([]);
   });
 });
+
+describe('a post moved over from the old blog', () => {
+  it('keeps its old address', () => {
+    expect(posts([{ id: 1, type: 'article', slug: 'hello-24fps', title: 'Hello', status: 'published', date: '2026-07-01', images: [] }])[0].slug).toBe('hello-24fps');
+  });
+});
