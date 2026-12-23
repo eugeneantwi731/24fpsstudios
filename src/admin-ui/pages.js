@@ -60,6 +60,7 @@
   });
   const accountNow = () => JSON.stringify([$('f-name').value, $('f-last').value, $('f-mail').value, $('f-role').value, notices.map((n) => n.checked), when.selectedIndex]);
   let siteWas, accountWas;
+  window.accountChanged = () => Boolean(photo || $('pw-new').value || accountNow() !== accountWas);
   addEventListener('load', () => { siteWas = JSON.stringify(siteNow()); accountWas = accountNow(); });
 
   $('save').addEventListener('click', async (e) => {
@@ -67,7 +68,7 @@
     if (!['settings', 'account', 'site', 'join', 'messages-settings', 'people'].includes(view)) return;
     e.stopImmediatePropagation();
     const newPassword = $('pw-new').value;
-    if (photo || newPassword || accountNow() !== accountWas) {
+    if (window.accountChanged()) {
       const { ok, out } = await post('/api/admin/account', {
         name: full($('f-name').value, $('f-last').value), roleLine: $('f-role').value, email: $('f-mail').value, photo,
         notifyApps: notices[0].checked ? 'on' : undefined, notifyMessages: notices[1].checked ? 'on' : undefined, notifyProfiles: notices[2].checked ? 'on' : undefined,
@@ -107,11 +108,12 @@
     Object.entries(chosen).forEach(([view, uid]) => {
       const section = document.querySelector(`section.view[data-view="${view}"]`);
       const add = () => {
-        const top = section.querySelector('.ad-top, .tm-top');
+        // An application has a row of pills to join; a profile has its top row.
+        const top = section.querySelector('.ad-contact') ?? section.querySelector('.tm-top');
         if (!top || section.querySelector('[data-see-form]') || !DATA.forms[uid()]) return;
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'btn2 ghost';
+        if (!top.classList.contains('ad-contact')) b.className = 'btn2 ghost';
         b.dataset.seeForm = '';
         b.textContent = 'See their form';
         b.addEventListener('click', (e) => { e.stopPropagation(); showForm(DATA.forms[uid()]); });

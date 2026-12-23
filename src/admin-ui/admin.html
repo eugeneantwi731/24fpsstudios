@@ -1187,6 +1187,8 @@ aside::-webkit-scrollbar-thumb,aside *::-webkit-scrollbar-thumb{background-color
 .bt-prev .sp-cap{text-align:center}
 
 .q-res h4{display:flex;align-items:center;gap:7px}.q-res h4 svg.i{width:15px;height:15px;flex:none}
+.ad-top,.tm-top{flex-wrap:wrap}.ad-top>div,.tm-top>div{min-width:0;overflow-wrap:anywhere}.ad-contact button,.ad-contact a{max-width:100%;overflow-wrap:anywhere}
+.tm-note .btn2{height:auto;min-height:40px;max-width:100%;white-space:normal}@container (max-width:460px){.dup-t,.dup-t thead,.dup-t tbody{display:block}.dup-t tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dup-t thead th:first-child{display:none}.dup-t tbody th{grid-column:1/-1;width:auto;padding-bottom:0}.dup-t tbody td{border-top:0}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v9h5v-5h4v5h5v-9"/></symbol><symbol id="i-clock" viewBox="0 0 24 24">
@@ -3022,7 +3024,7 @@ dashUpdate();drDraw();
 // ── required fields everywhere else: Settings, adding a person, and writing replies ──
 const isMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 function setErrs(){const v=id=>(document.getElementById(id)?.value||"").trim(),e=[];
-  if(!v("f-name"))e.push(["#f-name","Add your first name."]);if(!v("f-last"))e.push(["#f-last","Add your last name."]);if(!v("f-role"))e.push(["#f-role","Add your role at 24fps."]);
+  if(window.accountChanged?.()){if(!v("f-name"))e.push(["#f-name","Add your first name."]);if(!v("f-last"))e.push(["#f-last","Add your last name."]);if(!v("f-role"))e.push(["#f-role","Add your role at 24fps."]);}
   if(v("f-mail")&&!isMail(v("f-mail")))e.push(["#f-mail","This email address does not look right."]);
   if(!document.getElementById("pw").hidden&&(v("pw-cur")||v("pw-new")||v("pw-again"))){if(!v("pw-cur"))e.push(["#pw-cur","Enter your current password."]);
     if(document.getElementById("pw-new").value.length<8)e.push(["#pw-new","The new password needs at least 8 characters."]);else if(document.getElementById("pw-new").value!==document.getElementById("pw-again").value)e.push(["#pw-again","The two passwords do not match."])}

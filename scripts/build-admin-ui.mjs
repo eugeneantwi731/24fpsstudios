@@ -69,6 +69,13 @@ swap('<label class="box"><input id="ap-name" placeholder="Full name *"></label>'
 swap('ME.name=document.getElementById("f-name").value||ME.name;', 'ME.name=[document.getElementById("f-name").value,document.getElementById("f-last").value].join(" ").trim()||ME.name;');
 swap('["f-name","f-role","f-mail"].forEach', '["f-name","f-last","f-role","f-mail"].forEach');
 swap('if(!v("f-name"))e.push(["#f-name","Add your name."]);', 'if(!v("f-name"))e.push(["#f-name","Add your first name."]);if(!v("f-last"))e.push(["#f-last","Add your last name."]);');
+// Your own name and title only matter when you are changing your account: they must
+// not stop the site details or anything else on this screen from being saved.
+swap('if(!v("f-name"))e.push(["#f-name","Add your first name."]);if(!v("f-last"))e.push(["#f-last","Add your last name."]);if(!v("f-role"))e.push(["#f-role","Add your role at 24fps."]);', 'if(window.accountChanged?.()){if(!v("f-name"))e.push(["#f-name","Add your first name."]);if(!v("f-last"))e.push(["#f-last","Add your last name."]);if(!v("f-role"))e.push(["#f-role","Add your role at 24fps."]);}');
+// Narrow detail cards: the top row wraps instead of pushing things out of the card.
+s = s.replace('</style>', () => '.ad-top,.tm-top{flex-wrap:wrap}.ad-top>div,.tm-top>div{min-width:0;overflow-wrap:anywhere}.ad-contact button,.ad-contact a{max-width:100%;overflow-wrap:anywhere}\n</style>');
+// The duplicate table stacks when its card is narrow, and its buttons wrap.
+s = s.replace('</style>', () => '.tm-note .btn2{height:auto;min-height:40px;max-width:100%;white-space:normal}@container (max-width:460px){.dup-t,.dup-t thead,.dup-t tbody{display:block}.dup-t tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dup-t thead th:first-child{display:none}.dup-t tbody th{grid-column:1/-1;width:auto;padding-bottom:0}.dup-t tbody td{border-top:0}}\n</style>');
 swap('wkSel=WORKS[0].id,', 'wkSel=WORKS[0]?WORKS[0].id:null,');
 swap('({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k]', '({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k]');
 swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');
