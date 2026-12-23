@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../../lib/supabase-admin';
-import { verifyPassword, generateSessionToken } from '../../../lib/auth';
+import { verifyPassword } from '../../../lib/auth';
+import { createSession, LONG_SESSION } from '../../../lib/admin/sessions';
 import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
 
 export const prerender = false;
@@ -9,6 +10,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const form = await request.formData();
   const username = form.get('username')?.toString().trim().toLowerCase();
   const password = form.get('password')?.toString();
+  const persistent = form.get('keep') === 'on';
 
   if (!username || !password) {
     return new Response(JSON.stringify({ error: 'Missing fields' }), {
@@ -29,7 +31,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const { data: user, error: fetchError } = await supabase
     .from('admin_users')
     .select('*')
-    .eq('username', username)
+    .eq(username.includes('@') ? 'email' : 'username', username)
     .maybeSingle();
 
   if (fetchError) console.error('[login] user lookup failed:', fetchError.message);
@@ -45,28 +47,20 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     });
   }
 
-  const token = generateSessionToken();
-  const expiresAt = new Date();
-  expiresAt.setHours(expiresAt.getHours() + 24);
+  const env = (locals as any).runtime?.env;
+  const token = await createSession(env.SESSIONS, user, persistent);
+  await supabase.from('admin_users').update({ last_sign_in: new Date().toISOString() }).eq('id', user.id);
 
-  // Housekeeping: drop expired sessions so the table doesn't grow forever.
-  await supabase.from('admin_sessions').delete().lt('expires_at', new Date().toISOString());
-
-  await supabase.from('admin_sessions').insert({
-    admin_id:   user.id,
-    token,
-    expires_at: expiresAt.toISOString(),
-  });
-
+  // Without "Keep me signed in" the cookie ends with the browser session.
   cookies.set('admin_session', token, {
     path:     '/',
     httpOnly: true,
     secure:   true,
     sameSite: 'lax',
-    expires:  expiresAt,
+    ...(persistent ? { maxAge: LONG_SESSION } : {}),
   });
 
-  return new Response(JSON.stringify({ success: true }), {
+  return new Response(JSON.stringify({ success: true, mustChangePassword: Boolean(user.must_change_password) }), {
     status: 200, headers: { 'Content-Type': 'application/json' },
   });
 };

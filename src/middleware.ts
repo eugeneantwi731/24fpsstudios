@@ -1,75 +1,42 @@
 import { defineMiddleware } from 'astro:middleware';
 import { getAdminSupabase } from './lib/supabase-admin';
+import { adminHref, routeFor } from './lib/admin/routing';
+import { resolveSession } from './lib/admin/sessions';
 
-const PUBLIC_ADMIN_PATHS = [
-  '/admin',
-  '/admin/',
-  '/admin/setup',
-  '/admin/setup/',
-];
+const PUBLIC_PAGES = ['/admin/sign-in', '/admin/invite', '/admin/reset'];
+const PUBLIC_API = ['/api/admin/login', '/api/admin/logout', '/api/admin/password/request', '/api/admin/password/set'];
 
-const PUBLIC_API_PATHS = [
-  '/api/admin/login',
-  '/api/admin/logout',
-  '/api/admin/setup',
-];
-
-const ADMIN_HOST = 'admin.24fpsstudios.com';
-const MAIN_HOSTS = ['24fpsstudios.com', 'www.24fpsstudios.com'];
+const clean = (path: string) => path.replace(/\/+$/, '') || '/';
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname, hostname, search } = context.url;
 
-  // The subdomain root opens the admin panel (the login page forwards to the
-  // dashboard when a session cookie is already present).
-  if (hostname === ADMIN_HOST && pathname === '/') {
-    return context.redirect('/admin');
-  }
+  const route = routeFor(hostname, clean(pathname));
+  if (route.kind === 'notFound') return new Response('Not found', { status: 404 });
+  if (route.kind === 'redirect') return context.redirect(route.to + search);
 
-  // Admin pages on the main domain move to the subdomain. Exact hosts only, so
-  // localhost and *.pages.dev previews keep serving /admin themselves.
-  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
-  if (MAIN_HOSTS.includes(hostname) && isAdminPage) {
-    return context.redirect(`https://${ADMIN_HOST}${pathname}${search}`);
-  }
+  const path = route.kind === 'rewrite' ? route.to : clean(pathname);
+  const proceed = () => (route.kind === 'rewrite' ? next(path + search) : next());
 
-  const isAdminRoute = pathname.startsWith('/admin') || pathname.startsWith('/api/admin');
-  if (!isAdminRoute) return next();
+  const isApi = path.startsWith('/api/admin');
+  const isPage = path === '/admin' || path.startsWith('/admin/');
+  if (!isApi && !isPage) return proceed();
+  if (PUBLIC_PAGES.includes(path) || PUBLIC_API.includes(path)) return proceed();
 
-  const isPublic =
-    PUBLIC_ADMIN_PATHS.includes(pathname) ||
-    PUBLIC_API_PATHS.some(p => pathname.startsWith(p));
-
-  if (isPublic) return next();
-
-  // ── Check session cookie ──────────────────────────────────────────────────
+  const signIn = adminHref(hostname, '/sign-in');
   const token = context.cookies.get('admin_session')?.value;
+  const env = (context.locals as any).runtime?.env;
+  const user = token ? await resolveSession(getAdminSupabase(env), env.SESSIONS, token) : null;
 
-  if (!token) {
-    return context.redirect('/admin');
+  if (!user) {
+    if (token) context.cookies.delete('admin_session', { path: '/' });
+    return isApi ? new Response(JSON.stringify({ error: 'Not authenticated' }), { status: 401 }) : context.redirect(signIn);
+  }
+  // A password someone else typed only opens the screen that replaces it.
+  if (user.mustChangePassword) {
+    return isApi ? new Response(JSON.stringify({ error: 'Choose a new password first' }), { status: 403 }) : context.redirect(`${signIn}?first=1`);
   }
 
-  const runtimeEnv = (context.locals as any).runtime?.env;
-  const supabase = getAdminSupabase(runtimeEnv);
-
-  const { data: session } = await supabase
-    .from('admin_sessions')
-    .select('*, admin_users(*)')
-    .eq('token', token)
-    .gt('expires_at', new Date().toISOString())
-    .maybeSingle();
-
-  if (!session || !session.admin_users) {
-    context.cookies.delete('admin_session', { path: '/' });
-    return context.redirect('/admin');
-  }
-
-  // Attach user to locals for use in any admin page
-  context.locals.adminUser = {
-    id: session.admin_users.id,
-    username: session.admin_users.username,
-    role: session.admin_users.role,
-  };
-
-  return next();
+  context.locals.adminUser = user;
+  return proceed();
 });

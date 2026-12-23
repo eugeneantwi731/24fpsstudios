@@ -11,14 +11,12 @@
 
 import type { AstroCookies } from 'astro';
 import { getAdminSupabase } from './supabase-admin';
+import type { Role } from './admin/permissions';
+import { resolveSession, type SessionUser } from './admin/sessions';
 
-export type AdminRole = 'admin' | 'editor';
+export type AdminRole = Role;
 
-export interface AuthedAdmin {
-  id: string;
-  username: string;
-  role: AdminRole;
-}
+export type AuthedAdmin = SessionUser;
 
 interface RequireRoleResult {
   ok: true;
@@ -34,56 +32,26 @@ interface RequireRoleFailure {
 
 /**
  * Validates the admin_session cookie and, if allowedRoles is given,
- * confirms the admin's role is one of them. Returns a discriminated
- * union so callers can `if (!result.ok) return json(result)`.
- *
- * Usage:
- *   const auth = await requireRole({ cookies, locals });               // any logged-in admin/editor
- *   const auth = await requireRole({ cookies, locals }, ['admin']);    // admin only
+ * confirms the admin's role is one of them. The main admin passes
+ * anywhere an admin does.
  */
 export async function requireRole(
   { cookies, locals }: { cookies: AstroCookies; locals: App.Locals },
   allowedRoles?: AdminRole[]
 ): Promise<RequireRoleResult | RequireRoleFailure> {
   const token = cookies.get('admin_session')?.value;
-  if (!token) {
-    return { ok: false, status: 401, error: 'Not authenticated' };
-  }
+  if (!token) return { ok: false, status: 401, error: 'Not authenticated' };
 
-  const runtimeEnv = (locals as any).runtime?.env;
-  const supabase = getAdminSupabase(runtimeEnv);
+  const env = (locals as any).runtime?.env;
+  const supabase = getAdminSupabase(env);
+  const admin = await resolveSession(supabase, env.SESSIONS, token);
+  if (!admin) return { ok: false, status: 401, error: 'Session expired' };
 
-  const { data: session } = await supabase
-    .from('admin_sessions')
-    .select('admin_id, expires_at')
-    .eq('token', token)
-    .maybeSingle();
+  const allowed = !allowedRoles || allowedRoles.includes(admin.role)
+    || (admin.role === 'main_admin' && allowedRoles.includes('admin'));
+  if (!allowed) return { ok: false, status: 403, error: 'Insufficient permissions' };
 
-  if (!session || new Date(session.expires_at) < new Date()) {
-    return { ok: false, status: 401, error: 'Session expired' };
-  }
-
-  const { data: adminUser } = await supabase
-    .from('admin_users')
-    .select('id, username, role')
-    .eq('id', session.admin_id)
-    .maybeSingle();
-
-  if (!adminUser) {
-    return { ok: false, status: 401, error: 'Admin account not found' };
-  }
-
-  const role = (adminUser.role ?? 'admin') as AdminRole;
-
-  if (allowedRoles && !allowedRoles.includes(role)) {
-    return { ok: false, status: 403, error: 'Insufficient permissions' };
-  }
-
-  return {
-    ok: true,
-    admin: { id: adminUser.id, username: adminUser.username, role },
-    supabase,
-  };
+  return { ok: true, admin, supabase };
 }
 
 export function jsonError(status: number, error: string) {

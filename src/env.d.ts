@@ -2,10 +2,6 @@
 
 declare namespace App {
   interface Locals {
-    adminUser?: {
-      id: string;
-      username: string;
-      role: 'admin' | 'editor';
-    };
+    adminUser?: import('./lib/admin/sessions').SessionUser;
   }
 }

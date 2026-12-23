@@ -1,17 +1,14 @@
 import type { APIRoute } from 'astro';
-import { getAdminSupabase } from '../../../lib/supabase-admin';
+import { destroySession } from '../../../lib/admin/sessions';
+import { adminHref } from '../../../lib/admin/routing';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ cookies, redirect, locals }) => {
+export const POST: APIRoute = async ({ cookies, redirect, locals, url }) => {
   const token = cookies.get('admin_session')?.value;
-
   if (token) {
-    const runtimeEnv = (locals as any).runtime?.env;
-    const supabase = getAdminSupabase(runtimeEnv);
-    await supabase.from('admin_sessions').delete().eq('token', token);
+    await destroySession((locals as any).runtime?.env.SESSIONS, token);
     cookies.delete('admin_session', { path: '/' });
   }
-
-  return redirect('/admin');
+  return redirect(adminHref(url.hostname, '/sign-in'));
 };
