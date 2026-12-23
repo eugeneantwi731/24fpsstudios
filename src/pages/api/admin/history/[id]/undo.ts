@@ -3,6 +3,7 @@ import { requireRole, jsonOk, jsonError } from '../../../../../lib/admin-auth';
 import { undo } from '../../../../../lib/admin/history';
 import '../../../../../lib/admin/people'; // registers how to undo changes to people
 import '../../../../../lib/admin/applications'; // and to applications
+import '../../../../../lib/admin/team'; // and the team
 
 export const prerender = false;
 

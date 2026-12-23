@@ -34,10 +34,10 @@ const count = (k: string) => apps.filter((a) => k === 'all' || a.status === k).l
   <div class="ap-wrap">
     <div class="ap-list panel">
       {apps.map((a) => (
-        <button type="button" class={`ap-row ${tone[a.status as State][0]}`} data-id={a.id} data-state={a.status}>
+        <button type="button" class={`ap-row ${tone[a.status as State][0]}`} data-id={a.id} data-tabs={`${a.status} all`}>
           <span class="ini">{initials(a.full_name)}</span>
           <span class="t"><b>{a.full_name}<time>{ago(a.created_at)}</time></b>
-            <small><span class="rt" style={`color:${tone[a.status as State][1]}`} hidden>{STATES[a.status as State].toUpperCase()} </span>{level(a)} · {(a.skills ?? []).join(', ')}</small></span>
+            <small><span class="rt" data-state style={`color:${tone[a.status as State][1]}`} hidden>{STATES[a.status as State].toUpperCase()} </span>{level(a)} · {(a.skills ?? []).join(', ')}</small></span>
         </button>
       ))}
       <p class="ap-empty" hidden>Nothing here.</p>

@@ -1,0 +1,40 @@
+---
+import { CATEGORIES } from '../../lib/admin/team';
+
+interface Props { m: any; shown?: boolean }
+const { m, shown } = Astro.props;
+const tags = ['c-pink', 'c-teal', 'c-yellow', 'c-purple'];
+const socials = Object.values(m.socials ?? {}).filter(Boolean) as string[];
+---
+<section class="wk-sec"><h3>IDENTITY</h3>
+  <div class="field"><span class="lab">Full name</span><label class="box"><input name="name" aria-label="Full name" value={m.name ?? ''} placeholder="e.g. John Delali Attah" /></label></div>
+  <div class="field"><span class="lab">Nickname</span><label class="box"><input name="nickname" aria-label="Nickname" value={m.nickname ?? ''} /></label></div>
+</section>
+<section class="wk-sec"><h3>THEIR ROLE</h3>
+  <div class="field"><span class="lab">Status</span><div class="box"><select name="category" aria-label="Status">{Object.entries(CATEGORIES).map(([v, t]) => <option value={v} selected={v === m.category}>{t}</option>)}</select></div></div>
+  <div class="field"><span class="lab">Program</span><label class="box"><input name="program" aria-label="Program" value={m.program ?? ''} placeholder="e.g. Communication Design" /></label></div>
+  <div class="field"><span class="lab">Role / Title</span><label class="box"><input name="role" aria-label="Role or title" value={m.role ?? ''} placeholder="e.g. 3D Modeler, Sound Designer" /></label></div>
+</section>
+<section class="wk-sec"><h3>EXPERTISE</h3>
+  <div class="field"><span class="lab">Skills</span><div class="tm-tags" data-tags>
+    {(m.expertise ?? []).map((t: string, i: number) => <span class={`tm-tag ${tags[i % 4]}`}>{t}<input type="hidden" name="expertise" value={t} /><button type="button" data-untag aria-label={`Remove ${t}`}>×</button></span>)}
+    <input data-tag-input placeholder="Type a skill and press Enter" aria-label="Add a skill" />
+  </div></div>
+</section>
+<section class="wk-sec"><h3>BIO</h3>
+  <div class="field"><span class="lab">Bio</span><textarea class="ta" name="bio" aria-label="Bio">{m.bio ?? ''}</textarea></div>
+</section>
+<section class="wk-sec"><h3>CONTACT &amp; PORTFOLIO</h3>
+  <div class="field"><span class="lab">Email address</span><label class="box"><input name="email" type="email" aria-label="Email address" value={m.email ?? ''} /></label></div>
+  <div class="field"><span class="lab">Portfolio URL</span><label class="box"><input name="portfolio" aria-label="Portfolio URL" value={m.portfolio ?? ''} /></label></div>
+  <div class="field"><span class="lab">Social links</span><div class="tm-socials">
+    {[...socials, ''].map((u) => <label class="box"><input name="socials" aria-label="Social link" value={u} placeholder="Paste a link" /></label>)}
+    <button type="button" class="tm-add" data-add-link>Add link</button>
+  </div></div>
+</section>
+{(m.photo_url || shown !== undefined) && (
+  <section class="wk-sec"><h3>ON THE TEAM PAGE</h3>
+    {m.photo_url && <div class="field"><span class="lab">Photo</span><label class="swrow"><span class="sw"><input type="checkbox" name="removePhoto" value="yes" /><span></span></span>Remove the photo</label></div>}
+    {shown !== undefined && <div class="field"><span class="lab">Show on the Team page</span><label class="swrow"><span class="sw"><input type="checkbox" name="shown" checked={shown} /><span></span></span></label></div>}
+  </section>
+)}

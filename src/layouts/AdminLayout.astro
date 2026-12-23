@@ -15,7 +15,9 @@ const roleName = { main_admin: 'Main admin', admin: 'Admin', editor: 'Editor' }[
 // The sidebar count is a nicety: a failed count must not break the page.
 const { count } = await getAdminSupabase((Astro.locals as any).runtime?.env)
   .from('join_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
-const waiting = count ?? 0;
+const { count: profiles } = await getAdminSupabase((Astro.locals as any).runtime?.env)
+  .from('member_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+const waiting: Record<string, number> = { applications: count ?? 0, team: profiles ?? 0 };
 // [section, label, icon]; null is a divider.
 const nav = [
   ['', 'Dashboard', 'home'], ['applications', 'Applications', 'apply'], ['messages', 'Messages', 'inbox'], null,
@@ -33,7 +35,7 @@ const nav = [
       <div class="logo-sub">ADMIN</div>
       <nav>
         {nav.map((item) => item
-          ? <a href={href(`/${item[0]}`)} class:list={{ on: section === item[0] }}><svg class="i"><use href={`#${item[2]}`} /></svg>{item[1]}{item[0] === 'applications' && waiting > 0 && <span class="n">{waiting}</span>}</a>
+          ? <a href={href(`/${item[0]}`)} class:list={{ on: section === item[0] }}><svg class="i"><use href={`#${item[2]}`} /></svg>{item[1]}{waiting[item[0]] > 0 && <span class="n">{waiting[item[0]]}</span>}</a>
           : <span class="sep" />)}
         <span class="nav-off" aria-disabled="true"><svg class="i"><use href="#folder" /></svg>Resources</span>
         <span class="sep" />

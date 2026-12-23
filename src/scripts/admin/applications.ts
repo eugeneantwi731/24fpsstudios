@@ -1,39 +1,9 @@
 // The Applications screen: tabs, the list and the open application.
 
 import { postForm } from './request';
+import { tabbedList } from './list';
 
-const wrap = document.querySelector<HTMLElement>('.ap-wrap')!;
-const tabs = [...document.querySelectorAll<HTMLButtonElement>('.ap-tab')];
-const rows = [...wrap.querySelectorAll<HTMLButtonElement>('.ap-row')];
-const details = [...wrap.querySelectorAll<HTMLElement>('[data-detail]')];
-const empty = wrap.querySelector<HTMLElement>('.ap-empty')!;
-
-// Which tab and application are open survives a reload after a change.
-const kept = new URLSearchParams(location.hash.slice(1));
-let tab = kept.get('tab') ?? 'pending';
-let open = kept.get('id') ?? '';
-
-function draw() {
-  tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.k === tab)));
-  const shown = rows.filter((r) => tab === 'all' || r.dataset.state === tab);
-  if (!shown.some((r) => r.dataset.id === open)) open = shown[0]?.dataset.id ?? '';
-  rows.forEach((r) => {
-    r.hidden = !shown.includes(r);
-    r.setAttribute('aria-selected', String(r.dataset.id === open));
-    r.querySelector<HTMLElement>('.rt')!.hidden = tab !== 'all';
-  });
-  details.forEach((d) => { d.hidden = d.dataset.detail !== open; });
-  empty.hidden = shown.length > 0;
-  history.replaceState(null, '', `#tab=${tab}&id=${open}`);
-}
-
-tabs.forEach((t) => t.addEventListener('click', () => { tab = t.dataset.k!; open = ''; wrap.classList.remove('show-detail'); draw(); }));
-rows.forEach((r) => r.addEventListener('click', () => {
-  open = r.dataset.id!;
-  wrap.classList.add('show-detail');
-  draw();
-  if (innerWidth <= 900) scrollTo(0, 0);
-}));
+const { wrap, details } = tabbedList('pending');
 
 details.forEach((detail) => {
   const id = detail.dataset.detail!;
@@ -52,8 +22,7 @@ details.forEach((detail) => {
     const button = (e.target as HTMLElement).closest('button');
     if (!button) return;
     const { set, compose } = button.dataset;
-    if ('back' in button.dataset) wrap.classList.remove('show-detail');
-    else if (set) send(button, { action: 'state', state: set });
+    if (set) send(button, { action: 'state', state: set });
     else if ('note' in button.dataset) send(button, { action: 'note', note: detail.querySelector<HTMLTextAreaElement>('.ad-addnote textarea')!.value });
     else if ('cancel' in button.dataset) mail.hidden = true;
     else if ('copy' in button.dataset) {
@@ -76,5 +45,3 @@ details.forEach((detail) => {
     send(mail.querySelector<HTMLButtonElement>('button:not([type])')!, { action: 'email', ...fields });
   });
 });
-
-draw();

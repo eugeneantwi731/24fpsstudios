@@ -16,7 +16,7 @@ const rows = data ?? [];
 const who = [...new Map(rows.map((r) => [r.user_id, r.user_id === me.id ? 'You' : r.user_name ?? 'Someone'])).entries()];
 const sections = [...new Set(rows.map((r) => r.section))];
 // Where "Open it" goes, by kind of item. Later stages add theirs.
-const open: Record<string, string> = { person: '/settings#people', application: '/applications' };
+const open: Record<string, string> = { person: '/settings#people', application: '/applications', member: '/team', submission: '/team' };
 const show = (v: unknown) => v === null || v === '' ? 'Nothing' : Array.isArray(v) ? v.join(', ') : String(v);
 ---
 <AdminLayout title="History" section="history">
