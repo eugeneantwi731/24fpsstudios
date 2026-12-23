@@ -908,6 +908,8 @@ textarea.ta:focus{background:#fff;box-shadow:0 0 0 2px var(--pink)}
 .cred-sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:9;padding:6px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--line),0 16px 32px -18px rgba(26,26,26,.45)}
 .cred-sug button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:10px;text-align:left;font-size:14px;font-weight:800}
 .cred-sug button[aria-selected="true"],.cred-sug button:hover{background:#F7F6F9}
+.ini{position:relative;overflow:hidden}
+.prow .p-act{flex-wrap:wrap;row-gap:8px}
 .cred-sug .ini{width:30px;height:30px;font-size:11px;flex:none}
 .cred-sug small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
 .tm-proj{display:flex;flex-direction:column;gap:6px}
@@ -1410,7 +1412,7 @@ aside::-webkit-scrollbar-thumb,aside *::-webkit-scrollbar-thumb{background-color
         <h2>Your account</h2><p class="d">Only you can see and change these.</p>
         <div class="panel">
           <div class="field"><span class="lab">Photo</span><div class="photo"><span class="av">EA</span><button class="btn2">Upload a photo</button></div></div>
-          <div class="field"><label for="f-name">Name<span class="req" aria-hidden="true">*</span></label><label class="box"><input id="f-name" value="Eugene Antwi"></label></div>
+          <div class="field"><label for="f-name">Name<span class="req" aria-hidden="true">*</span></label><div style="display:flex;flex-wrap:wrap;gap:10px"><label class="box" style="flex:1 1 160px"><input id="f-name" placeholder="First name" aria-label="First name" value="Eugene Antwi"></label><label class="box" style="flex:1 1 160px"><input id="f-last" placeholder="Last name" aria-label="Last name"></label></div></div>
           <div class="field"><span class="lab">Username<span class="hint">Created by the main admin</span></span><span class="box locked">eugene</span></div>
           <div class="field"><label for="f-mail">Email<span class="hint">Optional. Lets you sign in with it, reset your own password and get updates</span></label><label class="box"><input id="f-mail" type="email" value="someone@example.com"></label></div>
           <div class="field"><label for="f-role">Role at 24fps<span class="req" aria-hidden="true">*</span><span class="hint">Shown in your email signature</span></label><label class="box"><input id="f-role" value="Co-founder"></label></div>
@@ -1474,7 +1476,8 @@ aside::-webkit-scrollbar-thumb,aside *::-webkit-scrollbar-thumb{background-color
           <div class="addp">
             <h3>Add a person</h3>
             <div class="addgrid">
-              <label class="box"><input id="ap-name" placeholder="Full name *"></label>
+              <label class="box"><input id="ap-name" placeholder="First name *"></label>
+              <label class="box"><input id="ap-last" placeholder="Last name *"></label>
               <label class="box"><span class="pre">@</span><input id="ap-user" placeholder="username *" autocapitalize="none" spellcheck="false"></label>
               <label class="box"><input id="ap-mail" type="email" placeholder="Email (optional)"></label>
               <div class="rolebox"><select aria-label="Role for the new person"><option data-desc="Adds and changes content">Editor</option><option data-desc="Everything, including people and deleting">Admin</option></select></div>
@@ -2021,7 +2024,7 @@ function tmDraw(){
     const ms=MEMBERS.filter(m=>tmTab==="all"||m.cat===tmTab);
     if(!ms.some(m=>m.id===tmSel)&&!tmNew)tmSel=ms[0]?ms[0].id:null;
     rows=ms.map(m=>{const st=m.deleting?`<span class="rt del">DELETING</span>`:PENDING.some(p=>p.kind==="update"&&p.member===m.id)?`<span class="rt up">UPDATE WAITING</span>`:!m.shown?`<span class="rt hid">HIDDEN</span>`:"";
-      return `<button class="ap-row" data-id="${m.id}" aria-selected="${m.id===tmSel&&!tmNew}">${tmPic(m,"ini")}<span class="t"><b>${esc(tmName(m))}</b><small>${st}${esc(m.role||CAT[m.cat])}</small></span></button>`});
+      return `<button class="ap-row" data-id="${m.id}" aria-selected="${m.id===tmSel&&!tmNew}">${tmPic(m,"ini")}<span class="t"><b>${esc(tmName(m))}</b><small>${tmTwin(m)?`<span class="rt" style="color:#C41E4A">POSSIBLE DUPLICATE</span>`:""}${st}${esc(m.role||CAT[m.cat])}</small></span></button>`});
   }
   tmList.innerHTML=rows.length?rows.join(""):`<p class="ap-empty">Nothing here.</p>`;
   if(tmNew){tmDet.hidden=false;tmDet.innerHTML=tmEditor({id:0,first:"",last:"",nick:"",role:"",cat:"student",color:nextColor(),tags:[],email:"",photo:"",socials:[],program:"",bio:"",portfolio:"",lead:[],shown:true},"new")}
@@ -2042,6 +2045,7 @@ const tagChip=(t,i,extra="")=>`<span class="tm-tag ${TAGC[i%4]}${extra}" data-t=
 const nextColor=()=>["pink","teal","yellow","purple"][MEMBERS.length%4];
 const normName=t=>String(t||"").toLowerCase().replace(/[^a-z]+/g," ").trim();
 // a new profile that matches someone already on the team, or another profile waiting here
+function tmTwin(m){return m.deleting?null:MEMBERS.find(x=>x.id!==m.id&&!x.deleting&&((m.email&&x.email.toLowerCase()===m.email.toLowerCase())||normName(tmName(x))===normName(tmName(m))))}
 function tmDup(p){if(p.kind!=="new")return null;const d=tmDraft(p),em=(d.email||"").toLowerCase(),nm=normName(tmName(d));
   const m=MEMBERS.find(x=>(em&&x.email.toLowerCase()===em)||normName(tmName(x))===nm);
   if(m)return {member:m,why:m.email.toLowerCase()===em&&em?"the same email as":"the same name as"};
@@ -2097,6 +2101,8 @@ function tmEditor(m,mode,p){
   else foot=m.deleting?"":ME.role==="Admin"||ME.isAdmin?`<div class="tm-foot"><button class="btn2 dghost" data-tm-askrm>Delete profile</button></div>`:"";
   const link=p?`https://24fpsstudios.com/member-form?edit=${p.token}`:"";
   let notes=mode==="member"&&m.deleting?`<div class="tm-note is-dup"><b>This profile will be deleted for good on ${m.deleting}.</b> It is already off the Team page.<div class="tm-note-act"><button class="btn2" data-tm-restore>Restore it</button></div></div>`:"";
+  const twin=mode==="member"&&tmTwin(m);
+  if(twin)notes+=`<div class="tm-note is-dup"><b>This may be a duplicate.</b> ${esc(tmName(twin))} (${esc(twin.role||CAT[twin.cat])}) is also on the team. Check both and delete one.<div class="tm-note-act"><button class="btn2 ghost" data-tm-goto="${twin.id}">Open the other one</button></div></div>`;
   if(isRev){
     const dup=tmDup(p);
     if(dup){const o=dup.member||tmDraft(dup.pending),rows=[["Full name",tmName(m),tmName(o),normName(tmName(m))===normName(tmName(o))],["Email",m.email,o.email,!!m.email&&m.email.toLowerCase()===(o.email||"").toLowerCase()],["Status",CAT[m.cat],CAT[o.cat],m.cat===o.cat],["Role / Title",m.role,o.role,m.role===o.role],["Program",m.program,o.program,m.program===o.program]];
@@ -2363,6 +2369,13 @@ spDet.addEventListener("click",e=>{const on=x=>e.target.closest(x);const s=SUPS.
   if(on("[data-sp-keep]")){spConfirm=false;spDraw();return}
   if(on("[data-sp-del]")){SUPS.splice(SUPS.indexOf(s),1);spConfirm=false;spSel=SUPS[0]?SUPS[0].id:null;spWrap.classList.remove("show-detail");spDraw();return}
 });
+let spDrag=null;
+const spRow=e=>e.target.closest?.(".ap-row");
+spList.addEventListener("pointerdown",e=>{const r=spRow(e);if(r){r.draggable=true;r.style.cursor="grab"}});
+spList.addEventListener("dragstart",e=>{const r=spRow(e);if(!r)return;spDrag=+r.dataset.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(spDrag));r.style.opacity=".45"});
+spList.addEventListener("dragover",e=>{if(spDrag!==null&&spRow(e))e.preventDefault()});
+spList.addEventListener("drop",e=>{const r=spRow(e);if(spDrag===null||!r)return;e.preventDefault();const from=SUPS.findIndex(x=>x.id===spDrag),to=SUPS.findIndex(x=>x.id===+r.dataset.id);spDrag=null;if(from<0||to<0)return;SUPS.splice(to,0,SUPS.splice(from,1)[0]);spDraw()});
+spList.addEventListener("dragend",e=>{spDrag=null;const r=spRow(e);if(r)r.style.opacity=""});
 document.addEventListener("click",e=>{if(e.target.closest("[data-new-sup]")||e.target.closest('.menu a[href="#supporters"]')){spNew=true;spEdit=spConfirm=false;spDet._n=null;spDet._logo=spDet._word=undefined;spWrap.classList.add("show-detail");if(location.hash!=="#supporters")location.hash="#supporters";spDraw()}});
 spDraw();
 
@@ -2989,7 +3002,8 @@ function allDrafts(){const films=WORKS.filter(w=>w.status==="draft").map(w=>{con
   return [...films,...feed].sort((a,b)=>agoVal(a.when)-agoVal(b.when))}
 function dashUpdate(){
   const dp=document.querySelector('section.view[data-view="dashboard"] .ph a[href="#drafts"]')?.closest(".panel");
-  if(dp){const ds=allDrafts();dp.querySelector(".count").textContent=ds.length;dp.querySelectorAll(".wrow").forEach(r=>r.remove());dp._ds=ds;
+  if(dp){const ds=allDrafts();dp.querySelector(".count").textContent=ds.length;dp.querySelectorAll(".wrow,.ap-empty").forEach(r=>r.remove());dp._ds=ds;
+    if(!ds.length)dp.insertAdjacentHTML("beforeend",'<p class="ap-empty">No drafts.</p>');
     dp.insertAdjacentHTML("beforeend",ds.slice(0,3).map((d,i)=>`<a class="row wrow" href="#" data-dash-draft="${i}"><div class="t"><i class="kick" style="color:${d.c}">${d.kind}</i><b>${esc(d.title)}</b><small>Started by ${esc(d.by)} · ${esc(d.note)}</small></div><span class="when">${esc(d.when||"")}</span></a>`).join(""))}
   const cp=document.querySelector('section.view[data-view="dashboard"] .ph h2')?[...document.querySelectorAll('section.view[data-view="dashboard"] .ph h2')].find(h=>h.textContent==="Coming up")?.closest(".panel"):null;
   if(cp){const ups=FEED.filter(p=>p.type==="event"&&p.ev&&p.ev.date&&!fdPast(p)).sort((a,b)=>a.ev.date.localeCompare(b.ev.date)).slice(0,3);cp.querySelectorAll(".wrow,.ap-empty").forEach(r=>r.remove());
@@ -3008,7 +3022,7 @@ dashUpdate();drDraw();
 // ── required fields everywhere else: Settings, adding a person, and writing replies ──
 const isMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 function setErrs(){const v=id=>(document.getElementById(id)?.value||"").trim(),e=[];
-  if(!v("f-name"))e.push(["#f-name","Add your name."]);if(!v("f-role"))e.push(["#f-role","Add your role at 24fps."]);
+  if(!v("f-name"))e.push(["#f-name","Add your first name."]);if(!v("f-last"))e.push(["#f-last","Add your last name."]);if(!v("f-role"))e.push(["#f-role","Add your role at 24fps."]);
   if(v("f-mail")&&!isMail(v("f-mail")))e.push(["#f-mail","This email address does not look right."]);
   if(!document.getElementById("pw").hidden&&(v("pw-cur")||v("pw-new")||v("pw-again"))){if(!v("pw-cur"))e.push(["#pw-cur","Enter your current password."]);
     if(document.getElementById("pw-new").value.length<8)e.push(["#pw-new","The new password needs at least 8 characters."]);else if(document.getElementById("pw-new").value!==document.getElementById("pw-again").value)e.push(["#pw-again","The two passwords do not match."])}
@@ -3077,10 +3091,10 @@ tmDraw();
 
 // signature preview in Settings follows what you type
 const sigPrev=()=>{const el=document.getElementById("sig-prev");if(!el)return;
-  ME.name=document.getElementById("f-name").value||ME.name;ME.first=ME.name.split(" ")[0];
+  ME.name=[document.getElementById("f-name").value,document.getElementById("f-last").value].join(" ").trim()||ME.name;ME.first=ME.name.split(" ")[0];
   ME.role=document.getElementById("f-role").value;
   ME.email=document.getElementById("f-mail").value.trim();el.innerHTML=signature(ME)};
-["f-name","f-role","f-mail"].forEach(id=>document.getElementById(id).addEventListener("input",sigPrev));sigPrev();
+["f-name","f-last","f-role","f-mail"].forEach(id=>document.getElementById(id).addEventListener("input",sigPrev));sigPrev();
 
 // ── routing: one admin, many views ──
 const views=[...document.querySelectorAll(".view")],side=[...document.querySelectorAll("aside nav a[data-route]")];

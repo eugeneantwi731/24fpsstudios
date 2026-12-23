@@ -1,3 +1,5 @@
+import { nameParts } from './name-parts';
+nameParts();
   const TAG_COLORS = 4;
   let skills: string[] = [];
 

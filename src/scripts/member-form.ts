@@ -1,3 +1,4 @@
+import { nameParts } from './name-parts';
   /* ── CONFIG ── */
   // Given by the page, so a preview build writes to its own database.
   const SUPABASE_URL  = document.body.dataset.supabaseUrl;
@@ -746,6 +747,7 @@
     updateSocials();
     if (editing.photo_url) { avatarPreview.src = editing.photo_url; previewDelete.dataset.hasPhoto = 'true'; }
   }
+  nameParts(); // after any prefill, so it splits what was sent before
   const asDataUrl = blob => new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(blob); });
 
   function showSent() {

@@ -28,9 +28,11 @@ addEventListener('load',()=>{
   const items=k=>[...(LISTS[k]?.list??[])];
   const drafts=k=>{const n=items(k).filter(x=>x.status!=='published').length;return n?'<div class="legend"><span><em>'+n+'</em>'+(n>1?'drafts':'draft')+'</span></div>':''};
   const cats=c=>DATA.members.filter(m=>m.cat===c).length;
+  const bar='<div class="bar">'+[['student','pink'],['alumni','purple'],['faculty','teal']].filter(([c])=>cats(c)).map(([c,tone])=>'<i style="flex:'+cats(c)+';background:var(--'+tone+')"></i>').join('')+'</div>';
+  const live=k=>items(k).filter(x=>x.status!=='draft').length;
   const tot=(label,n,extra='')=>'<div class="tot"><span>'+label+'</span><b>'+n+'</b>'+extra+'</div>';
-  box.innerHTML=tot('Members',DATA.members.length,'<div class="legend"><span><em>'+cats('student')+'</em>Students</span><span><em>'+cats('alumni')+'</em>Alumni</span><span><em>'+cats('faculty')+'</em>Faculty</span></div>')
-    +tot('Projects',items('projects').length,drafts('projects'))+tot('Feed posts',items('feed').length,drafts('feed'))+tot('Supporters',items('supporters').length);
+  box.innerHTML=tot('Members',DATA.members.length,bar+'<div class="legend"><span><em>'+cats('student')+'</em>Students</span><span><em>'+cats('alumni')+'</em>Alumni</span><span><em>'+cats('faculty')+'</em>Faculty</span></div>')
+    +tot('Projects',live('projects'),drafts('projects'))+tot('Feed posts',live('feed'),drafts('feed'))+tot('Supporters',items('supporters').length);
 });
 addEventListener('load',()=>{
   const row=document.querySelector('.panel.log .row');if(!row||!DATA.history.entries.length)return;
@@ -130,7 +132,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const seen = (at: string | null) => at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
   const extra = {
     account: {
-      isAdmin: admin, name: me?.name || me?.username || user.name, username: me?.username ?? '', email: me?.email ?? '', roleLine: me?.role_line ?? '', photo: me?.photo_url ?? '',
+      isAdmin: admin, name: me?.name || me?.username || user.name, fullName: me?.name ?? '', username: me?.username ?? '', email: me?.email ?? '', roleLine: me?.role_line || (user.role === 'main_admin' ? 'Main admin' : admin ? 'Admin' : 'Editor'), photo: me?.photo_url ?? '',
       notifyApps: me?.notify_apps ?? true, notifyMessages: me?.notify_messages ?? true, notifyProfiles: me?.notify_profiles ?? true, notifyWhen: me?.notify_when ?? 'now',
     },
     people: admin ? accounts.map((p: any) => ({

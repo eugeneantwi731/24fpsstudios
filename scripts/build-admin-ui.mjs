@@ -45,6 +45,30 @@ s = s.replace(/const PEOPLE=\[[^\]\n]*\];/, 'const PEOPLE=DATA.history.people;')
 between('const LOG=[', 'const hsWho=', 'const LOG=DATA.history.entries.map(r=>({...r,open:hsHash(r.go)}));\nPEOPLE.forEach((n,i)=>document.getElementById("hs-who").add(new Option(i?n:"You",i)));\n[...new Set(LOG.map(r=>r.sec))].forEach(n=>document.getElementById("hs-sec").add(new Option(n)));\n');
 between('if(on("[data-hs-undo]")){', '\n});\n[hsWho,hsSec]', 'if(on("[data-hs-undo]")){API.undo(r.id,!!hsLater(r));return}');
 s = s.replace('<p>Open Full history to see what changed.</p></div></div>', '<p>Nothing yet.</p></div></div>');
+// Real photos must stay inside their circle wherever initials would go (the design's By list did not hold them).
+swap('.cred-sug .ini{width:30px;', '.ini{position:relative;overflow:hidden}\n.prow .p-act{flex-wrap:wrap;row-gap:8px}\n.cred-sug .ini{width:30px;');
+// Two people already on the team can be the same person: the design only checked profiles waiting.
+swap('function tmDup(p){', 'function tmTwin(m){return m.deleting?null:MEMBERS.find(x=>x.id!==m.id&&!x.deleting&&((m.email&&x.email.toLowerCase()===m.email.toLowerCase())||normName(tmName(x))===normName(tmName(m))))}\nfunction tmDup(p){');
+swap('\n  if(isRev){\n    const dup=tmDup(p);', '\n  const twin=mode==="member"&&tmTwin(m);\n  if(twin)notes+=`<div class="tm-note is-dup"><b>This may be a duplicate.</b> ${esc(tmName(twin))} (${esc(twin.role||CAT[twin.cat])}) is also on the team. Check both and delete one.<div class="tm-note-act"><button class="btn2 ghost" data-tm-goto="${twin.id}">Open the other one</button></div></div>`;\n  if(isRev){\n    const dup=tmDup(p);');
+swap('<small>${st}${esc(m.role||CAT[m.cat])}</small>', '<small>${tmTwin(m)?`<span class="rt" style="color:#C41E4A">POSSIBLE DUPLICATE</span>`:""}${st}${esc(m.role||CAT[m.cat])}</small>');
+// Supporters can be dragged into order; the arrows stay for phones.
+swap('document.addEventListener("click",e=>{if(e.target.closest("[data-new-sup]")', `let spDrag=null;
+const spRow=e=>e.target.closest?.(".ap-row");
+spList.addEventListener("pointerdown",e=>{const r=spRow(e);if(r){r.draggable=true;r.style.cursor="grab"}});
+spList.addEventListener("dragstart",e=>{const r=spRow(e);if(!r)return;spDrag=+r.dataset.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(spDrag));r.style.opacity=".45"});
+spList.addEventListener("dragover",e=>{if(spDrag!==null&&spRow(e))e.preventDefault()});
+spList.addEventListener("drop",e=>{const r=spRow(e);if(spDrag===null||!r)return;e.preventDefault();const from=SUPS.findIndex(x=>x.id===spDrag),to=SUPS.findIndex(x=>x.id===+r.dataset.id);spDrag=null;if(from<0||to<0)return;SUPS.splice(to,0,SUPS.splice(from,1)[0]);spDraw()});
+spList.addEventListener("dragend",e=>{spDrag=null;const r=spRow(e);if(r)r.style.opacity=""});
+document.addEventListener("click",e=>{if(e.target.closest("[data-new-sup]")`);
+// An empty Drafts panel says so, like Coming up does.
+swap('dp.querySelectorAll(".wrow").forEach(r=>r.remove());dp._ds=ds;', 'dp.querySelectorAll(".wrow,.ap-empty").forEach(r=>r.remove());dp._ds=ds;\n    if(!ds.length)dp.insertAdjacentHTML("beforeend",\'<p class="ap-empty">No drafts.</p>\');');
+// People have a first and a last name. They are kept together; the greeting uses the first.
+swap('<label class="box"><input id="f-name" value="', '<div style="display:flex;flex-wrap:wrap;gap:10px"><label class="box" style="flex:1 1 160px"><input id="f-name" placeholder="First name" aria-label="First name" value="');
+s = s.replace(/(<input id="f-name"[^>]*value="[^"]*"><\/label>)/, '$1<label class="box" style="flex:1 1 160px"><input id="f-last" placeholder="Last name" aria-label="Last name"></label></div>');
+swap('<label class="box"><input id="ap-name" placeholder="Full name *"></label>', '<label class="box"><input id="ap-name" placeholder="First name *"></label>\n              <label class="box"><input id="ap-last" placeholder="Last name *"></label>');
+swap('ME.name=document.getElementById("f-name").value||ME.name;', 'ME.name=[document.getElementById("f-name").value,document.getElementById("f-last").value].join(" ").trim()||ME.name;');
+swap('["f-name","f-role","f-mail"].forEach', '["f-name","f-last","f-role","f-mail"].forEach');
+swap('if(!v("f-name"))e.push(["#f-name","Add your name."]);', 'if(!v("f-name"))e.push(["#f-name","Add your first name."]);if(!v("f-last"))e.push(["#f-last","Add your last name."]);');
 swap('wkSel=WORKS[0].id,', 'wkSel=WORKS[0]?WORKS[0].id:null,');
 swap('({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k]', '({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k]');
 swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');
