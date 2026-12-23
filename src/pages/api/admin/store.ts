@@ -11,6 +11,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   if (text.length > 8_000_000) return jsonError(413, 'Those pictures are too large to save. Try smaller ones.');
   let body: { key?: string; data?: unknown; version?: number };
   try { body = JSON.parse(text); } catch { return jsonError(400, 'That did not save.'); }
+  if (body.key === 'settings' && auth.admin.role === 'editor') return jsonError(403, 'Only admins can change the site details.');
   const result = await saveStore(auth.supabase, auth.admin.id, String(body.key), body.data, Number(body.version));
   return result.ok ? jsonOk({ version: result.version }) : jsonError(409, result.error);
 };

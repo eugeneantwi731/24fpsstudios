@@ -4,6 +4,7 @@
 // PLACEHOLDERS from the design: replace them with real photos of the crew.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { picture, saved, webLink } from '../lib/public/content';
+import { site } from '../lib/public/site';
 
 export const prerender = false;
 
@@ -12,6 +13,7 @@ const env = (Astro.locals as any).runtime?.env;
 const [bts, supporters] = await Promise.all([saved(env, 'bts'), saved(env, 'supporters')]);
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const slides = (bts ?? []).filter((b) => picture(b.img)).map((b) => ({ src: esc(picture(b.img)), title: esc(b.title), text: esc(b.text) }));
+const s = site(await saved(env, 'settings'));
 const slidesJson = JSON.stringify(slides).replace(/</g, '\\u003c');
 ---
 
@@ -58,7 +60,7 @@ const slidesJson = JSON.stringify(slides).replace(/</g, '\\u003c');
   <!-- 2. who we are -->
   <section data-dof class="ab-wrap ab-who" id="ab-who">
     <img loading="lazy" decoding="async" class="ab-sticker" src="/images/about/who-we-are.svg" alt="Who we are">
-    <p class="ab-statement">Since <span class="ab-chip ab-chip--y">2025</span>, <span class="ab-chip ab-chip--t">30+</span> students in KNUST's Department of Communication Design have been making original films together, <em>each one owning a real role in production.</em></p>
+    <p class="ab-statement">Since <span class="ab-chip ab-chip--y">{s.year}</span>, <span class="ab-chip ab-chip--t">30+</span> students in KNUST's Department of Communication Design have been making original films together, <em>each one owning a real role in production.</em></p>
     <p class="ab-who__note">Beginners learn next to more experienced animators, and everyone leaves with work they can show and the habits studios look for.</p>
   </section>
 
@@ -132,14 +134,14 @@ const slidesJson = JSON.stringify(slides).replace(/</g, '\\u003c');
       <img loading="lazy" decoding="async" class="ab-sticker" src="/images/headings/lets-connect.svg" alt="Let's connect">
       <p class="ab-connect__text">Have a question, a collaboration idea, or just want to say hi? We would love to hear from you.</p>
       <div class="ab-info">
-        <a class="ab-info__card" href="mailto:info@24fpsstudios.com"><span class="ab-info__ico"><svg aria-hidden="true" viewBox="0 0 48 40"><use href="#ab-d-mail"/></svg></span><span><b>info@24fpsstudios.com</b>Drop us a mail</span></a>
+        <a class="ab-info__card" href={`mailto:${s.contact}`}><span class="ab-info__ico"><svg aria-hidden="true" viewBox="0 0 48 40"><use href="#ab-d-mail"/></svg></span><span><b>{s.contact}</b>Drop us a mail</span></a>
         <div class="ab-info__card"><span class="ab-info__ico"><svg aria-hidden="true" viewBox="0 0 48 40"><use href="#ab-d-pin"/></svg></span><span><b>KNUST, Faculty of Art, Kumasi</b>Department of Communication Design</span></div>
       </div>
       <div class="ab-social-wrap"><p class="ab-social__title">Follow us on</p><div class="ab-social">
-        <a href="https://www.instagram.com/24fps.studio" target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#ab-s-ig"/></svg></a>
-        <a href="https://www.tiktok.com/@24fps.studio" target="_blank" rel="noopener" aria-label="TikTok"><svg><use href="#ab-s-tt"/></svg></a>
-        <a href="https://www.youtube.com/@24fps.studio" target="_blank" rel="noopener" aria-label="YouTube"><svg><use href="#ab-s-yt"/></svg></a>
-        <a href="https://www.linkedin.com/company/24fps-studio" target="_blank" rel="noopener" aria-label="LinkedIn"><svg><use href="#ab-s-in"/></svg></a>
+        <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#ab-s-ig"/></svg></a>
+        <a href={`https://www.tiktok.com/@${s.tiktok}`} target="_blank" rel="noopener" aria-label="TikTok"><svg><use href="#ab-s-tt"/></svg></a>
+        <a href={`https://www.youtube.com/@${s.youtube}`} target="_blank" rel="noopener" aria-label="YouTube"><svg><use href="#ab-s-yt"/></svg></a>
+        <a href={`https://www.linkedin.com/company/${s.linkedin}`} target="_blank" rel="noopener" aria-label="LinkedIn"><svg><use href="#ab-s-in"/></svg></a>
       </div></div>
     </div>
 

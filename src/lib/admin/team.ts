@@ -37,7 +37,7 @@ const platform = (url: string) => {
 };
 
 /** Puts a chosen picture in storage. Null when none was chosen. */
-async function upload(db: any, photo?: string): Promise<{ url: string | null; error?: string }> {
+export async function upload(db: any, photo?: string): Promise<{ url: string | null; error?: string }> {
   if (!photo) return { url: null };
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(photo);
   if (!match || match[2].length > 4_000_000) return { url: null, error: 'That photo could not be used. Try a smaller JPG or PNG.' };

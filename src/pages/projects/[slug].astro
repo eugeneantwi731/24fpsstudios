@@ -1,33 +1,26 @@
 ---
+// One project: the work first, then the facts, behind the project, credits and more like it.
 export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { blocksHtml, picture, projects, saved, webLink } from '../../lib/public/content';
+import ProjectIcons from '../../components/ProjectIcons.astro';
+import { loadProjects, toJson } from '../../lib/public/projects-data';
+import { projectHTML } from '../../lib/public/projects-view.js';
+import '../../styles/projects.css';
 
-const p = projects((await saved((Astro.locals as any).runtime?.env, 'projects')) ?? []).find((x) => x.slug === Astro.params.slug);
+const data = await loadProjects((Astro.locals as any).runtime?.env);
+const p = data.list.find((x) => x.slug === Astro.params.slug);
 if (!p) return Astro.redirect('/projects');
 ---
 
 <BaseLayout title={p.title} description={p.log || undefined}>
-  <article class="pj">
-    <a href="/projects">← All projects</a>
-    <small>{p.type} · {p.year}</small>
-    <h1>{p.title}</h1>
-    <p>{p.log}</p>
-    {picture(p.still) && <img src={picture(p.still)} alt="" />}
-    {webLink(p.video) && <p><a class="pj-watch" href={webLink(p.video)} target="_blank" rel="noopener">Watch the film</a></p>}
-    <Fragment set:html={blocksHtml(p.body)} />
-    {p.credits?.length > 0 && <dl>{p.credits.map(([role, name]: string[]) => <><dt>{role}</dt><dd>{name}</dd></>)}</dl>}
-    {p.tools?.length > 0 && <p class="pj-tools">Made with {p.tools.join(', ')}</p>}
-  </article>
+  <div class="pp">
+    <ProjectIcons />
+    <main id="app"><Fragment set:html={projectHTML(p, data.list, data.mem)} /></main>
+    <div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Image"><button class="x" type="button" aria-label="Close"><svg class="i"><use href="#pp-x" /></svg></button><div><img alt="" /><p></p></div></div>
+  </div>
+  <script type="application/json" id="pp-data" set:html={toJson(data)}></script>
 </BaseLayout>
 
-<style is:global>
-  .pj { font-family: Raleway, sans-serif; max-width: 760px; margin: 0 auto; padding: 7rem 24px 5rem; color: #1A1A1A; line-height: 1.65; }
-  .pj a { color: #E9295D; font-weight: 800; }
-  .pj small { display: block; margin-top: 24px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #E9295D; }
-  .pj h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 900; line-height: 1.1; margin: 6px 0 12px; }
-  .pj img { width: 100%; border-radius: 14px; margin-top: 16px; }
-  .pj figure { margin: 16px 0; } .pj figcaption { font-size: .9rem; color: #6B7280; }
-  .pj dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 16px; margin-top: 32px; } .pj dt { font-weight: 800; } .pj dd { margin: 0; }
-  .pj-tools { color: #6B7280; margin-top: 16px; }
-</style>
+<script>
+  import '../../scripts/projects.js';
+</script>

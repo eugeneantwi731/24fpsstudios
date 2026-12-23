@@ -11,6 +11,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const form = await request.formData();
   const text = (k: string) => form.get(k)?.toString() ?? '';
   const result = await updateAccount(auth.supabase, auth.admin, {
+    photo: text('photo') || undefined,
     name: text('name'), roleLine: text('roleLine'), email: text('email'),
     notifyApps: form.has('notifyApps'), notifyMessages: form.has('notifyMessages'), notifyProfiles: form.has('notifyProfiles'),
     notifyWhen: text('notifyWhen'),

@@ -6,7 +6,7 @@ export const prerender = false;
 // These screens live inside the one admin page.
 const screens: Record<string, string> = {
   applications: 'applications', messages: 'messages', team: 'team', projects: 'projects',
-  feed: 'feed', supporters: 'supporters', 'behind-the-scenes': 'bts', drafts: 'drafts',
+  feed: 'feed', supporters: 'supporters', 'behind-the-scenes': 'bts', drafts: 'drafts', settings: 'settings', history: 'history',
 };
 const screen = screens[Astro.params.section!];
 if (!screen) return new Response('Not found', { status: 404 });

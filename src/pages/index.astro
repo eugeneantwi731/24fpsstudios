@@ -5,6 +5,7 @@ import TrustAbout from '../components/home/TrustAbout.astro';
 import PeopleStrip from '../components/home/PeopleStrip.astro';
 import FeaturedWorks from '../components/home/FeaturedWorks.astro';
 import WhatsOn from '../components/home/WhatsOn.astro';
+import { site } from '../lib/public/site';
 import { events, films, posts as feedPosts, saved } from '../lib/public/content';
 import { dedupeMembers, pickForHome, type PublicMember } from '../lib/people';
 import { createClient } from '@supabase/supabase-js';
@@ -60,7 +61,8 @@ try {
 
 // What was published in the admin takes over from the placeholders.
 const env = (Astro.locals as any).runtime?.env;
-const [feed, projectList] = await Promise.all([saved(env, 'feed'), saved(env, 'projects')]);
+const [feed, projectList, settings] = await Promise.all([saved(env, 'feed'), saved(env, 'projects'), saved(env, 'settings')]);
+const details = site(settings);
 if (feed) latestPosts = feedPosts(feed).filter((p) => p.category !== 'event').slice(0, 2).map((p) => ({ href: '/feed/' + p.slug, image: p.cover_image_url, title: p.title, ago: ago(p.published_at) }));
 
 const decodeCreateInspire = '/images/decode-create-inpire.svg';
@@ -82,7 +84,7 @@ const heroIllustration = '/images/24fps-illustration-trim.png'; // artwork only,
         <p class="hero-sub">{hero.sub}</p>
 
         <div class="hero-actions">
-          <button type="button" class="btn btn--primary" id="reel-btn" data-reel={hero.reelUrl}>
+          <button type="button" class="btn btn--primary" id="reel-btn" data-reel={details.reel || hero.reelUrl}>
             <span class="btn__label">Watch demo reel</span>
             <span class="btn__icon btn__icon--play" aria-hidden="true">
               <svg class="btn__glyph" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5.1 2.9v10.2a.55.55 0 0 0 .83.47l8.2-5.1a.55.55 0 0 0 0-.94l-8.2-5.1a.55.55 0 0 0-.83.47z"/></svg>
@@ -119,7 +121,7 @@ const heroIllustration = '/images/24fps-illustration-trim.png'; // artwork only,
     </div>
   </section>
 
-  <TrustAbout memberCount={memberCount} />
+  <TrustAbout memberCount={memberCount} founded={details.year} />
   <FeaturedWorks films={projectList ? films(projectList) : undefined} />
   <WhatsOn posts={latestPosts} events={feed ? events(feed) : undefined} />
   <PeopleStrip people={people} />

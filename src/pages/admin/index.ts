@@ -1,5 +1,9 @@
 import type { APIRoute } from 'astro';
 import page from '../../admin-ui/admin.html?raw';
+import screens from '../../admin-ui/pages.js?raw';
+import { historyView } from '../../lib/admin/history-view';
+import { canManage, isAdmin } from '../../lib/admin/permissions';
+import { site as siteDetails } from '../../lib/public/site';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { ADMIN_HOST, adminHref } from '../../lib/admin/routing';
 import { uiData } from '../../lib/admin/ui-data';
@@ -15,7 +19,7 @@ window.STORE=(key,list)=>{
   const saved=STORED[key];
   if(saved){if(list instanceof Set){list.clear();saved.data.forEach(x=>list.add(x))}else list.splice(0,list.length,...saved.data)}
   // The prototype's examples are made up and must never be published. Its supporters are real.
-  else if(key!=='supporters'){if(list instanceof Set)list.clear();else list.splice(0)}
+  else if(key!=='supporters'&&key!=='settings'){if(list instanceof Set)list.clear();else list.splice(0)}
   LISTS[key]={list,version:saved?saved.version:0};
   return list;
 };
@@ -27,6 +31,11 @@ addEventListener('load',()=>{
   const tot=(label,n,extra='')=>'<div class="tot"><span>'+label+'</span><b>'+n+'</b>'+extra+'</div>';
   box.innerHTML=tot('Members',DATA.members.length,'<div class="legend"><span><em>'+cats('student')+'</em>Students</span><span><em>'+cats('alumni')+'</em>Alumni</span><span><em>'+cats('faculty')+'</em>Faculty</span></div>')
     +tot('Projects',items('projects').length,drafts('projects'))+tot('Feed posts',items('feed').length,drafts('feed'))+tot('Supporters',items('supporters').length);
+});
+addEventListener('load',()=>{
+  const row=document.querySelector('.panel.log .row');if(!row||!DATA.history.entries.length)return;
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  row.outerHTML=DATA.history.entries.slice(0,4).map(r=>'<div class="row"><div class="t"><p><span class="who">'+esc(r.p?DATA.history.people[r.p]:'You')+'</span> '+esc(r.what).replace(/\\*(.+?)\\*/g,'<em>$1</em>')+'</p></div><span class="when">'+(r.d===0?'Today':r.d===1?'Yesterday':r.d+' days ago')+'</span></div>').join('');
 });
 // Whatever a screen changed is saved a moment later.
 const snap=l=>JSON.stringify([...l]);
@@ -65,6 +74,14 @@ window.API=(()=>{
   };
   return {
     mail,
+    undo:async(id,sure)=>{
+      const go=async force=>{const body=new FormData();if(force)body.append('force','yes');return fetch('/api/admin/history/'+id+'/undo',{method:'POST',body}).catch(()=>null)};
+      let res=await go(sure);
+      let out=res?await res.json().catch(()=>({})):{};
+      if(out.reason==='newer_change'){if(!confirm(out.error+' Undo anyway?'))return;res=await go(true);out=res?await res.json().catch(()=>({})):{}}
+      if(!res||!res.ok)alert(out.error||'That could not be undone.');
+      location.reload();
+    },
     ask:async(p,subject,body)=>{
       if(!(await send('/api/admin/team/'+p.uid,{action:'ask',token:p.token})))return;
       if(body&&!(await mail(p.draft?p.draft.email:p.data.email,subject,body)))alert('Their link is open. Use Copy message to send it another way.');
@@ -89,7 +106,6 @@ document.querySelector('.me b').textContent=DATA.me.name;
 document.querySelector('.me div span').textContent=DATA.me.role;
 document.querySelector('.mm-head b').textContent=DATA.me.name;
 document.querySelector('.mm-head span').textContent=DATA.me.email;
-document.addEventListener('click',e=>{const a=e.target.closest('a[href="#settings"],a[href="#history"]');if(!a)return;e.preventDefault();e.stopPropagation();location.href=BASE+a.getAttribute('href').slice(1)},true);
 `;
 
 export const GET: APIRoute = async ({ locals, url }) => {
@@ -100,18 +116,35 @@ export const GET: APIRoute = async ({ locals, url }) => {
     db.from('member_submissions').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
     db.from('members').select('*').order('name', { ascending: true }),
     db.from('history').select('item_id, user_name, summary, created_at').eq('item_type', 'application').order('created_at', { ascending: true }),
-    db.from('admin_users').select('email').eq('id', user.id).maybeSingle(),
+    db.from('admin_users').select('*').eq('id', user.id).maybeSingle(),
     db.from('admin_store').select('key, data, version'),
+    db.from('admin_users').select('id, name, username, email, role, last_sign_in').order('created_at', { ascending: true }),
+    db.from('history').select('*').order('created_at', { ascending: false }).limit(150),
   ]);
   const failed = results.find((r) => r.error);
   if (failed) throw new Error(failed.error!.message);
-  const [applications, submissions, members, history, me, saved] = results.map((r) => r.data as any);
+  const [applications, submissions, members, history, me, saved, accounts, changes] = results.map((r) => r.data as any);
   const data = uiData({ user: { name: user.name, role: user.role, email: me?.email }, applications, submissions, members: await purgeDeleted(db, members), history });
   const site = url.hostname === ADMIN_HOST ? 'https://24fpsstudios.com' : url.origin;
+  const admin = isAdmin(user.role);
+  const seen = (at: string | null) => at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
+  const extra = {
+    account: {
+      isAdmin: admin, name: me?.name || me?.username || user.name, username: me?.username ?? '', email: me?.email ?? '', roleLine: me?.role_line ?? '', photo: me?.photo_url ?? '',
+      notifyApps: me?.notify_apps ?? true, notifyMessages: me?.notify_messages ?? true, notifyProfiles: me?.notify_profiles ?? true, notifyWhen: me?.notify_when ?? 'now',
+    },
+    people: admin ? accounts.map((p: any) => ({
+      id: p.id, name: p.name || p.username, username: p.username, email: p.email ?? '', role: p.role, seen: seen(p.last_sign_in), self: p.id === user.id,
+      editable: p.id !== user.id && canManage(user, p), manage: p.id !== user.id && p.role !== 'main_admin' && canManage(user, p),
+    })) : [],
+    history: historyView(admin ? changes : [], data.me.name),
+    site: siteDetails(saved.find((r: any) => r.key === 'settings')?.data ?? null),
+    emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY),
+  };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
   const stored = Object.fromEntries(saved.map((r: any) => [r.key, { data: r.data, version: r.version }]));
-  const script = `const DATA=${json(data)};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}`;
+  const script = `const DATA=${json({ ...data, ...extra })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${screens}`;
   return new Response(page.replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });

@@ -1388,7 +1388,7 @@ aside::-webkit-scrollbar-thumb,aside *::-webkit-scrollbar-thumb{background-color
 
       <section class="panel log">
         <div class="ph"><h2>Recent changes</h2><a href="#history" data-admin>Full history <svg class="i"><use href="#arrow"/></svg></a></div>
-        <div class="row"><div class="t"><p>Open Full history to see what changed.</p></div></div>
+        <div class="row"><div class="t"><p>Nothing yet.</p></div></div>
       </section>
     </div>
   </div>
@@ -1536,7 +1536,7 @@ aside::-webkit-scrollbar-thumb,aside *::-webkit-scrollbar-thumb{background-color
 </section>
 <section class="view" data-view="history" data-admin hidden>
   <div class="lhead"><a class="ad-back hs-back" href="#dashboard"><svg class="i"><use href="#arrow"/></svg>Dashboard</a><div class="page-h page-h-row"><h1>History</h1>
-    <div class="hs-filt"><div class="box"><select id="hs-who" aria-label="Person"><option value="">Everyone</option><option value="0">You</option><option value="1">Kofi Badu Eshun</option><option value="2">Nana Akua Achiaa</option><option value="3">Samuel Yao</option></select></div><div class="box"><select id="hs-sec" aria-label="Section"><option value="">All sections</option><option>Applications</option><option>Messages</option><option>Team</option><option>Projects</option><option>Feed</option><option>Supporters</option><option>Behind the scenes</option><option>Settings</option></select></div></div></div></div>
+    <div class="hs-filt"><div class="box"><select id="hs-who" aria-label="Person"><option value="">Everyone</option></select></div><div class="box"><select id="hs-sec" aria-label="Section"><option value="">All sections</option></select></div></div></div></div>
   <div id="hs-list"></div>
 </section>
 <section class="view" data-view="drafts" hidden>
@@ -1574,7 +1574,7 @@ const bar=document.getElementById("savebar");
 document.querySelector(".set").addEventListener("input",()=>bar.classList.add("show"));
 document.querySelector(".set").addEventListener("change",()=>bar.classList.add("show"));
 document.getElementById("discard").addEventListener("click",()=>location.reload());
-document.getElementById("save").addEventListener("click",()=>{bar.querySelector("p").textContent="Saved.";setTimeout(()=>{bar.classList.remove("show");bar.querySelector("p").textContent="You have unsaved changes."},1200)});
+
 // highlight the section in view
 const links=[...document.querySelectorAll(".subnav a")];
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle("on",l.getAttribute("href")==="#"+e.target.id))}}),{rootMargin:"-30% 0px -60% 0px"});
@@ -1616,29 +1616,6 @@ function ddMake(sel){
   paint();
 }
 document.querySelectorAll(".rolebox select, .box select").forEach(ddMake);
-
-// edit a person: name, username and email in place
-document.querySelectorAll(".prow .ed").forEach(btn=>btn.addEventListener("click",()=>{
-  const row=btn.closest(".prow"),n=row.querySelector(".p-note"),nm=row.querySelector(".who b").textContent,sm=row.querySelector(".who small");
-  const [u,m]=sm.textContent.split(" · ");
-  if(!n.hidden&&n.dataset.mode==="edit"){n.hidden=true;return}
-  n.dataset.mode="edit";n.hidden=false;
-  n.innerHTML=`<div class="pe"><label class="box"><input value="${nm}" aria-label="Full name"></label><label class="box"><span class="pre">@</span><input value="${u.replace("@","")}" aria-label="Username"></label><label class="box"><input type="email" value="${m==="no email"?"":m}" placeholder="Email" aria-label="Email"></label><span class="pe-act"><button class="btn2 ghost" data-pe-cancel>Cancel</button><button class="btn2 pink" data-pe-save>Save</button></span></div>`;
-  n.querySelector("[data-pe-cancel]").onclick=()=>{n.hidden=true};
-  n.querySelector("[data-pe-save]").onclick=()=>{const v=[...n.querySelectorAll("input")].map(i=>i.value.trim());
-    row.querySelector(".who b").textContent=v[0];sm.innerHTML="@"+esc(v[1])+" · "+(v[2]?esc(v[2]):"<i>no email</i>");n.hidden=true};
-  n.querySelector("input").focus();
-}));
-// ── people: temporary passwords made by the main admin ──
-const tempPw=()=>{const a="abcdefghjkmnpqrstuvwxyz23456789";let o="";for(let i=0;i<10;i++){o+=a[Math.floor(Math.random()*a.length)];if(i===3||i===6)o+="-"}return o};
-const note=(el,who)=>{const pw=tempPw();el.innerHTML=`<span>First password for ${who}:</span><code>${pw}</code><button type="button">Copy</button><span>Send it to them privately. They choose their own password the first time they sign in.</span>`;
-  el.hidden=false;el.querySelector("button").onclick=e=>{try{navigator.clipboard.writeText(pw)}catch(_){}e.target.textContent="Copied"}};
-document.querySelectorAll(".prow .rp:not(.ed)").forEach(b=>{if(!b.dataset.name)return;b.addEventListener("click",()=>{const row=b.closest(".prow"),n=row.querySelector(".p-note");if(!n.hidden&&n.dataset.mode==="pw"){n.hidden=true;return}n.dataset.mode="pw";
-  const mail=row.querySelector(".who small").textContent.split(" · ")[1];
-  if(mail&&mail!=="no email"){n.innerHTML=`<span>Reset link sent to <b>${esc(mail)}</b>. It works for one hour.</span>`;n.hidden=false;return}
-  note(n,b.dataset.name);n.querySelector("span").textContent=`New password for ${b.dataset.name}:`})});
-document.getElementById("ap-add").addEventListener("click",()=>{const nm=document.getElementById("ap-name").value.trim(),un=document.getElementById("ap-user").value.trim(),n=document.getElementById("ap-note");
-  if(!nm||!un){n.innerHTML="<span>Add a name and a username first.</span>";n.hidden=false;return}const em=document.getElementById("ap-mail").value.trim();if(em){n.innerHTML=`<span>Invite sent to <b>${esc(em)}</b>. ${esc(nm.split(" ")[0])} sets their own password from the link, then signs in as <b>@${esc(un)}</b>.</span>`;n.hidden=false;return}note(n,nm.split(" ")[0]+" (@"+un+")")});
 
 // ── sign in (front end only: the real check happens on the server) ──
 const L=document.getElementById("login"),err=document.getElementById("l-err"),btn=document.getElementById("l-btn");
@@ -2531,7 +2508,7 @@ wkDraw();
 
 
 // ── history: every change made in the admin (admins only) ──
-const PEOPLE=["Eugene Antwi","Kofi Badu Eshun","Nana Akua Achiaa","Samuel Yao"];
+const PEOPLE=DATA.history.people;
 const SECTIONS=["Applications","Messages","Team","Projects","Feed","Supporters","Settings"];
 const hsOpenWork=id=>()=>{wkReset();wkSel=id;wkTab="all";location.hash="#projects";wkWrap.classList.add("show-detail");wkDraw()};
 const hsOpenSup=id=>()=>{spSel=id;spNew=spEdit=false;location.hash="#supporters";spWrap.classList.add("show-detail");spDraw()};
@@ -2542,8 +2519,9 @@ const hsHash=h=>()=>{location.hash=h};
 // Each change: when, who, section, what happened (*item* in stars), what it was before and after,
 // how to open it, and how to undo it. "no" says why a change cannot be undone.
 const wkBy=id=>WORKS.find(w=>w.id===id),memBy=n=>MEMBERS.find(m=>tmName(m).includes(n));
-const LOG=[
-];
+const LOG=DATA.history.entries.map(r=>({...r,open:hsHash(r.go)}));
+PEOPLE.forEach((n,i)=>document.getElementById("hs-who").add(new Option(i?n:"You",i)));
+[...new Set(LOG.map(r=>r.sec))].forEach(n=>document.getElementById("hs-sec").add(new Option(n)));
 const hsWho=document.getElementById("hs-who"),hsSec=document.getElementById("hs-sec"),hsList=document.getElementById("hs-list");
 let hsOpen=null,hsAsk=false;
 function ME_IDX(){return PEOPLE.indexOf(ME.name)}
@@ -2580,10 +2558,7 @@ hsList.addEventListener("click",e=>{const it=e.target.closest("[data-hs]");if(!i
   if(on("[data-hs-go]")){r.open();return}
   if(on("[data-hs-askundo]")){hsAsk=true;hsDraw();return}
   if(on("[data-hs-keep]")){hsAsk=false;hsDraw();return}
-  if(on("[data-hs-undo]")){try{r.undo&&r.undo()}catch(_){}r.undone=true;
-    const now=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
-    LOG.unshift({d:0,t:now,p:ME_IDX(),sec:r.sec,what:`undid ${r.p===ME_IDX()?"your":hsName(r.p)+"'s"} change to *${hsItem(r)||r.sec}*`.replace("undid your","undid your own"),key:r.key,diff:r.diff.map(d=>[d[0],d[2],d[1]]),open:r.open,undid:true});
-    hsOpen=0;hsAsk=false;hsDraw();return}
+  if(on("[data-hs-undo]")){API.undo(r.id,!!hsLater(r));return}
 });
 [hsWho,hsSec].forEach(el=>el.addEventListener("change",()=>{hsOpen=null;hsAsk=false;hsDraw()}));
 hsDraw();

@@ -1,38 +1,26 @@
 ---
-// Projects published in the admin. Until there are any: sticker plus one line.
+// Projects: everything published in the admin, with search, type and tag filters.
 export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { picture, projects, saved } from '../lib/public/content';
+import ProjectIcons from '../components/ProjectIcons.astro';
+import { loadProjects, toJson } from '../lib/public/projects-data';
+import { listHTML } from '../lib/public/projects-view.js';
+import '../styles/projects.css';
 
-const list = projects((await saved((Astro.locals as any).runtime?.env, 'projects')) ?? []);
+const data = await loadProjects((Astro.locals as any).runtime?.env);
+const q = Astro.url.searchParams;
+const filters = { type: q.get('type') || 'All', tag: q.get('tag') || '', q: q.get('q') || '', sort: 'featured' };
 ---
 
-<BaseLayout title="Projects" description="Short films, pilots and graduation films made by 24fps students at KNUST.">
-  <main class="wk">
-    <img class="wk-sticker" src="/images/headings/projects.svg" alt="Projects" />
-    <p>Short films, pilots and graduation films made by 24fps students at KNUST.</p>
-    {list.length > 0 && (
-      <div class="wk-grid">
-        {list.map((p) => (
-          <a class="wk-card" href={`/projects/${p.slug}`}>
-            <img src={picture(p.still)} alt="" loading="lazy" />
-            <small>{p.type} · {p.year}</small><b>{p.title}</b><span>{p.log}</span>
-          </a>
-        ))}
-      </div>
-    )}
-  </main>
+<BaseLayout title="Projects" description="Films, pilots, comics, illustrations and games made by the crew at 24fps.">
+  <div class="pp">
+    <ProjectIcons />
+    <main id="app"><Fragment set:html={listHTML(data.list, data.mem, filters)} /></main>
+    <div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Image"><button class="x" type="button" aria-label="Close"><svg class="i"><use href="#pp-x" /></svg></button><div><img alt="" /><p></p></div></div>
+  </div>
+  <script type="application/json" id="pp-data" set:html={toJson(data)}></script>
 </BaseLayout>
 
-<style is:global>
-  .wk { font-family: Raleway, sans-serif; color: #1A1A1A; max-width: 1100px; margin: 0 auto; padding: 8rem 28px 6rem; text-align: center; }
-  .wk-sticker { display: block; height: min(26svh, 230px); width: auto; max-width: 90%; margin: 0 auto; }
-  .wk > p { font-size: clamp(1.05rem, 1.5vw, 1.35rem); font-weight: 700; color: #33333b; line-height: 1.55; margin: 12px auto 0; max-width: 560px; }
-  .wk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px; margin-top: 48px; text-align: left; }
-  .wk-card { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
-  .wk-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: #eee; }
-  .wk-card small { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #E9295D; }
-  .wk-card b { font-size: 1.25rem; font-weight: 900; }
-  .wk-card span { color: #55555f; font-weight: 600; line-height: 1.5; }
-  @media (max-width: 640px) { .wk { padding-top: 6.5rem; } }
-</style>
+<script>
+  import '../scripts/projects.js';
+</script>

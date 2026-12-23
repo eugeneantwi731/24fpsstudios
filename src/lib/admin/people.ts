@@ -5,6 +5,7 @@ import { canManage, isAdmin, type Role } from './permissions';
 import { issueToken, voidTokens } from './tokens';
 import { accountEmail, sendEmail } from './email';
 import { diff, type Change } from './diff';
+import { upload } from './team';
 import { record, registerUndo } from './history';
 
 interface Actor { id: string; role: Role }
@@ -177,6 +178,8 @@ export async function removePerson(db: any, actor: Actor, id: string): Promise<R
 }
 
 export interface AccountInput {
+  /** A newly chosen picture, as a data URL. */
+  photo?: string;
   name: string; roleLine: string; email: string;
   notifyApps?: boolean; notifyMessages?: boolean; notifyProfiles?: boolean; notifyWhen?: string;
   currentPassword?: string; newPassword?: string; again?: string;
@@ -201,7 +204,9 @@ export async function updateAccount(db: any, actor: Actor, input: AccountInput):
   }
   if (errors.length) return invalid(errors);
 
-  const patch: Record<string, unknown> = { name, role_line: roleLine, email };
+  const chosen = await upload(db, input.photo);
+  if (chosen.error) return fail(400, chosen.error);
+  const patch: Record<string, unknown> = { name, role_line: roleLine, email, ...(chosen.url ? { photo_url: chosen.url } : {}) };
   if (input.notifyApps !== undefined) patch.notify_apps = input.notifyApps;
   if (input.notifyMessages !== undefined) patch.notify_messages = input.notifyMessages;
   if (input.notifyProfiles !== undefined) patch.notify_profiles = input.notifyProfiles;

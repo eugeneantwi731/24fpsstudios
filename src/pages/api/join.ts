@@ -2,6 +2,9 @@ import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { rateLimit, clientIp, tooManyRequests } from '../../lib/rate-limit';
 
+import { saved } from '../../lib/public/content';
+import { joinClosed, site } from '../../lib/public/site';
+
 export const prerender = false;
 
 // POST /api/join
@@ -15,6 +18,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!rateLimit(`join:${clientIp(request)}`, 5, 60 * 60_000)) {
     return tooManyRequests('Too many submissions from your network. Please try again later.');
   }
+
+  const details = site(await saved((locals as any).runtime?.env, 'settings'));
+  if (joinClosed(details)) return jsonError(403, details.closed);
 
   let body: Record<string, any>;
   try {

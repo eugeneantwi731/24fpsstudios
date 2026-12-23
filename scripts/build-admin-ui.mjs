@@ -36,6 +36,15 @@ between('const LOG=[', '\n];', 'const LOG=[');
 s = s.replace(/(<a href="#history" data-admin>Full history[^\n]*\n)(?:\s*<div class="row"><div class="t"><p><span class="who">[^\n]*\n)+/, '$1        <div class="row"><div class="t"><p>Open Full history to see what changed.</p></div></div>\n');
 between('<div class="totals">', '</section>\n<section class="view" data-view="settings"', '<div class="totals" id="totals"></div>\n');
 swap('WBH.querySelectorAll(".wb-cols")', 'WBH?.querySelectorAll(".wb-cols")');
+// Settings: src/admin-ui/pages.js does the work, so the design's pretend actions come out.
+between('// edit a person: name, username and email in place', '// ── sign in (front end only', '');
+swap('document.getElementById("save").addEventListener("click",()=>{bar.querySelector("p").textContent="Saved.";setTimeout(()=>{bar.classList.remove("show");bar.querySelector("p").textContent="You have unsaved changes."},1200)});', '');
+// History: the real list, and a real undo.
+s = s.replace(/(<select id="hs-who"[^>]*><option value="">Everyone<\/option>).*?(<\/select>)/, '$1$2').replace(/(<select id="hs-sec"[^>]*><option value="">All sections<\/option>).*?(<\/select>)/, '$1$2');
+s = s.replace(/const PEOPLE=\[[^\]\n]*\];/, 'const PEOPLE=DATA.history.people;');
+between('const LOG=[', 'const hsWho=', 'const LOG=DATA.history.entries.map(r=>({...r,open:hsHash(r.go)}));\nPEOPLE.forEach((n,i)=>document.getElementById("hs-who").add(new Option(i?n:"You",i)));\n[...new Set(LOG.map(r=>r.sec))].forEach(n=>document.getElementById("hs-sec").add(new Option(n)));\n');
+between('if(on("[data-hs-undo]")){', '\n});\n[hsWho,hsSec]', 'if(on("[data-hs-undo]")){API.undo(r.id,!!hsLater(r));return}');
+s = s.replace('<p>Open Full history to see what changed.</p></div></div>', '<p>Nothing yet.</p></div></div>');
 swap('wkSel=WORKS[0].id,', 'wkSel=WORKS[0]?WORKS[0].id:null,');
 swap('({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k]', '({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k]');
 swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');

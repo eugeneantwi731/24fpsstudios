@@ -28,6 +28,7 @@ async function insert(db: any, row: Record<string, unknown>) {
   // The name is copied so history still says who, after a person is removed.
   const { data: who } = await db.from('admin_users').select('name, username').eq('id', row.user_id).maybeSingle();
   row.user_name = who?.name || who?.username || null;
+  row.updated_at = new Date().toISOString();
   const { data, error } = await db.from('history').insert({ undone_by: null, undid: null, ...row }).select('id').single();
   if (error) throw new Error(error.message);
   return data.id as string;

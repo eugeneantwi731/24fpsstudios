@@ -8,6 +8,11 @@
 // (status: 'pending'). Reviewed from /admin/join.
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/join.css';
+import { saved } from '../lib/public/content';
+import { site } from '../lib/public/site';
+import { joinClosed } from '../lib/public/site';
+const details = site(await saved((Astro.locals as any).runtime?.env, 'settings'));
+const closed = joinClosed(details);
 ---
 
 <html lang="en">
@@ -64,7 +69,8 @@ import '../styles/join.css';
     </header>
 
     <section class="form-wrap">
-      <form id="join-form" novalidate>
+      {closed && <p class="join-closed" style="max-width:520px;margin:0 auto;text-align:center;font-size:1.2rem;font-weight:700;line-height:1.6">{details.closed}</p>}
+      <form id="join-form" novalidate hidden={closed}>
         <!-- Honeypot: hidden from people, tempting to bots. Checked in /api/join. -->
         <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
           <label>Website <input type="text" id="website-hp" name="website" tabindex="-1" autocomplete="off" /></label>

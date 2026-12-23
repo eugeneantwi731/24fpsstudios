@@ -1,0 +1,146 @@
+// Settings and History on the design's own screens. Runs before the design's script.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const post = async (url, fields) => {
+    const body = new FormData();
+    for (const [k, v] of Object.entries(fields)) if (v !== undefined) body.append(k, v);
+    const res = await fetch(url, { method: 'POST', body }).catch(() => null);
+    const out = res ? await res.json().catch(() => ({})) : {};
+    return { ok: !!res && res.ok, out };
+  };
+  const password = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint8Array(12))].map((n, i) => (i && i % 4 === 0 ? '-' : '') + a[n % a.length]).join(''); };
+  const root = document.querySelector('section.view[data-view="settings"]');
+  const me = DATA.account, people = DATA.people, s = DATA.site;
+  const initials = (n) => String(n).split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+  // ── your account ──
+  const av = root.querySelector('.photo .av');
+  const face = (src) => { av.textContent = src ? '' : initials(me.name); if (src) { const i = document.createElement('img'); i.src = src; i.alt = ''; i.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit'; av.append(i); } };
+  face(me.photo);
+  $('f-name').value = me.name; $('f-mail').value = me.email; $('f-role').value = me.roleLine;
+  root.querySelector('#account .box.locked').textContent = me.username;
+  const notices = [...root.querySelectorAll('#account .swrow input')];
+  [me.notifyApps, me.notifyMessages, me.notifyProfiles].forEach((on, i) => { notices[i].checked = on; });
+  const when = root.querySelector('#account select');
+  when.selectedIndex = me.notifyWhen === 'daily' ? 1 : 0;
+
+  let photo;
+  const pick = document.createElement('input');
+  pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true;
+  root.querySelector('.photo').append(pick);
+  root.querySelector('.photo button').addEventListener('click', () => pick.click());
+  pick.addEventListener('change', () => {
+    const file = pick.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), c = document.createElement('canvas');
+      c.width = c.height = Math.min(600, side);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
+      photo = c.toDataURL('image/jpeg', 0.86);
+      face(photo);
+    };
+    img.src = URL.createObjectURL(file);
+  });
+
+  // ── the site, the join form and messages ──
+  const socials = [...root.querySelectorAll('#site .stack input')];
+  $('f-year').value = s.year; $('f-contact').value = s.contact; $('f-reel').value = s.reel;
+  [s.instagram, s.tiktok, s.youtube, s.linkedin].forEach((v, i) => { socials[i].value = v; });
+  $('open').checked = s.open; $('open-t').textContent = s.open ? 'Open, people can apply' : 'Closed, the form is hidden';
+  $('f-close').value = s.close; $('f-closed').value = s.closed; $('f-fwd').value = s.forward;
+  if (DATA.emailReady) root.querySelector('#messages-settings .state b').textContent = 'Connected.';
+  const siteNow = () => ({
+    id: 1, year: $('f-year').value.trim(), contact: $('f-contact').value.trim(), instagram: socials[0].value.trim(), tiktok: socials[1].value.trim(),
+    youtube: socials[2].value.trim(), linkedin: socials[3].value.trim(), reel: $('f-reel').value.trim(), open: $('open').checked,
+    close: $('f-close').value, closed: $('f-closed').value.trim(), forward: $('f-fwd').value.trim(),
+  });
+  const accountNow = () => JSON.stringify([$('f-name').value, $('f-mail').value, $('f-role').value, notices.map((n) => n.checked), when.selectedIndex]);
+  let siteWas, accountWas;
+  addEventListener('load', () => { siteWas = JSON.stringify(siteNow()); accountWas = accountNow(); });
+
+  $('save').addEventListener('click', async (e) => {
+    const view = location.hash.slice(1);
+    if (!['settings', 'account', 'site', 'join', 'messages-settings', 'people'].includes(view)) return;
+    e.stopImmediatePropagation();
+    const newPassword = $('pw-new').value;
+    if (photo || newPassword || accountNow() !== accountWas) {
+      const { ok, out } = await post('/api/admin/account', {
+        name: $('f-name').value, roleLine: $('f-role').value, email: $('f-mail').value, photo,
+        notifyApps: notices[0].checked ? 'on' : undefined, notifyMessages: notices[1].checked ? 'on' : undefined, notifyProfiles: notices[2].checked ? 'on' : undefined,
+        notifyWhen: when.selectedIndex ? 'daily' : 'now',
+        currentPassword: $('pw-cur').value, newPassword, again: root.querySelectorAll('#pw input')[2].value,
+      });
+      if (!ok) return alert((out.fields || []).map((f) => f[1]).join('\n') || out.error || 'That did not save.');
+    }
+    if (me.isAdmin && JSON.stringify(siteNow()) !== siteWas) {
+      const res = await fetch('/api/admin/store', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'settings', version: STORED.settings?.version ?? 0, data: [siteNow()] }) }).catch(() => null);
+      if (!res?.ok) return alert((await res?.json().catch(() => ({})))?.error || 'That did not save.');
+    }
+    location.reload();
+  });
+
+  // ── people and access ──
+  if (!me.isAdmin) return;
+  const list = root.querySelector('.plist');
+  const tones = ['c-pink', 'c-teal', 'c-purple', 'c-yellow'];
+  const roles = { main_admin: 'Main admin', admin: 'Admin', editor: 'Editor' };
+  list.querySelectorAll('.prow').forEach((r) => r.remove());
+  people.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'prow';
+    const button = (does, text, cls = 'rp') => `<button type="button" class="${cls}" data-do="${does}">${text}</button>`;
+    row.innerHTML = `<div class="who ${tones[i % 4]}"><span class="ini">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b><small>@${esc(p.username)} · ${p.email ? esc(p.email) : '<i>no email</i>'}</small></div></div>
+      <div class="p-role">${p.manage
+        ? `<div class="rolebox"><select aria-label="Role for ${esc(p.name)}"><option value="admin"${p.role === 'admin' ? ' selected' : ''} data-desc="Everything, including people and deleting">Admin</option><option value="editor"${p.role === 'editor' ? ' selected' : ''} data-desc="Adds and changes content">Editor</option></select></div>`
+        : `<span class="rolebox fixed">${roles[p.role]}</span>`}</div>
+      <div class="p-last"><span class="lbl">Last signed in</span>${esc(p.seen)}</div>
+      <div class="p-act">${p.self ? '<a class="rp" href="#account">Edit</a>' : ''}${p.editable ? button('edit', 'Edit') : ''}${p.manage ? button('reset', 'Reset password') : ''}${p.manage && p.email && p.seen === 'Never' ? button('resend', 'Resend invite') : ''}${p.manage ? button('remove', 'Remove') : ''}</div>
+      <div class="p-note" hidden></div>`;
+    list.append(row);
+    const note = row.querySelector('.p-note');
+    const say = (html) => { note.innerHTML = html; note.hidden = false; };
+    const act = async (fields) => {
+      const { ok, out } = await post(`/api/admin/people/${p.id}`, fields);
+      if (!ok) alert(out.error || 'That did not work.');
+      return ok && out;
+    };
+    row.querySelector('select')?.addEventListener('change', async (e) => { e.stopPropagation(); await act({ action: 'update', role: e.target.value }); location.reload(); });
+    row.querySelector('.p-role').addEventListener('input', (e) => e.stopPropagation());
+    row.addEventListener('click', async (e) => {
+      const does = e.target.closest('[data-do]')?.dataset.do;
+      if (does === 'edit') {
+        say(`<div class="pe"><label class="box"><input value="${esc(p.name)}" aria-label="Full name"></label><label class="box"><input type="email" value="${esc(p.email)}" placeholder="Email" aria-label="Email"></label><span class="pe-act"><button type="button" class="btn2 ghost" data-do="cancel">Cancel</button><button type="button" class="btn2 pink" data-do="keep">Save</button></span></div>`);
+      } else if (does === 'cancel') note.hidden = true;
+      else if (does === 'keep') {
+        const [name, email] = [...note.querySelectorAll('input')].map((x) => x.value.trim());
+        if (await act({ action: 'update', name, email })) location.reload();
+      } else if (does === 'reset') {
+        if (!confirm(p.email ? `Send ${p.name} a link to choose a new password? They will be signed out.` : `Make a new first password for ${p.name}? They will be signed out.`)) return;
+        const first = p.email ? undefined : password();
+        const out = await act({ action: 'reset', firstPassword: first });
+        if (out) say(first ? `<span>New password for ${esc(p.name)}:</span><code>${first}</code><span>Send it to them privately.</span>` : `<span>${out.emailSent === false ? 'The email could not be sent. Email is not connected yet.' : 'Reset link sent. It works for one hour.'}</span>`);
+      } else if (does === 'resend') {
+        const out = await act({ action: 'resend' });
+        if (out) say(`<span>${out.emailSent === false ? 'The invite could not be sent. Email is not connected yet.' : 'Invite sent again.'}</span>`);
+      } else if (does === 'remove') {
+        if (confirm(`Remove ${p.name}? They will no longer be able to sign in.`) && await act({ action: 'remove' })) location.reload();
+      }
+    });
+  });
+  const addNote = $('ap-note');
+  const kept = sessionStorage.getItem('people-note');
+  if (kept) { addNote.innerHTML = kept; addNote.hidden = false; sessionStorage.removeItem('people-note'); }
+  $('ap-add').addEventListener('click', async () => {
+    const name = $('ap-name').value.trim(), username = $('ap-user').value.trim(), email = $('ap-mail').value.trim();
+    const role = root.querySelector('.addp select').selectedIndex ? 'admin' : 'editor';
+    const first = email ? undefined : password();
+    const { ok, out } = await post('/api/admin/people', { name, username, email, role, firstPassword: first });
+    if (!ok) { addNote.innerHTML = `<span>${esc((out.fields || []).map((f) => f[1]).join(' ') || out.error)}</span>`; addNote.hidden = false; return; }
+    sessionStorage.setItem('people-note', first
+      ? `<span>First password for @${esc(username)}:</span><code>${first}</code><span>Copy it now and send it privately. It is shown once.</span>`
+      : `<span>${out.emailSent ? 'Added. The invite is on its way.' : 'Added, but the invite could not be sent because email is not connected yet.'}</span>`);
+    location.reload();
+  });
+})();
