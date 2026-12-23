@@ -707,12 +707,12 @@
   /* ── DUPLICATE CHECK ── */
   async function checkDuplicate(email) {
     try {
-      const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/member_submissions?select=id&email=eq.${encodeURIComponent(email)}&status=in.(pending,approved)`,
-        { headers: { 'apikey': SUPABASE_ANON, 'Authorization': `Bearer ${SUPABASE_ANON}` } }
-      );
-      const data = await res.json();
-      return Array.isArray(data) && data.length > 0;
+      const res = await fetch('/api/member-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      return (await res.json()).taken === true;
     } catch { return false; }
   }
 
