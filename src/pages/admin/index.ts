@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import page from '../../admin-ui/admin.html?raw';
 import { getAdminSupabase } from '../../lib/supabase-admin';
-import { adminHref } from '../../lib/admin/routing';
+import { ADMIN_HOST, adminHref } from '../../lib/admin/routing';
 import { uiData } from '../../lib/admin/ui-data';
 import { ago } from '../../lib/admin/applications';
 import { purgeDeleted } from '../../lib/admin/team';
@@ -45,10 +45,24 @@ window.API=(()=>{
     if(!res||!res.ok){alert(out.error||'That did not save. Please try again.');location.reload();return false}
     if(!quiet)return true;location.reload();return true;
   };
+  // Phone photos are large: made smaller before they are sent.
+  const shrink=src=>new Promise(done=>{const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.86))};img.onerror=()=>done('');img.src=src});
+  const mail=async(to,subject,body)=>{
+    const res=await fetch('/api/admin/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,subject,body})}).catch(()=>null);
+    if(!res||!res.ok){alert((res&&(await res.json().catch(()=>({}))).error)||'That did not send. Please try again.');return false}
+    return true;
+  };
   return {
+    mail,
+    ask:async(p,subject,body)=>{
+      if(!(await send('/api/admin/team/'+p.uid,{action:'ask',token:p.token})))return;
+      if(body&&!(await mail(p.draft?p.draft.email:p.data.email,subject,body)))alert('Their link is open. Use Copy message to send it another way.');
+      if(body)location.reload();
+    },
     app:(uid,fields,reload)=>send('/api/admin/applications/'+uid,fields,reload),
-    team:(uid,action,p,extra)=>{
+    team:async(uid,action,p,extra)=>{
       const f={action,...extra};
+      if(p&&/^(data|blob):/.test(p.photo||''))f.photo=await shrink(p.photo);
       if(p)Object.assign(f,{name:((p.first||'')+' '+(p.last||'')).trim(),nickname:p.nick,category:p.cat,program:p.program,role:p.role,
         expertise:p.tags||[],bio:p.bio,email:p.email,portfolio:p.portfolio,socials:p.socials||[],removePhoto:p.photo===''?'yes':'',shown:p.shown===false?'':'on'});
       return send(uid?'/api/admin/team/'+uid:'/api/admin/team',f,true);
@@ -82,10 +96,11 @@ export const GET: APIRoute = async ({ locals, url }) => {
   if (failed) throw new Error(failed.error!.message);
   const [applications, submissions, members, history, me, saved] = results.map((r) => r.data as any);
   const data = uiData({ user: { name: user.name, role: user.role, email: me?.email }, applications, submissions, members: await purgeDeleted(db, members), history });
+  const site = url.hostname === ADMIN_HOST ? 'https://24fpsstudios.com' : url.origin;
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
   const stored = Object.fromEntries(saved.map((r: any) => [r.key, { data: r.data, version: r.version }]));
-  const script = `const DATA=${json(data)};const STORED=${json(stored)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}`;
+  const script = `const DATA=${json(data)};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}`;
   return new Response(page.replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });

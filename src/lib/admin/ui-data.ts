@@ -50,6 +50,8 @@ export function uiData(rows: { user: { name: string; role: string; email?: strin
   }));
   const pending = rows.submissions.map((s, i) => ({
     id: `p${i + 1}`, uid: s.id, kind: 'new', when: ago(s.created_at, now), data: { ...profile(s, i), shown: true },
+    token: s.edit_token || crypto.randomUUID().replace(/-/g, ''),
+    ...(s.asked_at ? { asked: `on ${short(s.asked_at)}` } : s.prev ? { prev: { ...profile(s.prev, i), shown: true } } : {}),
   }));
   return {
     apps, members, pending,

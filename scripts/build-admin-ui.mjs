@@ -29,7 +29,11 @@ s = s.replaceAll('"https://24fpsstudios.com/submit-profile?invite="+a.id+"x7k2"'
 // Team
 swap('if(on("[data-tm-approve]")){let id;', 'if(on("[data-tm-approve]")){API.team(p.uid,"approve",Object.assign({},p.draft,d),p.kind==="update"?{mergeInto:MEMBERS.find(x=>x.id===p.member).uid}:{});return}\n  if(0){let id;');
 swap('if(on("[data-tm-reject]")){', 'if(on("[data-tm-reject]")){API.team(p.uid,"turn-down");return;');
-swap('if(on("[data-tm-ask]")){', 'if(on("[data-tm-ask]")){alert("Asking for changes is not ready yet.");return;');
+swap('link=`https://24fpsstudios.com/member-form?edit=${p.token}`;\n    box.innerHTML', 'link=`${SITE}/member-form?edit=${p.token}`;\n    box.innerHTML');
+swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');
+swap('if(on("[data-ac-copy]")){', 'if(on("[data-ac-copy]")){API.ask(p);');
+swap('m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";', 'if(files.length){alert("Attachments cannot be sent yet. Remove them and add a link instead.");return}\n    API.mail(m.email,"Re: "+m.subject,body.innerText).then(ok=>{if(!ok)return;m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";');
+swap('setTimeout(()=>msDraw(),1400);return}', 'setTimeout(()=>msDraw(),1400)});return}');
 swap('if(on("[data-tm-remove]")){const m=MEMBERS.find(x=>x.id===tmSel);', 'if(on("[data-tm-remove]")){const m=MEMBERS.find(x=>x.id===tmSel);API.team(m.uid,"remove");return;');
 swap('if(on("[data-tm-restore]")){const m=MEMBERS.find(x=>x.id===tmSel);', 'if(on("[data-tm-restore]")){const m=MEMBERS.find(x=>x.id===tmSel);API.team(m.uid,"restore");return;');
 swap('if(on("[data-tm-add]")){const d=tmRead();if(!showErrs(document.getElementById("tm-form"),tmErrs(d)))return;', 'if(on("[data-tm-add]")){const d=tmRead();if(!showErrs(document.getElementById("tm-form"),tmErrs(d)))return;API.team(null,"add",d);return;');

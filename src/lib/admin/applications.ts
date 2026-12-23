@@ -1,7 +1,7 @@
 // Join applications: who is waiting, moving them along, notes and email.
 
 import { record, registerUndo } from './history';
-import { sendEmail, signature } from './email';
+import { paragraphs, sendEmail, signature } from './email';
 
 /** Stored status → what the admin calls it. */
 export const STATES = { pending: 'New', reviewing: 'Reviewing', approved: 'Accepted', rejected: 'Not this time' } as const;
@@ -59,15 +59,11 @@ export async function addNote(db: any, actor: Actor, id: string, text: string): 
   return { ok: true };
 }
 
-const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
 export async function emailApplicant(db: any, env: { BREVO_API_KEY?: string }, actor: Actor, id: string, subject: string, body: string): Promise<Result> {
   if (!subject.trim() || !body.trim()) return { ok: false, error: 'Add a subject and a message.' };
   const { application, name, roleLine } = await load(db, actor, id);
   if (!application) return gone;
-  const html = body.trim().split(/\n{2,}/)
-    .map((p) => `<p style="margin:0 0 14px;font:500 15px/1.6 Arial,sans-serif;color:#1A1A1A">${esc(p).replace(/\n/g, '<br>')}</p>`)
-    .join('') + signature({ name, roleLine });
+  const html = paragraphs(body) + signature({ name, roleLine });
   const sent = await sendEmail(env, { to: application.email, subject: subject.trim(), html });
   await must(db.from('join_submission_emails').insert({
     submission_id: id, sent_by: name, to_email: application.email, subject: subject.trim(), body: body.trim(),

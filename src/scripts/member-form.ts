@@ -730,6 +730,36 @@
     return `${SUPABASE_URL}/storage/v1/object/public/member-photos/${path}`;
   }
 
+  /* ── CHANGING A PROFILE ALREADY SENT ── */
+  const editing = document.body.dataset.prefill ? JSON.parse(document.body.dataset.prefill) : null;
+  if (editing) {
+    const ids = { name: 'full-name', nickname: 'nickname', initials: 'initials', program: 'program', role: 'role', bio: 'bio', email: 'email', portfolio: 'portfolio' };
+    Object.entries(ids).forEach(([key, id]) => {
+      const el = document.getElementById(id);
+      if (el) { el.value = editing[key] || ''; el.dispatchEvent(new Event('input')); }
+    });
+    initialsInput.value = editing.initials || initialsInput.value;
+    categoryList.querySelector(`[data-value="${editing.category}"]`)?.dispatchEvent(new MouseEvent('mousedown'));
+    tags = [...(editing.expertise || [])];
+    renderTags();
+    Object.entries(editing.socials || {}).forEach(([platform, url]) => addSocialRow(platform.replace(/-\d+$/, ''), url));
+    updateSocials();
+    if (editing.photo_url) { avatarPreview.src = editing.photo_url; previewDelete.dataset.hasPhoto = 'true'; }
+  }
+  const asDataUrl = blob => new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(blob); });
+
+  function showSent() {
+    reviewPage.style.display = 'none';
+    const heroEl = document.querySelector('.hero');
+    heroEl.querySelector('.hero__inner').style.display = 'none';
+    heroEl.style.padding = '0';
+    document.getElementById('stage-bar').style.display = 'none';
+    successState.style.display = 'block';
+    document.querySelector('.form-wrap').style.paddingBottom = '100px';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => requestAnimationFrame(() => successState.classList.add('is-visible')));
+  }
+
   /* ── CONFIRM SUBMIT → SUPABASE ── */
   btnConfirm.addEventListener('click', async () => {
     btnConfirm.disabled = true;
@@ -738,6 +768,25 @@
 
     const v = id => (document.getElementById(id)?.value || '').trim();
     const email = v('email');
+
+    if (editing) {
+      const res = await fetch('/api/member-edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: editing.token, name: v('full-name'), nickname: v('nickname'), category: v('category'), program: v('program'),
+          role: v('role'), expertise: tags, bio: v('bio'), email, portfolio: v('portfolio'),
+          socials: Object.values(JSON.parse(socialsHidden.value || '{}')),
+          photo: croppedBlob ? await asDataUrl(croppedBlob) : undefined,
+        }),
+      }).catch(() => null);
+      if (res?.ok) return showSent();
+      alert((res && (await res.json().catch(() => ({}))).error) || 'Something went wrong. Please try again.');
+      btnConfirm.disabled = false;
+      btnConfirm.classList.remove('is-loading');
+      btnConfirm.querySelector('.btn-confirm-label').textContent = 'Confirm & Submit';
+      return;
+    }
 
     const isDuplicate = await checkDuplicate(email);
     if (isDuplicate) {
@@ -780,15 +829,7 @@
 
       if (!res.ok) throw new Error('Submission failed');
 
-      reviewPage.style.display = 'none';
-      const heroEl = document.querySelector('.hero');
-      heroEl.querySelector('.hero__inner').style.display = 'none';
-      heroEl.style.padding = '0';
-      document.getElementById('stage-bar').style.display = 'none';
-      successState.style.display = 'block';
-      document.querySelector('.form-wrap').style.paddingBottom = '100px';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      requestAnimationFrame(() => requestAnimationFrame(() => successState.classList.add('is-visible')));
+      showSent();
 
     } catch {
       btnConfirm.disabled = false;

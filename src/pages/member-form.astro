@@ -4,8 +4,18 @@
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/member-form.css';
 
+import { openRequest } from '../lib/admin/team';
+import { getAdminSupabase } from '../lib/supabase-admin';
+
 export const prerender = false;
 const env = (Astro.locals as any).runtime?.env;
+
+// A link sent from the admin opens what they already sent, for them to change.
+const token = Astro.url.searchParams.get('edit');
+const row = token ? await openRequest(getAdminSupabase(env), token) : null;
+if (token && !row) return new Response('This link has closed. Please ask 24fps for a new one.', { status: 410 });
+const { name, nickname, initials, category, program, role, expertise, bio, email, portfolio, socials, photo_url } = row ?? {};
+const prefill = row ? JSON.stringify({ token, name, nickname, initials, category, program, role, expertise, bio, email, portfolio, socials, photo_url }) : undefined;
 const supabaseUrl = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 ---
@@ -29,7 +39,7 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
 
-<body data-supabase-url={supabaseUrl} data-supabase-anon={supabaseAnon}>
+<body data-supabase-url={supabaseUrl} data-supabase-anon={supabaseAnon} data-prefill={prefill}>
 
   <!-- ── PAGE WRAPPER ── -->
   <main class="page">

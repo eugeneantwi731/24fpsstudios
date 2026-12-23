@@ -1966,8 +1966,9 @@ msDet.addEventListener("click",e=>{const m=MSGS.find(x=>x.id===msSel);if(!m)retu
   if(on("[data-ac-send]")){const body=box.querySelector("#ms-msg").cloneNode(true);
     body.querySelectorAll("p").forEach(p=>{if(!p.textContent.trim()&&p.querySelector("br"))p.remove()});
     const files=[...box.querySelectorAll(".ac-file")].map(f=>f.childNodes[1].textContent.trim());
-    m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";
-    box.innerHTML=`<p class="ac-sent">Sent to ${esc(m.email)} from info@24fpsstudios.com.</p>`;setTimeout(()=>msDraw(),1400);return}
+    if(files.length){alert("Attachments cannot be sent yet. Remove them and add a link instead.");return}
+    API.mail(m.email,"Re: "+m.subject,body.innerText).then(ok=>{if(!ok)return;m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";
+    box.innerHTML=`<p class="ac-sent">Sent to ${esc(m.email)} from info@24fpsstudios.com.</p>`;setTimeout(()=>msDraw(),1400)});return}
   const hd=on("[data-ms-hand]");if(hd){m.handler=hd.dataset.msHand==="take"?ME.first:null;msDraw();return}
   if(on("[data-ms-unread]")){m.read=false;msDraw();return}
   if(on("[data-ms-spam]")){m.prev=m.state;m.state="spam";m.draft=null;BLOCKED.add(m.email);msDraw();return}
@@ -2229,7 +2230,7 @@ tmDet.addEventListener("click",e=>{const on=s=>e.target.closest(s);
     tmNote=`<div class="ad-done yes tm-done"><b>Approved.</b> ${esc(first)}'s profile is live on the Team page. <a class="link" href="#" data-tm-goto="${id}">Open it</a></div>`;
     tmSel=null;tmDraw();return}
   if(on("[data-tm-reject]")){API.team(p.uid,"turn-down");return;PENDING.splice(PENDING.indexOf(p),1);tmConfirm=false;tmSel=null;tmDraw();return}
-  if(on("[data-tm-ask]")){alert("Asking for changes is not ready yet.");return;Object.assign(p.draft,d);const box=document.getElementById("tm-compose"),link=`https://24fpsstudios.com/member-form?edit=${p.token}`;
+  if(on("[data-tm-ask]")){Object.assign(p.draft,d);const box=document.getElementById("tm-compose"),link=`${SITE}/member-form?edit=${p.token}`;
     box.innerHTML=`<div class="ac-row"><span>FROM</span><b>${esc(ME.name)} · info@24fpsstudios.com</b></div><div class="ac-row"><span>TO</span><b>${esc(p.draft.email)}</b></div>
       <div class="ac-row"><span>SUBJECT</span><input value="Your 24fps profile"></div>
       <div class="ac-body" contenteditable="true"><p>Hi ${esc(first)},</p><p>Thanks for sending your profile. Before it goes on the Team page, could you </p><p>Your details are already filled in, so you only need to change what is needed:<br><a href="${link}" style="color:${LINK.email};font-weight:700">${link}</a></p><p>${esc(ME.first)}</p></div>
@@ -2237,9 +2238,9 @@ tmDet.addEventListener("click",e=>{const on=s=>e.target.closest(s);
     box.querySelector("[data-ac-send]").insertAdjacentHTML("beforebegin",`<button class="btn2 ghost" data-ac-copy>Copy message</button>`);
     box.hidden=false;tmDet.querySelector(".tm-foot").hidden=true;box.scrollIntoView({block:"center",behavior:"smooth"});return}
   if(on("[data-ac-cancel]")){document.getElementById("tm-compose").hidden=true;tmDet.querySelector(".tm-foot").hidden=false;return}
-  if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}
+  if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}
   // copy the message to send it another way, like WhatsApp; it then counts as asked
-  if(on("[data-ac-copy]")){const box=document.getElementById("tm-compose"),body=box.querySelector(".ac-body");
+  if(on("[data-ac-copy]")){API.ask(p);const box=document.getElementById("tm-compose"),body=box.querySelector(".ac-body");
     if(!body.textContent.trim()){box.querySelector("[data-ac-send]").click();return}
     const txt=body.innerText.replace(/\n{3,}/g,"\n\n").trim();try{navigator.clipboard.writeText(txt)}catch(_){}
     p.asked="today";p.prev=null;tmNote="";tmDraw();

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../../lib/admin-auth';
-import { approve, removeMember, restoreMember, saveMember, saveSubmission, turnDown } from '../../../../lib/admin/team';
+import { approve, askForChanges, removeMember, restoreMember, saveMember, saveSubmission, turnDown } from '../../../../lib/admin/team';
 import { profileInput } from '../../../../lib/admin/team-input';
 
 export const prerender = false;
@@ -19,6 +19,7 @@ export const POST: APIRoute = async ({ params, request, cookies, locals }) => {
     save: () => saveMember(db, admin, id, input(), form.get('shown') === 'on'),
     remove: () => removeMember(db, admin, id),
     restore: () => restoreMember(db, admin, id),
+    ask: () => askForChanges(db, admin, id, String(form.get('token') ?? '')),
   };
   const action = actions[String(form.get('action')) as keyof typeof actions];
   if (!action) return jsonError(400, 'Unknown action.');

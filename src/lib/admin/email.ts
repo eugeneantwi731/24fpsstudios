@@ -91,3 +91,8 @@ export async function sendEmail(
     return { ok: false, error: 'Could not reach the email service.' };
   }
 }
+
+/** What someone typed, as email paragraphs. */
+export const paragraphs = (body: string) => body.trim().split(/\n{2,}/)
+  .map((p) => `<p style="margin:0 0 14px;font:500 15px/1.6 Arial,sans-serif;color:#1A1A1A">${esc(p).replace(/\n/g, '<br>')}</p>`)
+  .join('');

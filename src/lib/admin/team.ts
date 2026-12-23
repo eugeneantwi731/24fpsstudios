@@ -16,6 +16,8 @@ export interface ProfileInput {
   name: string; nickname: string; category: string; program: string; role: string;
   expertise: string[]; bio: string; email: string; portfolio: string; socials: string[];
   removePhoto?: boolean;
+  /** A newly chosen picture, as a data URL. */
+  photo?: string;
 }
 interface Actor { id: string; role: Role }
 type Result = { ok: true; id?: string } | { ok: false; error: string };
@@ -33,6 +35,18 @@ const platform = (url: string) => {
   const host = url.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
   return PLATFORMS.find(([, , hosts]) => hosts.some((h) => host === h || host.endsWith(`.${h}`)))?.[0] ?? 'others';
 };
+
+/** Puts a chosen picture in storage. Null when none was chosen. */
+async function upload(db: any, photo?: string): Promise<{ url: string | null; error?: string }> {
+  if (!photo) return { url: null };
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(photo);
+  if (!match || match[2].length > 4_000_000) return { url: null, error: 'That photo could not be used. Try a smaller JPG or PNG.' };
+  const path = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${match[1] === 'jpeg' ? 'jpg' : match[1]}`;
+  const bucket = db.storage.from('member-photos');
+  const { error } = await bucket.upload(path, Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0)), { contentType: `image/${match[1]}` });
+  if (error) throw new Error(error.message);
+  return { url: bucket.getPublicUrl(path).data.publicUrl };
+}
 
 export function readProfile(input: ProfileInput) {
   const words = input.name.trim().split(/\s+/).filter(Boolean);
@@ -117,7 +131,9 @@ export async function saveSubmission(db: any, actor: Actor, id: string, input: P
   if (!submission) return fail(gone);
   const { profile, errors } = readProfile(input);
   if (errors.length) return fail(errors[0]);
-  const next = { ...profile, ...(input.removePhoto ? { photo_url: null } : {}) };
+  const photo = await upload(db, input.photo);
+  if (photo.error) return fail(photo.error);
+  const next = { ...profile, ...(photo.url ? { photo_url: photo.url } : input.removePhoto ? { photo_url: null } : {}) };
   const changes = changed(submission, next);
   if (!changes.length) return { ok: true };
   await must(db.from('member_submissions').update(next).eq('id', id));
@@ -133,7 +149,9 @@ export async function approve(db: any, actor: Actor, id: string, input: ProfileI
   const target = mergeInto ? await find(db, 'members', mergeInto) : null;
   if (mergeInto && !target) return fail(gone);
   const by = await who(db, actor);
-  const photo = input.removePhoto ? null : submission.photo_url;
+  const chosen = await upload(db, input.photo);
+  if (chosen.error) return fail(chosen.error);
+  const photo = chosen.url ?? (input.removePhoto ? null : submission.photo_url);
   let memberId: string;
   if (target) {
     await must(db.from('members').update({ ...profile, submission_id: id, ...(photo || input.removePhoto ? { photo_url: photo } : {}) }).eq('id', target.id));
@@ -157,7 +175,9 @@ export async function turnDown(db: any, actor: Actor, id: string): Promise<Resul
 export async function addMember(db: any, actor: Actor, input: ProfileInput, shown: boolean): Promise<Result> {
   const { profile, errors } = readProfile(input);
   if (errors.length) return fail(errors[0]);
-  const id = await createMember(db, await who(db, actor), profile, { published: shown });
+  const photo = await upload(db, input.photo);
+  if (photo.error) return fail(photo.error);
+  const id = await createMember(db, await who(db, actor), profile, { published: shown, photo_url: photo.url });
   await record(db, { ...entry(actor, 'member', id, `added ${profile.name} to the team`), changes: [], noUndoReason: 'Delete the profile from Team instead.' });
   return { ok: true, id };
 }
@@ -167,7 +187,9 @@ export async function saveMember(db: any, actor: Actor, id: string, input: Profi
   if (!member || member.deleted_at) return fail(gone);
   const { profile, errors } = readProfile(input);
   if (errors.length) return fail(errors[0]);
-  const next = { ...profile, published: shown, ...(input.removePhoto ? { photo_url: null } : {}) };
+  const photo = await upload(db, input.photo);
+  if (photo.error) return fail(photo.error);
+  const next = { ...profile, published: shown, ...(photo.url ? { photo_url: photo.url } : input.removePhoto ? { photo_url: null } : {}) };
   const changes = changed(member, next);
   if (!changes.length) return { ok: true };
   await must(db.from('members').update(next).eq('id', id));
@@ -211,3 +233,36 @@ const revert = (table: string) => async (db: any, id: string, changes: { field: 
 };
 registerUndo('member', revert('members'));
 registerUndo('submission', revert('member_submissions'));
+/** Their link to change the profile stays open this long. */
+export const ASK_DAYS = 14;
+const TOKEN = /^[0-9a-f]{32}$/;
+
+export async function askForChanges(db: any, actor: Actor, id: string, token: string): Promise<Result> {
+  const submission = await waiting(db, id);
+  if (!submission) return fail(gone);
+  if (!TOKEN.test(token)) return fail('That link is not valid.');
+  const { name, nickname, category, program, role, expertise, bio, email, portfolio, socials, photo_url } = submission;
+  const prev = { name, nickname, category, program, role, expertise, bio, email, portfolio, socials, photo_url };
+  await must(db.from('member_submissions').update({ edit_token: token, asked_at: new Date().toISOString(), prev }).eq('id', id));
+  await record(db, { ...entry(actor, 'submission', id, `asked ${name} to change their profile`), changes: [], noUndoReason: 'The request has gone out.' });
+  return { ok: true };
+}
+
+/** The waiting profile a link opens, if it is still open. */
+export async function openRequest(db: any, token: string, now = new Date()) {
+  if (!TOKEN.test(token)) return null;
+  const row = await must(db.from('member_submissions').select('*').eq('edit_token', token).maybeSingle());
+  const open = row?.status === 'pending' && row.asked_at && now.getTime() - new Date(row.asked_at).getTime() < ASK_DAYS * 86_400_000;
+  return open ? row : null;
+}
+
+export async function resubmit(db: any, token: string, input: ProfileInput, now = new Date()): Promise<Result> {
+  const row = await openRequest(db, token, now);
+  if (!row) return fail('This link has closed. Ask us for a new one.');
+  const { profile, errors } = readProfile(input);
+  if (errors.length) return fail(errors[0]);
+  const photo = await upload(db, input.photo);
+  if (photo.error) return fail(photo.error);
+  await must(db.from('member_submissions').update({ ...profile, ...(photo.url ? { photo_url: photo.url } : {}), asked_at: null }).eq('id', row.id));
+  return { ok: true };
+}

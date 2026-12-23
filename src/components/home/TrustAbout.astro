@@ -457,10 +457,11 @@ const tones: Record<string, string> = { decode: 'pink', create: 'teal', inspire:
     .trust { grid-template-columns: 1fr 1fr; border-radius: 34px; row-gap: 8px; }
     .trust__item:nth-child(3)::before { display: none; }
     .trust__item--about { justify-content: center; }
-    .about { grid-template-columns: 1fr; }
+    /* the drawing is cropped flat at its sides, so the card is kept narrow and the art fills it edge to edge */
+    .about { grid-template-columns: 1fr; width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; }
     .about__copy { order: 1; padding: 2rem 1.6rem 1rem; }
-    .about__art { order: 2; padding-top: 1rem; }
-    .about__girl { width: min(100%, 420px); }
+    .about__art { order: 2; padding: 1rem 0 0; }
+    .about__girl { width: 100%; }
     .about__title { max-width: none; }
     .pillars { grid-template-columns: 1fr; max-width: 460px; margin: 0 auto; width: 100%; }
   }
