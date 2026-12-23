@@ -834,6 +834,8 @@ import { formView } from './form-view';
 
       if (!res.ok) throw new Error('Submission failed');
 
+      // Emails whoever approves profiles. The profile is already in, so a failure here does not matter.
+      fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});
       showSent();
 
     } catch {

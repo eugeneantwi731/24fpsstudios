@@ -4,6 +4,8 @@ import { addMessage, saved } from '../../lib/public/content';
 import { site } from '../../lib/public/site';
 import { paragraphs, sendEmail } from '../../lib/admin/email';
 
+import { notifySoon } from '../../lib/admin/notify';
+
 export const prerender = false;
 
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -27,6 +29,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const sent = await sendEmail(env, { to: forward, subject: `Website message: ${String(input.subject).slice(0, 150)}`, html: paragraphs(`${String(input.message).slice(0, 4000)}\n\nFrom ${String(input.name).slice(0, 80)}, ${String(input.email).slice(0, 120)}`) });
     if (!sent.ok) console.error('[contact]', sent.error);
   }
+  await notifySoon(locals);
   await kv?.put(key, String(sent + 1), { expirationTtl: 3600 });
   return reply(200, { ok: true });
 };

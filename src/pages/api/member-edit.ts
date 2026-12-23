@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { resubmit } from '../../lib/admin/team';
 
+import { notifySoon } from '../../lib/admin/notify';
+
 export const prerender = false;
 
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -17,5 +19,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     portfolio: text(input.portfolio, 300), socials: list(input.socials),
     photo: typeof input.photo === 'string' ? input.photo : undefined,
   });
+  if (result.ok) await notifySoon(locals, `${text(input.name)} sent their profile changes`);
   return result.ok ? reply(200, { ok: true }) : reply(400, { error: result.error });
 };

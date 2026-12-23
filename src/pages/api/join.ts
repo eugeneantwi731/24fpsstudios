@@ -5,6 +5,8 @@ import { rateLimit, clientIp, tooManyRequests } from '../../lib/rate-limit';
 import { saved } from '../../lib/public/content';
 import { joinClosed, site } from '../../lib/public/site';
 
+import { notifySoon } from '../../lib/admin/notify';
+
 export const prerender = false;
 
 // POST /api/join
@@ -119,6 +121,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .join(' | ');
       return jsonError(500, `Insert failed: ${parts || 'unknown error'}`);
     }
+
+    await notifySoon(locals);
 
     return new Response(JSON.stringify({ success: true, id: data.id }), {
       status: 201,
