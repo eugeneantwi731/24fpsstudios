@@ -16,13 +16,18 @@ export interface Entry {
 }
 
 type Apply = (db: any, itemId: string, changes: Change[]) => Promise<void>;
-const undoers = new Map<string, Apply>();
+type Allowed = (db: any, itemId: string, actorId: string) => Promise<boolean>;
+const undoers = new Map<string, { apply: Apply; allowed?: Allowed }>();
 
-export function registerUndo(itemType: string, apply: Apply): void {
-  undoers.set(itemType, apply);
+/** `allowed` lets an item refuse an undo that its own rules would refuse as an edit. */
+export function registerUndo(itemType: string, apply: Apply, allowed?: Allowed): void {
+  undoers.set(itemType, { apply, allowed });
 }
 
 async function insert(db: any, row: Record<string, unknown>) {
+  // The name is copied so history still says who, after a person is removed.
+  const { data: who } = await db.from('admin_users').select('name, username').eq('id', row.user_id).maybeSingle();
+  row.user_name = who?.name || who?.username || null;
   const { data, error } = await db.from('history').insert({ undone_by: null, undid: null, ...row }).select('id').single();
   if (error) throw new Error(error.message);
   return data.id as string;
@@ -48,9 +53,11 @@ export type UndoResult = { ok: true } | { ok: false; reason: 'newer_change' | 'n
 /** `force` goes ahead after the person has been warned about a newer change. */
 export async function undo(db: any, entryId: string, actorId: string, force = false): Promise<UndoResult> {
   const { data: entry } = await db.from('history').select('*').eq('id', entryId).maybeSingle();
-  const apply = entry && undoers.get(entry.item_type);
-  if (!entry || !entry.undoable || !apply) return { ok: false, reason: 'not_undoable' };
+  const undoer = entry && undoers.get(entry.item_type);
+  if (!entry || !entry.undoable || !undoer) return { ok: false, reason: 'not_undoable' };
   if (entry.undone_by) return { ok: false, reason: 'already_undone' };
+
+  if (undoer.allowed && !(await undoer.allowed(db, entry.item_id, actorId))) return { ok: false, reason: 'not_undoable' };
 
   if (!force) {
     const { data: newer } = await db
@@ -64,10 +71,9 @@ export async function undo(db: any, entryId: string, actorId: string, force = fa
     if (newer?.length) return { ok: false, reason: 'newer_change' };
   }
 
-  await apply(db, entry.item_id, entry.diff);
+  await undoer.apply(db, entry.item_id, entry.diff);
 
-  const { data: owner } = await db.from('admin_users').select('name, username').eq('id', entry.user_id).maybeSingle();
-  const whose = entry.user_id === actorId ? 'their own' : `${owner?.name || owner?.username || 'someone'}'s`;
+  const whose = entry.user_id === actorId ? 'their own' : `${entry.user_name || 'someone'}'s`;
   const id = await insert(db, {
     user_id: actorId,
     section: entry.section,

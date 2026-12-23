@@ -1,0 +1,102 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getAdminSupabase } from '../../lib/supabase-admin';
+import { canManage, isAdmin } from '../../lib/admin/permissions';
+import { signature } from '../../lib/admin/email';
+
+export const prerender = false;
+
+const me = Astro.locals.adminUser!;
+const db = getAdminSupabase((Astro.locals as any).runtime?.env);
+const admin = isAdmin(me.role);
+const { data: account } = await db.from('admin_users').select('*').eq('id', me.id).single();
+const { data: people } = admin
+  ? await db.from('admin_users').select('id, name, username, email, role, last_sign_in').order('created_at', { ascending: true })
+  : { data: [] as any[] };
+
+const initials = (p: any) => (p.name || p.username).split(/\s+/).map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+const tones = ['c-pink', 'c-teal', 'c-yellow', 'c-purple'];
+const seen = (at: string | null) => at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
+const notices = [
+  ['notifyApps', 'New join applications', account.notify_apps],
+  ['notifyMessages', 'New messages', account.notify_messages],
+  ['notifyProfiles', 'Profiles waiting for approval', account.notify_profiles],
+] as const;
+---
+<AdminLayout title="Settings" section="settings">
+  <div class="page-h"><h1>Settings</h1><p>Your account{admin && ', and who can sign in to the admin'}.</p></div>
+  <div class="set">
+    <nav class="subnav" aria-label="Settings sections">
+      <a href="#account" class="on">Your account</a>
+      {admin && <><small>ADMINS ONLY</small><a href="#people">People and access</a></>}
+    </nav>
+    <div>
+      <section class="sec" id="account">
+        <h2>Your account</h2><p class="d">Only you can see and change these.</p>
+        <form class="panel" id="account-form" novalidate>
+          <div class="field"><span class="lab">Photo</span><div class="photo"><span class="av">{initials(account)}</span></div></div>
+          <div class="field"><label for="f-name">Name<span class="req" aria-hidden="true">*</span></label><label class="box"><input id="f-name" name="name" value={account.name ?? ''} /></label></div>
+          <div class="field"><span class="lab">Username<span class="hint">Created by the main admin</span></span><span class="box locked">{account.username}</span></div>
+          <div class="field"><label for="f-mail">Email<span class="hint">Optional. Lets you sign in with it, reset your own password and get updates</span></label><label class="box"><input id="f-mail" name="email" type="email" value={account.email ?? ''} /></label></div>
+          <div class="field"><label for="f-role">Role at 24fps<span class="req" aria-hidden="true">*</span><span class="hint">Shown in your email signature</span></label><label class="box"><input id="f-role" name="roleLine" value={account.role_line ?? ''} /></label></div>
+          <div class="field"><span class="lab">Email signature</span><div set:html={signature({ name: account.name || account.username, roleLine: account.role_line || 'Your role' })} /></div>
+          <div class="field"><span class="lab">Password</span><div>
+            <button type="button" class="btn2" id="pw-toggle">Change password</button>
+            <div id="pw" hidden>
+              <label class="box"><input id="pw-cur" name="currentPassword" type="password" autocomplete="current-password" placeholder="Current password" /></label>
+              <label class="box"><input id="pw-new" name="newPassword" type="password" autocomplete="new-password" placeholder="New password, at least 8 characters" /></label>
+              <label class="box"><input id="pw-again" name="again" type="password" autocomplete="new-password" placeholder="Confirm password" /></label>
+            </div>
+          </div></div>
+          <div class="field"><span class="lab">Email me about<span class="hint">Everything is still in the admin either way</span></span><div>
+            {notices.map(([name, label, on]) => <label class="chk"><input type="checkbox" name={name} checked={on ?? true} />{label}</label>)}
+            <label class="box"><select name="notifyWhen" aria-label="How often">
+              <option value="now" selected={account.notify_when !== 'daily'}>As soon as they arrive</option>
+              <option value="daily" selected={account.notify_when === 'daily'}>Once a day, in one email</option>
+            </select></label>
+          </div></div>
+        </form>
+      </section>
+
+      {admin && (
+        <section class="sec" id="people">
+          <h2>People and access</h2><p class="d">Everyone who can sign in. You create each username. People without an email get a first password from you.</p>
+          <div class="panel">
+            {people!.map((p, i) => {
+              const manage = canManage(me, p) && p.role !== 'main_admin' && p.id !== me.id;
+              return (
+                <div class="prow" data-person={p.id} data-name={p.name || p.username} data-email={p.email ?? ''}>
+                  <div class={`who ${tones[i % 4]}`}><span class="ini">{initials(p)}</span><div><b>{p.name || p.username}</b><small>@{p.username} · {p.email ?? <i>no email</i>}</small></div></div>
+                  <div class="p-role">{p.role === 'main_admin' ? 'Main admin' : manage
+                    ? <div class="box"><select data-role aria-label={`Role for ${p.name || p.username}`}><option value="admin" selected={p.role === 'admin'}>Admin</option><option value="editor" selected={p.role === 'editor'}>Editor</option></select></div>
+                    : p.role === 'admin' ? 'Admin' : 'Editor'}</div>
+                  <div class="p-last"><span class="lbl">Last signed in</span>{seen(p.last_sign_in)}</div>
+                  <div class="p-act">
+                    {canManage(me, p) && p.id !== me.id && <button type="button" class="rp ed" data-do="edit">Edit</button>}
+                    {manage && <button type="button" class="rp" data-do="reset">Reset password</button>}
+                    {manage && p.email && !p.last_sign_in && <button type="button" class="rp" data-do="resend">Resend invite</button>}
+                    {manage && <button type="button" class="rp" data-do="remove">Remove</button>}
+                  </div>
+                </div>
+              );
+            })}
+            <form class="addp" id="add-person" novalidate>
+              <h3>Add a person</h3>
+              <div class="addgrid">
+                <label class="box"><input name="name" placeholder="Full name *" /></label>
+                <label class="box"><span class="pre">@</span><input name="username" placeholder="username *" autocapitalize="none" spellcheck="false" /></label>
+                <label class="box"><input name="email" type="email" placeholder="Email (optional)" /></label>
+                <label class="box"><input name="firstPassword" type="text" autocomplete="off" placeholder="First password (if no email)" /></label>
+                <div class="box"><select name="role" aria-label="Role for the new person"><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
+                <button class="btn2 pink">Add person</button>
+              </div>
+              <div class="p-note" id="ap-note" role="status" hidden></div>
+            </form>
+          </div>
+        </section>
+      )}
+    </div>
+  </div>
+  <div class="savebar" id="savebar"><p>You have unsaved changes.</p><button type="button" class="ghost" data-discard>Discard</button><button type="button" class="btn2 pink" data-save>Save changes</button></div>
+  <script>import '../../scripts/admin/settings';</script>
+</AdminLayout>
