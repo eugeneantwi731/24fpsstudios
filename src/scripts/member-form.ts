@@ -1,6 +1,7 @@
   /* ── CONFIG ── */
-  const SUPABASE_URL  = 'https://nxhtannzwwrlgfgdxnvw.supabase.co';
-  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54aHRhbm56d3dybGdmZ2R4bnZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4ODY3NzEsImV4cCI6MjA5NTQ2Mjc3MX0.aN5T5PgWQ4LyBU0iiGnZjxcyt6aIo3vnWfBDT3Xj_dY';
+  // Given by the page, so a preview build writes to its own database.
+  const SUPABASE_URL  = document.body.dataset.supabaseUrl;
+  const SUPABASE_ANON = document.body.dataset.supabaseAnon;
 
   const PLATFORMS = [
     { value: 'instagram',  label: 'Instagram',   placeholder: 'https://instagram.com/username',

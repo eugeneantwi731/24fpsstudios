@@ -22,6 +22,10 @@ create unique index if not exists admin_users_email_key on admin_users (lower(em
 update admin_users set role = 'admin' where role is null;
 alter table admin_users alter column role set not null;
 
+-- Removing a person must not be blocked by the people they added.
+alter table admin_users drop constraint if exists admin_users_created_by_fkey;
+alter table admin_users add constraint admin_users_created_by_fkey foreign key (created_by) references admin_users (id) on delete set null;
+
 alter table admin_users drop constraint if exists admin_users_role_check;
 alter table admin_users add constraint admin_users_role_check check (role in ('main_admin', 'admin', 'editor'));
 create unique index if not exists admin_users_one_main on admin_users (role) where role = 'main_admin';

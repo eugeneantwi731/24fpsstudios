@@ -3,6 +3,11 @@
 // 24fps Decode Animation Lab - Member Profile Submission Form
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/member-form.css';
+
+export const prerender = false;
+const env = (Astro.locals as any).runtime?.env;
+const supabaseUrl = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
+const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 ---
 
 <html lang="en">
@@ -24,7 +29,7 @@ import '../styles/member-form.css';
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 </head>
 
-<body>
+<body data-supabase-url={supabaseUrl} data-supabase-anon={supabaseAnon}>
 
   <!-- ── PAGE WRAPPER ── -->
   <main class="page">
