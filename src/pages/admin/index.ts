@@ -130,6 +130,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const site = url.hostname === ADMIN_HOST ? 'https://24fpsstudios.com' : url.origin;
   const admin = isAdmin(user.role);
   const seen = (at: string | null) => at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
+  const pick = (row: any, keys: string) => Object.fromEntries(keys.split(' ').map((k) => [k, row[k] ?? '']));
   const extra = {
     account: {
       isAdmin: admin, name: me?.name || me?.username || user.name, fullName: me?.name ?? '', username: me?.username ?? '', email: me?.email ?? '', roleLine: me?.role_line || (user.role === 'main_admin' ? 'Main admin' : admin ? 'Admin' : 'Editor'), photo: me?.photo_url ?? '',
@@ -141,6 +142,11 @@ export const GET: APIRoute = async ({ locals, url }) => {
     })) : [],
     history: historyView(admin ? changes : [], data.me.name),
     site: siteDetails(saved.find((r: any) => r.key === 'settings')?.data ?? null),
+    // What each person sent, for showing it on the form they filled in.
+    forms: Object.fromEntries([
+      ...applications.map((a: any) => [a.id, { form: 'join', row: pick(a, 'full_name email phone status_type student_program student_year why_join heard_about skills experience portfolio consent') }]),
+      ...[...submissions, ...members].map((m: any) => [m.id, { form: 'member-form', row: pick(m, 'name nickname initials category program role expertise bio email portfolio socials photo_url') }]),
+    ]),
     emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY || (locals as any).runtime?.env?.GMAIL_APP_PASSWORD),
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');

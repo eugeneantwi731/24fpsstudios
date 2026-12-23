@@ -1,4 +1,5 @@
 import { nameParts } from './name-parts';
+import { formView } from './form-view';
 nameParts();
   const TAG_COLORS = 4;
   let skills: string[] = [];
@@ -121,7 +122,7 @@ nameParts();
       const el = document.createElement('span');
       el.className = 'tag';
       el.dataset.ci = String(i % TAG_COLORS);
-      el.innerHTML = `${escapeHtml(tag)}<button type="button" class="tag-remove" data-i="${i}" aria-label="Remove ${escapeHtml(tag)}">
+      el.innerHTML = `${escapeHtml(tag)}<button type="button" class="tag-remove" data-i="${i}" aria-label="Remove ${escapeHtml(tag).replace(/"/g, '&quot;')}">
         <svg viewBox="0 0 12 12" fill="none"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>`;
       tagsList.appendChild(el);
@@ -146,6 +147,29 @@ nameParts();
     const btn = (e.target as HTMLElement).closest('.tag-remove') as HTMLElement;
     if (btn) { skills.splice(parseInt(btn.dataset.i || '0'), 1); renderTags(); }
   });
+
+  /* ── THE ADMIN LOOKING AT AN APPLICATION ── */
+  function fillSent(row: Record<string, any>) {
+    const type = (id: string, value: unknown) => {
+      const el = document.getElementById(id) as HTMLInputElement | null;
+      if (!el) return;
+      el.value = String(value ?? '');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const pick = (list: string, value: string) =>
+      document.querySelector(`#${list}-dd-list [data-value="${CSS.escape(value ?? '')}"]`)?.dispatchEvent(new MouseEvent('mousedown'));
+    type('full-name', row.full_name);
+    pick('status', row.status_type);
+    ['email', 'phone', 'portfolio'].forEach((id) => type(id, row[id]));
+    type('student-program', row.student_program);
+    type('student-year', row.student_year);
+    type('why-join', row.why_join);
+    pick('experience', row.experience);
+    heardChips.find((c) => c.dataset.value === row.heard_about)?.click();
+    skills = [...(row.skills ?? [])];
+    renderTags();
+    (document.getElementById('consent-checkbox') as HTMLInputElement).checked = !!row.consent;
+  }
 
   /* ── WORD COUNT (Why Join) ── */
   const whyJoin = document.getElementById('why-join') as HTMLTextAreaElement;
@@ -269,3 +293,6 @@ nameParts();
       submitBtn.querySelector('.submit-btn__label')!.textContent = 'Submit Application';
     }
   });
+
+// Last, once everything above is wired up.
+formView(fillSent);

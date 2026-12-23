@@ -83,6 +83,45 @@
     location.reload();
   });
 
+  // ── see their form: what someone sent, on the form they filled in ──
+  const origin = new URL(SITE, location.href).origin;
+  const showForm = ({ form, row }) => {
+    const over = document.createElement('div');
+    over.style.cssText = 'position:fixed;inset:0;z-index:1000;background:rgba(26,26,26,.6);display:flex;flex-direction:column;align-items:center;padding:16px';
+    over.innerHTML = '<div style="width:min(980px,100%);height:100%;display:flex;flex-direction:column;background:#fff;border-radius:20px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid #ECEAF0"><b>Their form, as they filled it in</b><button type="button" class="btn2 ghost">Close</button></div><iframe title="Their form" style="flex:1;border:0;width:100%"></iframe></div>';
+    const frame = over.querySelector('iframe');
+    const ready = (e) => { if (e.source === frame.contentWindow && e.origin === origin && e.data?.type === 'form-view-ready') frame.contentWindow.postMessage({ type: 'form-view', row }, origin); };
+    const close = () => { removeEventListener('message', ready); over.remove(); };
+    addEventListener('message', ready);
+    over.querySelector('button').addEventListener('click', close);
+    over.addEventListener('click', (e) => { if (e.target === over) close(); });
+    frame.src = origin + '/' + form + '?view=1';
+    document.body.append(over);
+  };
+  // The screens redraw themselves, so the button is put back whenever they do.
+  addEventListener('load', () => {
+    const chosen = {
+      applications: () => APPS.find((a) => a.id === apSel)?.uid,
+      team: () => (tmTab === 'pending' ? PENDING : MEMBERS).find((x) => x.id === tmSel)?.uid,
+    };
+    Object.entries(chosen).forEach(([view, uid]) => {
+      const section = document.querySelector(`section.view[data-view="${view}"]`);
+      const add = () => {
+        const top = section.querySelector('.ad-top, .tm-top');
+        if (!top || section.querySelector('[data-see-form]') || !DATA.forms[uid()]) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn2 ghost';
+        b.dataset.seeForm = '';
+        b.textContent = 'See their form';
+        b.addEventListener('click', (e) => { e.stopPropagation(); showForm(DATA.forms[uid()]); });
+        top.append(b);
+      };
+      new MutationObserver(add).observe(section, { childList: true, subtree: true });
+      add();
+    });
+  });
+
   // ── people and access ──
   if (!me.isAdmin) return;
   const list = root.querySelector('.plist');

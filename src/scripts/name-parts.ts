@@ -32,6 +32,12 @@ export function nameParts(id = 'full-name') {
     full.value = joinName(...inputs.map((i) => i.value));
     full.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  // Filled from elsewhere (an earlier answer): show it in the boxes too.
+  full.addEventListener('input', () => {
+    if (full.value === joinName(...inputs.map((i) => i.value))) return;
+    const next = splitName(full.value);
+    [next.first, next.other, next.last].forEach((value, i) => { inputs[i].value = value; });
+  });
   full.required = false;
   full.type = 'hidden';
   full.after(row);

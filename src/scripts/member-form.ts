@@ -1,4 +1,5 @@
 import { nameParts } from './name-parts';
+import { formView } from './form-view';
   /* ── CONFIG ── */
   // Given by the page, so a preview build writes to its own database.
   const SUPABASE_URL  = document.body.dataset.supabaseUrl;
@@ -297,7 +298,7 @@ import { nameParts } from './name-parts';
       const el = document.createElement('span');
       el.className = 'tag';
       el.dataset.ci = i % TAG_COLORS;
-      el.innerHTML = `${escapeHtml(tag)}<button type="button" class="tag-remove" data-i="${i}" aria-label="Remove ${tag}">
+      el.innerHTML = `${escapeHtml(tag)}<button type="button" class="tag-remove" data-i="${i}" aria-label="Remove ${escapeHtml(tag).replace(/"/g, '&quot;')}">
         <svg viewBox="0 0 12 12" fill="none"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>`;
       tagsList.appendChild(el);
@@ -733,7 +734,7 @@ import { nameParts } from './name-parts';
 
   /* ── CHANGING A PROFILE ALREADY SENT ── */
   const editing = document.body.dataset.prefill ? JSON.parse(document.body.dataset.prefill) : null;
-  if (editing) {
+  function fill(editing) {
     const ids = { name: 'full-name', nickname: 'nickname', initials: 'initials', program: 'program', role: 'role', bio: 'bio', email: 'email', portfolio: 'portfolio' };
     Object.entries(ids).forEach(([key, id]) => {
       const el = document.getElementById(id);
@@ -747,7 +748,9 @@ import { nameParts } from './name-parts';
     updateSocials();
     if (editing.photo_url) { avatarPreview.src = editing.photo_url; previewDelete.dataset.hasPhoto = 'true'; }
   }
+  if (editing) fill(editing);
   nameParts(); // after any prefill, so it splits what was sent before
+  formView(fill);
   const asDataUrl = blob => new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(blob); });
 
   function showSent() {
