@@ -1,15 +1,14 @@
 ---
-// Sections that arrive in later stages.
-import AdminLayout from '../../layouts/AdminLayout.astro';
+import { adminHref } from '../../lib/admin/routing';
+
 export const prerender = false;
-const TITLES: Record<string, string> = {
-  messages: 'Messages', projects: 'Projects', feed: 'Feed',
-  supporters: 'Supporters', 'behind-the-scenes': 'Behind the scenes', drafts: 'Drafts',
+
+// These screens live inside the one admin page.
+const screens: Record<string, string> = {
+  applications: 'applications', messages: 'messages', team: 'team', projects: 'projects',
+  feed: 'feed', supporters: 'supporters', 'behind-the-scenes': 'bts', drafts: 'drafts',
 };
-const section = Astro.params.section!;
-const title = TITLES[section];
-if (!title) return new Response('Not found', { status: 404 });
+const screen = screens[Astro.params.section!];
+if (!screen) return new Response('Not found', { status: 404 });
+return Astro.redirect(`${adminHref(Astro.url.hostname, '/')}#${screen}`);
 ---
-<AdminLayout title={title} section={section}>
-  <div class="page-h"><h1>{title}</h1><p>Coming in a later stage.</p></div>
-</AdminLayout>

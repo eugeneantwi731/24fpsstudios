@@ -1,0 +1,52 @@
+// Makes src/admin-ui/admin.html from the designer's prototype, unchanged except
+// where made-up data becomes real data and actions are saved.
+//   node scripts/build-admin-ui.mjs path/to/24fps-admin.html
+import fs from 'node:fs';
+
+let s = fs.readFileSync(process.argv[2], 'utf8').replace(/\r\n/g, '\n');
+const swap = (from, to) => {
+  if (!s.includes(from)) throw new Error('Not found in the prototype: ' + from.slice(0, 80));
+  s = s.replace(from, () => to);
+};
+const between = (start, end, to) => {
+  const a = s.indexOf(start), b = s.indexOf(end, a);
+  if (a < 0 || b < 0) throw new Error('Not found: ' + start);
+  s = s.slice(0, a) + to + s.slice(b);
+};
+
+// Real data in place of the made-up lists.
+between('const APPS=[', 'function apDraw', 'const APPS=DATA.apps;\n' + s.slice(s.indexOf('const APPS=['), s.indexOf('function apDraw')).replace(/^const APPS=\[[\s\S]*?\n\];?\n/, ''));
+between('const MEMBERS=[', '\n', 'const MEMBERS=DATA.members;');
+between('const PENDING_RAW=[', 'const PENDING=', 'const PENDING_RAW=DATA.pending;\n');
+between('const ME={', '\n', 'const ME=DATA.me;');
+
+// Applications
+swap('a.state=k;a.hist.push', 'API.app(a.uid,{action:"state",state:{new:"pending",reviewing:"reviewing",accepted:"approved",declined:"rejected"}[k]});a.state=k;a.hist.push');
+swap('a.notes.push(["You",ta.value.trim(),"Today"]);', 'API.app(a.uid,{action:"note",note:ta.value.trim()});a.notes.push(["You",ta.value.trim(),"Today"]);');
+swap('a.hist.push([`You emailed "${sub}"`,"Today"]);', 'const msg=box.querySelector("#ac-msg").innerText;API.app(a.uid,{action:"email",subject:sub,body:msg},true);return;');
+s = s.replaceAll('"https://24fpsstudios.com/submit-profile?invite="+a.id+"x7k2"', '"https://24fpsstudios.com/member-form"');
+
+// Team
+swap('if(on("[data-tm-approve]")){let id;', 'if(on("[data-tm-approve]")){API.team(p.uid,"approve",Object.assign({},p.draft,d),p.kind==="update"?{mergeInto:MEMBERS.find(x=>x.id===p.member).uid}:{});return}\n  if(0){let id;');
+swap('if(on("[data-tm-reject]")){', 'if(on("[data-tm-reject]")){API.team(p.uid,"turn-down");return;');
+swap('if(on("[data-tm-ask]")){', 'if(on("[data-tm-ask]")){alert("Asking for changes is not ready yet.");return;');
+swap('if(on("[data-tm-remove]")){const m=MEMBERS.find(x=>x.id===tmSel);', 'if(on("[data-tm-remove]")){const m=MEMBERS.find(x=>x.id===tmSel);API.team(m.uid,"remove");return;');
+swap('if(on("[data-tm-restore]")){const m=MEMBERS.find(x=>x.id===tmSel);', 'if(on("[data-tm-restore]")){const m=MEMBERS.find(x=>x.id===tmSel);API.team(m.uid,"restore");return;');
+swap('if(on("[data-tm-add]")){const d=tmRead();if(!showErrs(document.getElementById("tm-form"),tmErrs(d)))return;', 'if(on("[data-tm-add]")){const d=tmRead();if(!showErrs(document.getElementById("tm-form"),tmErrs(d)))return;API.team(null,"add",d);return;');
+swap('if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d)}', 'if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d);API.team(p.uid,"save-submission",p.draft)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d);API.team(m.uid,"save",m)}return;');
+swap('if(d.photo===undefined)delete d.photo;Object.assign(m,d);tmDraw()}', 'if(d.photo===undefined)delete d.photo;Object.assign(m,d);API.team(m.uid,"save",m)}');
+
+// Signing in happens before this page; signing out is real.
+swap('try{sessionStorage.removeItem("fps-in")}catch(_){}document.getElementById("l-pass").value="";gate()', 'fetch("/api/admin/logout",{method:"POST"}).then(()=>location.reload())');
+swap("<script>", "<script>/*DATA*/</script>\n<script>");
+
+// The pages that already save for real.
+swap('</body>', '<script>document.querySelectorAll(\'a[href="#settings"],a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+"/"+a.getAttribute("href").slice(1)}));</script>\n</body>');
+
+// The repository is public: no personal addresses from the prototype.
+s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');
+const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);
+if (left) throw new Error('Real addresses left in the page: ' + left.length);
+fs.mkdirSync('src/admin-ui', { recursive: true });
+fs.writeFileSync('src/admin-ui/admin.html', s);
+console.log('written', s.length);

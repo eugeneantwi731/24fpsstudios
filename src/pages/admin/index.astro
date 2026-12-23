@@ -1,8 +1,0 @@
----
-import AdminLayout from '../../layouts/AdminLayout.astro';
-export const prerender = false;
-const first = Astro.locals.adminUser!.name.split(' ')[0];
----
-<AdminLayout title="Dashboard" section="">
-  <div class="page-h"><h1>Hello, {first}</h1><p>The dashboard fills in as the other sections are built.</p></div>
-</AdminLayout>
