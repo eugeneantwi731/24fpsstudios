@@ -3,6 +3,16 @@
 // supporters and a contact form. The photos (crew-1..4.jpg, in public/images/about) are
 // PLACEHOLDERS from the design: replace them with real photos of the crew.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { picture, saved, webLink } from '../lib/public/content';
+
+export const prerender = false;
+
+// Photos and supporters saved in the admin replace the built-in ones.
+const env = (Astro.locals as any).runtime?.env;
+const [bts, supporters] = await Promise.all([saved(env, 'bts'), saved(env, 'supporters')]);
+const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const slides = (bts ?? []).filter((b) => picture(b.img)).map((b) => ({ src: esc(picture(b.img)), title: esc(b.title), text: esc(b.text) }));
+const slidesJson = JSON.stringify(slides).replace(/</g, '\\u003c');
 ---
 
 <BaseLayout title="About" description="24fps is a student-led animation club and studio at KNUST, making films the way real studios do.">
@@ -94,11 +104,26 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <!-- 6. supporters -->
   <section data-dof class="ab-wrap ab-sup">
     <div class="ab-sup__head"><img loading="lazy" decoding="async" class="ab-sticker" src="/images/headings/supporters.svg" alt="Supporters"><p>The people and organisations who back the crew and help the work happen.</p></div>
+    {supporters ? (
+      <div class="ab-logos">
+        {supporters.filter((x) => x.shown !== false).map((x) => {
+          const Tag = webLink(x.url) ? 'a' : 'div';
+          return (
+            <Tag class={`ab-logo ab-glass${x.dark ? ' ab-c-ea' : ''}`} href={webLink(x.url) || undefined} style={`--c:${/^#[0-9a-f]{3,8}$/i.test(x.color) ? x.color : '#1A1A1A'}`}>
+              <div class="ab-mark">{picture(x.logo) && <img loading="lazy" src={picture(x.logo)} alt={x.name} style={`height:${Number(x.logoH) || 64}px`} />}</div>
+              {picture(x.word) ? <img loading="lazy" class="ab-wordmark" src={picture(x.word)} alt={x.name} /> : <b>{x.name}</b>}
+              <span>{x.line}</span>
+            </Tag>
+          );
+        })}
+      </div>
+    ) : (
     <div class="ab-logos">
       <div class="ab-logo ab-glass ab-c-gasa"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/gasa.svg" alt="GASA" style="height:64px"></div><b>GASA</b><span>Graphic Arts Students' Association, KNUST</span></div>
       <div class="ab-logo ab-glass ab-c-ea"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/eugene-antwi-mark.svg" alt="Eugene Antwi logo" style="height:84px"></div><img loading="lazy" decoding="async" class="ab-wordmark" src="/images/about/partners/eugene-antwi-wordmark-white.svg" alt="Eugene Antwi"><span>Creative technologist</span></div>
       <div class="ab-logo ab-glass ab-c-kobesh"><div class="ab-mark"><img loading="lazy" decoding="async" src="/images/about/partners/kobesh-pictures.svg" alt="Kobesh Pictures" style="height:60px"></div><b>Kobesh Pictures</b><span>Film and animation</span></div>
     </div>
+    )}
   </section>
 
   <!-- 7. let's connect -->
@@ -129,10 +154,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </div>
         <div class="ab-field"><label for="f-subject">Subject <i>*</i></label><div class="ab-box"><input id="f-subject" name="subject" required placeholder="What is this about?"></div></div>
         <div class="ab-field"><label for="f-msg">Message <i>*</i></label><div class="ab-box ab-box--area"><textarea id="f-msg" name="message" rows="4" required placeholder="Tell us what's on your mind"></textarea></div></div>
+        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
         <p class="ab-form__err" id="ab-formError" role="alert"></p>
         <button class="ab-send" type="submit" id="ab-send"><span>Send message</span><svg class="ab-plane" viewBox="0 0 80 56" aria-hidden="true"><use href="#ab-d-plane"/></svg></button>
       </form>
-      <div class="ab-done" id="ab-done" hidden><svg aria-hidden="true"><use href="#ab-i-check"/></svg><b>Almost there.</b><p>Your email app should have opened with your message ready. Press send there and we will reply soon.</p></div>
+      <div class="ab-done" id="ab-done" hidden><svg aria-hidden="true"><use href="#ab-i-check"/></svg><b>Sent.</b><p>Thank you. We have your message and will reply soon.</p></div>
     </div>
   </section>
 </main>
@@ -377,20 +403,22 @@ a.ab-info__card:hover b,a.ab-info__card:focus-visible b{color:var(--pink)}
 
 </style>
 
+<script is:inline type="application/json" id="ab-slides" set:html={slidesJson}></script>
 <script is:inline>
 
 const IMG = {"sunset": "/images/about/crew-1.jpg", "kiko": "/images/about/crew-3.jpg", "baobab": "/images/about/crew-4.jpg", "circuit": "/images/about/crew-2.jpg"};
 // sample slides: replace with real photos of the crew
-const SLIDES = [
+const SAVED = JSON.parse(document.getElementById("ab-slides").textContent);
+const SLIDES = SAVED.length ? SAVED : [
   {img:"sunset", title:"Storyboard night", text:"planning Sunset Drive panel by panel"},
   {img:"circuit", title:"3D jam", text:"first lighting passes on the robot"},
   {img:"kiko", title:"Character session", text:"turnarounds for Kiko & The Sparks"},
   {img:"baobab", title:"Concept day", text:"sketching the world of Beyond the Baobab"},
 ];
 const show = document.getElementById("ab-show"), thumbs = document.getElementById("ab-thumbs"), count = document.getElementById("ab-count");
-show.innerHTML = SLIDES.map((s, i) => `<figure class="ab-slide${i ? "" : " ab-is-on"}"><img src="${IMG[s.img]}" alt="${s.title}"><figcaption class="ab-cap"><b>${s.title}</b><span>${s.text}</span></figcaption></figure>`).join("");
+show.innerHTML = SLIDES.map((s, i) => `<figure class="ab-slide${i ? "" : " ab-is-on"}"><img src="${s.src || IMG[s.img]}" alt="${s.title}"><figcaption class="ab-cap"><b>${s.title}</b><span>${s.text}</span></figcaption></figure>`).join("");
 thumbs.style.setProperty("--n", SLIDES.length);
-thumbs.innerHTML = SLIDES.map((s, i) => `<button class="ab-thumb${i ? "" : " ab-is-on"}" aria-label="Show ${s.title}"><img src="${IMG[s.img]}" alt=""><i></i></button>`).join("");
+thumbs.innerHTML = SLIDES.map((s, i) => `<button class="ab-thumb${i ? "" : " ab-is-on"}" aria-label="Show ${s.title}"><img src="${s.src || IMG[s.img]}" alt=""><i></i></button>`).join("");
 const slides = [...show.children], th = [...thumbs.children];
 const HOLD = 5000; let cur = 0, fill;
 function go(i){
@@ -441,12 +469,8 @@ go(0);
 // contact form: checks the fields, then hands the message to sendMessage()
 const form = document.getElementById("ab-form"), err = document.getElementById("ab-formError"), send = document.getElementById("ab-send");
 async function sendMessage(data){
-  // There is no email service behind this site yet, so the message is handed to the visitor's own
-  // mail app, addressed to the club. Swap this for a fetch("/api/contact", ...) when one exists.
-  const subject = encodeURIComponent(data.subject);
-  const body = encodeURIComponent(data.message + "\n\n" + data.name + "\n" + data.email);
-  window.location.href = "mailto:info@24fpsstudios.com?subject=" + subject + "&body=" + body;
-  await new Promise(r => setTimeout(r, 400));
+  const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
 }
 form.addEventListener("submit", async e => {
   e.preventDefault(); err.textContent = "";
@@ -462,7 +486,7 @@ form.addEventListener("submit", async e => {
     await sendMessage(Object.fromEntries(new FormData(form)));
     form.hidden = true; document.getElementById("ab-done").hidden = false; form.reset();
   } catch (x) {
-    err.textContent = "Something went wrong. Please try again, or email info@24fpsstudios.com.";
+    err.textContent = x.message || "Something went wrong. Please try again, or email info@24fpsstudios.com.";
   } finally { send.disabled = false; send.classList.remove("ab-is-flying"); send.querySelector("span").textContent = "Send message"; }
 });
 form.addEventListener("input", e => e.target.closest(".ab-field")?.classList.remove("ab-is-bad"));

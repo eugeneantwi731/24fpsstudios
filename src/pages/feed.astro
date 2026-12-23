@@ -7,6 +7,7 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { createClient } from '@supabase/supabase-js';
 import { BLOG_CATEGORIES } from '../lib/blog-utils';
+import { posts as feedPosts, saved } from '../lib/public/content';
 
 const runtimeEnv = (Astro.locals as any).runtime?.env;
 const supabaseUrl = runtimeEnv?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
@@ -19,13 +20,14 @@ const { data: allPosts, error } = await supabase
   .eq('status', 'published')
   .order('published_at', { ascending: false });
 
-const posts = allPosts || [];
+const feed = await saved((Astro.locals as any).runtime?.env, 'feed');
+const posts: any[] = feed ? feedPosts(feed) : allPosts || [];
 
 // The big top card is the post marked featured, otherwise the newest one.
 const top = posts.find((p) => p.featured) || posts[0] || null;
 const rest = posts.filter((p) => p.id !== top?.id);
 
-const categoryLabel = (c: string | null) => BLOG_CATEGORIES.find((x) => x.value === c)?.label?.toUpperCase() || 'ARTICLE';
+const categoryLabel = (c: string | null) => BLOG_CATEGORIES.find((x) => x.value === c)?.label?.toUpperCase() || (c || 'article').toUpperCase();
 const initialsFor = (name: string | null) =>
   (name || '24').split(/\s+/).filter(Boolean).map((w) => w[0]?.toUpperCase()).slice(0, 2).join('');
 const firstName = (name: string | null) => (name || '24fps').split(/\s+/)[0];

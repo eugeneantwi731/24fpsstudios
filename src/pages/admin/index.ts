@@ -3,6 +3,7 @@ import page from '../../admin-ui/admin.html?raw';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { adminHref } from '../../lib/admin/routing';
 import { uiData } from '../../lib/admin/ui-data';
+import { ago } from '../../lib/admin/applications';
 import { purgeDeleted } from '../../lib/admin/team';
 
 export const prerender = false;
@@ -82,6 +83,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const [applications, submissions, members, history, me, saved] = results.map((r) => r.data as any);
   const data = uiData({ user: { name: user.name, role: user.role, email: me?.email }, applications, submissions, members: await purgeDeleted(db, members), history });
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+  saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
   const stored = Object.fromEntries(saved.map((r: any) => [r.key, { data: r.data, version: r.version }]));
   const script = `const DATA=${json(data)};const STORED=${json(stored)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}`;
   return new Response(page.replace('/*DATA*/', () => script), {

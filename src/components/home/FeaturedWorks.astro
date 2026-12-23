@@ -3,7 +3,7 @@
 // src/data/home.js. With no films the whole section stays out of the page, so
 // nothing invented ever shows. See the comment there for the shape of an entry.
 import { featuredWorks } from '../../data/home.js';
-const films = featuredWorks ?? [];
+const films: any[] = (Astro.props as { films?: any[] }).films ?? featuredWorks ?? [];
 ---
 
 {films.length > 0 && (

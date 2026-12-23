@@ -5,6 +5,7 @@
 export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { createClient } from '@supabase/supabase-js';
+import { posts, saved } from '../../lib/public/content';
 
 const { slug } = Astro.params;
 
@@ -13,19 +14,23 @@ const supabaseUrl = runtimeEnv?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SU
 const supabaseAnonKey = runtimeEnv?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-const { data: post, error } = await supabase
+const feed = await saved((Astro.locals as any).runtime?.env, 'feed');
+const mine = feed ? posts(feed) : null;
+
+const { data: fromBlog, error } = mine ? { data: null, error: null } : await supabase
   .from('blog_posts')
   .select('*')
   .eq('slug', slug)
   .eq('status', 'published')
   .maybeSingle();
 
+const post: any = mine ? mine.find((p) => p.slug === slug) : fromBlog;
 if (error || !post) {
   return Astro.redirect('/feed');
 }
 
 // Related posts: same category, excluding this one, most recent first
-const { data: related } = await supabase
+const { data: related } = mine ? { data: mine.filter((p) => p.category === post.category && p.id !== post.id).slice(0, 3) } : await supabase
   .from('blog_posts')
   .select('slug, title, cover_image_url, category, published_at')
   .eq('status', 'published')

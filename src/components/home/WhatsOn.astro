@@ -6,10 +6,15 @@
 import { whatsOn } from '../../data/home.js';
 
 interface Post { href: string; image: string | null; title: string; ago: string }
-const { posts = [] } = Astro.props as { posts?: Post[] };
+const { posts = [], events } = Astro.props as { posts?: Post[]; events?: { coming: any[]; past: any } };
 
-const { poster, tickets = [], notice, past, fallbackPosts = [] } = whatsOn;
-const feedPosts: Post[] = posts.length > 0 ? posts : fallbackPosts;
+const { notice, fallbackPosts = [] } = whatsOn;
+// Events published in the admin replace the placeholder ones.
+const next = events?.coming[0];
+const poster: any = events ? next && { ...next, image: next.image || whatsOn.poster.image, tag: '', cta: 'SEE MORE', chalk: '' } : whatsOn.poster;
+const tickets: any[] = events ? events.coming.slice(1, 3).map((e) => ({ ...e, cta: 'SEE MORE' })) : whatsOn.tickets ?? [];
+const past: any = events ? events.past && { ...events.past, kind: 'Past ' + events.past.kind.toLowerCase() } : whatsOn.past;
+const feedPosts: Post[] = posts.length > 0 || events ? posts : fallbackPosts;
 
 const pinColor = { pink: '#E9295D', teal: '#3FD3D5', yellow: '#FEC843', purple: '#9F6ACD' } as const;
 const pin = (c: keyof typeof pinColor) =>

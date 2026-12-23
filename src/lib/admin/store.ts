@@ -3,7 +3,7 @@
 export const STORE_KEYS = ['messages', 'blocked', 'projects', 'feed', 'feed-drafts', 'supporters', 'bts'];
 
 
-export async function saveStore(db: any, userId: string, key: string, data: unknown, version: number) {
+export async function saveStore(db: any, userId: string | null, key: string, data: unknown, version: number) {
   if (!STORE_KEYS.includes(key) || !Array.isArray(data)) return { ok: false as const, error: 'That cannot be saved.' };
   const { data: row, error } = await db.from('admin_store').select('version').eq('key', key).maybeSingle();
   if (error) throw new Error(error.message);
