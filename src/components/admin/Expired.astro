@@ -1,0 +1,8 @@
+---
+const { kind, signIn } = Astro.props;
+---
+<div class="l-card">
+  <h2>This link has expired</h2>
+  <p class="sub">{kind === 'invite' ? 'Invite links work for 7 days. Ask an admin to send you a new one.' : 'Reset links work for one hour. Go back and ask for a new one.'}</p>
+  <a class="l-btn" href={kind === 'invite' ? signIn : `${signIn}?forgot=1`}>Back to sign in</a>
+</div>

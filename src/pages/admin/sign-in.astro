@@ -1,0 +1,38 @@
+---
+import AuthShell from '../../components/admin/AuthShell.astro';
+import SetPassword from '../../components/admin/SetPassword.astro';
+import { getAdminSupabase } from '../../lib/supabase-admin';
+import { resolveSession } from '../../lib/admin/sessions';
+import { adminHref } from '../../lib/admin/routing';
+
+export const prerender = false;
+
+const env = (Astro.locals as any).runtime?.env;
+const token = Astro.cookies.get('admin_session')?.value;
+const user = token ? await resolveSession(getAdminSupabase(env), env.SESSIONS, token) : null;
+if (user && !user.mustChangePassword) return Astro.redirect(adminHref(Astro.url.hostname, '/'));
+---
+<AuthShell title="Sign in">
+  {user ? <SetPassword mode="first" who={user} /> : (
+    <>
+      <form class="l-card" id="l-form" novalidate>
+        <h2>Sign in</h2>
+        <div class="l-field"><label for="l-mail">Username or email</label><span class="box"><input id="l-mail" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username or email" /></span></div>
+        <div class="l-field"><label for="l-pass">Password <a href="#" id="l-forgot">Forgot it?</a></label><span class="box"><input id="l-pass" name="password" type="password" autocomplete="current-password" placeholder="Your password" /><button type="button" class="peek" data-peek="l-pass">Show</button></span></div>
+        <label class="l-keep"><input type="checkbox" name="keep" />Keep me signed in on this device</label>
+        <p class="l-err" role="alert"></p>
+        <button class="l-btn">Sign in</button>
+      </form>
+      <form class="l-card" id="r-form" novalidate hidden>
+        <h2>Reset your password</h2>
+        <p class="sub">Enter your username or email. If your account has an email address, we will send a reset link to it.</p>
+        <div class="l-field"><label for="r-mail">Username or email</label><span class="box"><input id="r-mail" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username or email" /></span></div>
+        <p class="l-err" role="alert"></p>
+        <p class="l-ok" role="status"></p>
+        <button class="l-btn">Send reset link</button>
+        <p class="l-alt">No email on your account? <a href="mailto:info@24fpsstudios.com?subject=Password%20reset">Contact the main admin</a> and they will reset it for you.</p>
+        <button type="button" class="l-back" id="r-back">Back to sign in</button>
+      </form>
+    </>
+  )}
+</AuthShell>

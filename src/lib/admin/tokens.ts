@@ -38,3 +38,16 @@ export async function useToken(db: any, raw: string, kind: TokenKind, now = new 
     .maybeSingle();
   return data ? { adminId: data.admin_id } : null;
 }
+
+/** Whether a link still works, without spending it. For showing the right screen. */
+export async function peekToken(db: any, raw: string, kind: TokenKind, now = new Date()): Promise<{ adminId: string } | null> {
+  const { data } = await db
+    .from('account_tokens')
+    .select('admin_id')
+    .eq('token_hash', await sha256(raw))
+    .eq('kind', kind)
+    .is('used_at', null)
+    .gt('expires_at', now.toISOString())
+    .maybeSingle();
+  return data ? { adminId: data.admin_id } : null;
+}

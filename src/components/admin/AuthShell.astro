@@ -1,0 +1,24 @@
+---
+import AdminHead from './AdminHead.astro';
+import { adminHref } from '../../lib/admin/routing';
+const { title } = Astro.props;
+const home = adminHref(Astro.url.hostname, '/');
+const signIn = adminHref(Astro.url.hostname, '/sign-in');
+const doodles = ['left:18%;top:16%;width:54px', 'right:20%;top:30%;width:34px', 'right:16%;bottom:18%;width:46px', 'left:21%;bottom:24%;width:48px'];
+---
+<!doctype html>
+<html lang="en">
+  <AdminHead title={title} />
+  <body data-home={home} data-sign-in={signIn}>
+    <div class="login">
+      <div class="l-art">
+        <img class="l-logo-img" src="/images/admin/login-logo.svg" alt="24fps" />
+        <h1>Behind the frames</h1>
+        <p class="l-line">Admin management system for the 24fps website</p>
+      </div>
+      {doodles.map((style, i) => <img class="l-doodle" src={`/images/admin/doodle-${i + 1}.svg`} alt="" style={style} />)}
+      <div class="l-form"><slot /></div>
+    </div>
+    <script>import '../../scripts/admin/auth';</script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+---
+import AuthShell from '../../components/admin/AuthShell.astro';
+import SetPassword from '../../components/admin/SetPassword.astro';
+import Expired from '../../components/admin/Expired.astro';
+import { getAdminSupabase } from '../../lib/supabase-admin';
+import { peekToken } from '../../lib/admin/tokens';
+import { adminHref } from '../../lib/admin/routing';
+
+export const prerender = false;
+
+const db = getAdminSupabase((Astro.locals as any).runtime?.env);
+const token = Astro.url.searchParams.get('token') ?? '';
+const link = token ? await peekToken(db, token, 'invite') : null;
+const { data: who } = link
+  ? await db.from('admin_users').select('name, username, role').eq('id', link.adminId).maybeSingle()
+  : { data: null };
+---
+<AuthShell title="Set your password">
+  {who
+    ? <SetPassword mode="invite" who={{ ...who, name: who.name || who.username }} token={token} />
+    : <Expired kind="invite" signIn={adminHref(Astro.url.hostname, '/sign-in')} />}
+</AuthShell>
