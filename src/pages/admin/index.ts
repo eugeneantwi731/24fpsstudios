@@ -9,6 +9,32 @@ export const prerender = false;
 
 // The screens are the designer's own file (src/admin-ui); this fills in real data and saving.
 const client = `
+const LISTS={};
+window.STORE=(key,list)=>{
+  const saved=STORED[key];
+  if(saved){if(list instanceof Set){list.clear();saved.data.forEach(x=>list.add(x))}else list.splice(0,list.length,...saved.data)}
+  LISTS[key]={list,version:saved?saved.version:0};
+  return list;
+};
+// Whatever a screen changed is saved a moment later.
+const snap=l=>JSON.stringify([...l]);
+let busy=false;
+const sync=async()=>{
+  if(busy)return;busy=true;
+  for(const [key,x] of Object.entries(LISTS)){
+    const now=snap(x.list);
+    if(x.last===undefined){x.last=now;continue}
+    if(now===x.last)continue;
+    const res=await fetch('/api/admin/store',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"key":'+JSON.stringify(key)+',"version":'+x.version+',"data":'+now+'}'}).catch(()=>null);
+    const out=res?await res.json().catch(()=>({})):{};
+    if(res&&res.ok){x.version=out.version;x.last=now}
+    else if(res&&res.status===409){alert(out.error);location.reload()}
+    else if(!x.warned){x.warned=true;alert(out.error||'That did not save. Keep this page open and check your connection.')}
+  }
+  busy=false;
+};
+addEventListener('load',()=>{sync();setInterval(sync,1500)});
+addEventListener('beforeunload',e=>{if(Object.values(LISTS).some(x=>x.last!==undefined&&snap(x.list)!==x.last)){sync();e.preventDefault()}});
 window.API=(()=>{
   const send=async(url,fields,quiet)=>{
     const body=new FormData();
@@ -49,13 +75,15 @@ export const GET: APIRoute = async ({ locals, url }) => {
     db.from('members').select('*').order('name', { ascending: true }),
     db.from('history').select('item_id, user_name, summary, created_at').eq('item_type', 'application').order('created_at', { ascending: true }),
     db.from('admin_users').select('email').eq('id', user.id).maybeSingle(),
+    db.from('admin_store').select('key, data, version'),
   ]);
   const failed = results.find((r) => r.error);
   if (failed) throw new Error(failed.error!.message);
-  const [applications, submissions, members, history, me] = results.map((r) => r.data as any);
+  const [applications, submissions, members, history, me, saved] = results.map((r) => r.data as any);
   const data = uiData({ user: { name: user.name, role: user.role, email: me?.email }, applications, submissions, members: await purgeDeleted(db, members), history });
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
-  const script = `const DATA=${json(data)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}`;
+  const stored = Object.fromEntries(saved.map((r: any) => [r.key, { data: r.data, version: r.version }]));
+  const script = `const DATA=${json(data)};const STORED=${json(stored)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}`;
   return new Response(page.replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });

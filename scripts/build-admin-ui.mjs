@@ -36,6 +36,21 @@ swap('if(on("[data-tm-add]")){const d=tmRead();if(!showErrs(document.getElementB
 swap('if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d)}', 'if(tmTab==="pending"){const p=PENDING.find(x=>x.id===tmSel);Object.assign(p.draft,d);API.team(p.uid,"save-submission",p.draft)}else{const m=MEMBERS.find(x=>x.id===tmSel);Object.assign(m,d);API.team(m.uid,"save",m)}return;');
 swap('if(d.photo===undefined)delete d.photo;Object.assign(m,d);tmDraw()}', 'if(d.photo===undefined)delete d.photo;Object.assign(m,d);API.team(m.uid,"save",m)}');
 
+// Saved lists take the place of the prototype's own, as soon as each is declared.
+const keep = (start, end, key, name) => {
+  const a = s.indexOf(start), b = s.indexOf(end, a + start.length);
+  if (a < 0 || b < 0) throw new Error('Not found: ' + start);
+  s = s.slice(0, b + end.length) + `\nSTORE("${key}",${name});\n` + s.slice(b + end.length);
+};
+keep('const MSGS=[', '\n];', 'messages', 'MSGS');
+keep('const BLOCKED=new Set();', '', 'blocked', 'BLOCKED');
+keep('const WORKS=[', '\n', 'projects', 'WORKS');
+keep('const SUPS=[', '\n', 'supporters', 'SUPS');
+keep('const FEED=[', '\n];', 'feed', 'FEED');
+keep('const FEED_DRAFTS=[', '\n];', 'feed-drafts', 'FEED_DRAFTS');
+swap('let BTS=null;const btData=()=>BTS||(BTS=[', 'let BTS=null;const btData=()=>BTS||(BTS=STORE("bts",[');
+swap('sketching the world of Beyond the Baobab"}]);', 'sketching the world of Beyond the Baobab"}]));');
+
 // Signing in happens before this page; signing out is real.
 swap('try{sessionStorage.removeItem("fps-in")}catch(_){}document.getElementById("l-pass").value="";gate()', 'fetch("/api/admin/logout",{method:"POST"}).then(()=>location.reload())');
 swap("<script>", "<script>/*DATA*/</script>\n<script>");
