@@ -15,11 +15,6 @@ function refreshResults(){const r=document.getElementById("results");if(r)r.inne
 
 // comics open as a two-page spread (one page on phones); illustrations hang one at a time
 const spreadMode=()=>innerWidth>640;
-function roomHTML(p){const imgs=cover(p),comic=tKind(p.type)==="comic";
-  return `<div class="room${comic?"":" art"}"><span class="room__cap"></span>
-    <div class="spread${comic?"":" art single"}"></div>
-    ${imgs.length>1||comic?`<button class="arr prev" type="button" aria-label="Previous">${I("arrow")}</button><button class="arr next" type="button" aria-label="Next">${I("arrow")}</button>`:""}
-    ${imgs.length>1?`<div class="room__bar">${imgs.map((s,i)=>`<button type="button" data-page="${i}" aria-label="${esc(s.cap||"Image "+(i+1))}"><img src="${s.src}" alt=""></button>`).join("")}<b data-pos></b></div>`:""}</div>`}
 // which pages a spread shows: the cover alone, then pairs (1-2, 3-4 …)
 function spreadOf(n,len){if(!spreadMode()||n===0)return [n];const a=n%2?n:n-1;return a+1<len?[a,a+1]:[a]}
 function show(n){const art=app.querySelector(".proj"),room=app.querySelector(".room");if(!room)return;

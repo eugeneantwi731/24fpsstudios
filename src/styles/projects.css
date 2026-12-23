@@ -290,3 +290,4 @@
 .pp .zoom { z-index: 100000; }
 .pp .list__head h1 { line-height: 0; }
 @media (max-width: 640px) { .pp .list { padding-top: 6.5rem; } .pp .proj { padding-top: 6.5rem; } }
+@media (max-width: 640px) { .pp .wall { grid-template-columns: minmax(0, 1fr); } .pp .item { min-width: 0; } }
