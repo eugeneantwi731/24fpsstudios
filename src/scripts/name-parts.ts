@@ -23,7 +23,7 @@ export function nameParts(id = 'full-name') {
     const input = document.createElement('input');
     Object.assign(input, { id: inputId, className: full.className, type: 'text', placeholder: label, autocomplete, value, required });
     input.setAttribute('aria-label', label);
-    input.style.cssText = `flex:${inputId === 'other-names' ? '1.35 1 112px' : '1 1 78px'};min-width:0`;
+    input.style.cssText = 'flex:1 1 150px;min-width:0';
     row.append(input);
     return input;
   });
@@ -35,6 +35,8 @@ export function nameParts(id = 'full-name') {
   full.required = false;
   full.type = 'hidden';
   full.after(row);
+  const field = full.closest<HTMLElement>('.field');
+  if (field) field.style.gridColumn = '1 / -1'; // the whole row, so what follows sits underneath
   const label = full.parentElement?.querySelector(`label[for="${id}"]`) as HTMLLabelElement | null;
   if (label) label.htmlFor = 'first-name';
 }

@@ -28,5 +28,6 @@ describe('a full name in three boxes', () => {
     expect(full.value).toBe('Ama Serwaa Mensah');
     expect(heard).toBe(1);
     expect(document.querySelector('label')!.htmlFor).toBe('first-name');
+    expect(document.querySelector<HTMLElement>('.field')!.style.gridColumn).toBe('1 / -1'); // a row of its own
   });
 });
