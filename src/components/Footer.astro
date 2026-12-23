@@ -40,13 +40,11 @@ const year = new Date().getFullYear();
 
     <!-- ── brand ── -->
     <div class="footer__col footer__brand">
-      <a href="/" class="wordmark" aria-label="24fps home">
-        <span class="wordmark__24">24</span><span class="wordmark__fps">fps</span><i class="wordmark__dot" aria-hidden="true"></i>
+      <a href="/" class="footer__logo" aria-label="24fps home">
+        <img src="/images/24fps-footer-logo.svg" alt="24fpsstudios.com. Decode, create, inspire." width="483" height="95" />
       </a>
-      <span class="tagpill">Decode Animation Lab</span>
       <p class="brand__line">Student-run. Story-driven.<br />Made in KNUST, Ghana.</p>
       <span class="brand__rule" aria-hidden="true"></span>
-      <p class="brand__motto">Decode. Create. Inspire.</p>
 
       <ul class="socials">
         {socials.map((s) => (
@@ -144,30 +142,9 @@ const year = new Date().getFullYear();
   .footer__links::before { top: 4% !important; bottom: 0 !important; }
 
   /* ── brand ── */
-  .wordmark {
-    display: inline-flex;
-    align-items: baseline;
-    text-decoration: none;
-    font-weight: 900;
-    font-size: clamp(3.6rem, 6.4vw, 6.6rem);
-    line-height: 0.88;
-    letter-spacing: -0.05em;
-  }
-  .wordmark__24  { color: #FF2D5F; }
-  .wordmark__fps { color: #fff; margin-left: 0.03em; }
-  .wordmark__dot { width: 0.14em; height: 0.14em; border-radius: 50%; background: #FF2D5F; align-self: flex-start; margin: 0.1em 0 0 0.04em; }
-
-  .tagpill {
-    display: inline-block;
-    margin-top: 1rem;
-    padding: 0.5rem 1.4rem;
-    font: 800 clamp(0.66rem, 0.75vw, 0.85rem)/1 'Raleway', sans-serif;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: #fff;
-    border: 2px solid rgba(255, 255, 255, 0.92);
-    border-radius: 10px;
-  }
+  /* one SVG, so the logo and tagline scale together and never wrap */
+  .footer__logo { display: block; width: 100%; max-width: 420px; }
+  .footer__logo img { display: block; width: 100%; height: auto; }
 
   .brand__line {
     margin: 1.4rem 0 0;
@@ -177,7 +154,6 @@ const year = new Date().getFullYear();
     color: rgba(255, 255, 255, 0.7);
   }
   .brand__rule { display: block; width: 62%; height: 10px; margin: 1rem 0; background: #FF2D5F; }
-  .brand__motto { margin: 0 0 1.6rem; font: 800 clamp(1.15rem, 1.55vw, 1.7rem)/1.15 'Raleway', sans-serif; color: #fff; }
 
   .socials { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.9rem; }
   .social {
