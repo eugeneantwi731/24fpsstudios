@@ -1388,22 +1388,12 @@ aside::-webkit-scrollbar-thumb,aside *::-webkit-scrollbar-thumb{background-color
 
       <section class="panel log">
         <div class="ph"><h2>Recent changes</h2><a href="#history" data-admin>Full history <svg class="i"><use href="#arrow"/></svg></a></div>
-        <div class="row"><div class="t"><p><span class="who">Kofi</span> added <em>Kente Dreams</em> to Work as a draft</p></div><span class="when">2 days ago</span></div>
-        <div class="row"><div class="t"><p><span class="who">Nana Akua</span> moved <em>Christian Adu</em> to alumni</p></div><span class="when">3 days ago</span></div>
-        <div class="row"><div class="t"><p><span class="who">Samuel</span> pinned <em>Screening: Sunset Drive</em> on the Feed</p></div><span class="when">4 days ago</span></div>
-        <div class="row"><div class="t"><p><span class="who">You</span> updated the <em>Kobesh Pictures</em> logo</p></div><span class="when">1 week ago</span></div>
+        <div class="row"><div class="t"><p>Open Full history to see what changed.</p></div></div>
       </section>
     </div>
   </div>
 
-  <div class="totals">
-    <div class="tot"><span>Members</span><b>34</b>
-      <div class="bar"><i style="flex:20;background:var(--pink)"></i><i style="flex:10;background:var(--purple)"></i><i style="flex:4;background:var(--teal)"></i></div>
-      <div class="legend"><span><em>20</em>Students</span><span><em>10</em>Alumni</span><span><em>4</em>Faculty</span></div></div>
-    <div class="tot"><span>Projects</span><b>4</b><div class="legend"><span><em>1</em>draft</span></div></div>
-    <div class="tot"><span>Feed posts</span><b>36</b><div class="legend"><span><em>2</em>drafts</span></div></div>
-    <div class="tot"><span>Supporters</span><b>3</b></div>
-  </div>
+  <div class="totals" id="totals"></div>
 </section>
 <section class="view" data-view="settings" hidden><div class="page-h"><h1>Settings</h1><p>Your account, how the site works, and who can sign in to the admin.</p></div>
   <div class="set">
@@ -2412,7 +2402,7 @@ const WORKS=[{"id": 1, "slug": "sunset-drive", "title": "Sunset Drive", "type": 
 STORE("projects",WORKS);
 const FILM_TYPES=["2D Short","3D Short","Pilot","Music Video","Commercial","Motion Graphics","Comic","Illustration","Game","Other"];
 const WCOL={pink:"c-pink",teal:"c-teal",yellow:"c-yellow",purple:"c-purple"};
-let wkTab="all",wkSel=WORKS[0].id,wkEdit=false,wkDirty=false,wkNew=false,wkConfirm=false,wkMsg="";
+let wkTab="all",wkSel=WORKS[0]?WORKS[0].id:null,wkEdit=false,wkDirty=false,wkNew=false,wkConfirm=false,wkMsg="";
 const wkTabs=document.getElementById("wk-tabs"),wkList=document.getElementById("wk-list"),wkDet=document.getElementById("wk-detail"),wkWrap=document.getElementById("wk-wrap");
 const wkNextColor=()=>["pink","teal","yellow","purple"][WORKS.length%4];
 const coverImg=w=>w.cover==="slides"&&(w.slides||[]).length?w.slides[0].src:w.still;
@@ -2553,24 +2543,6 @@ const hsHash=h=>()=>{location.hash=h};
 // how to open it, and how to undo it. "no" says why a change cannot be undone.
 const wkBy=id=>WORKS.find(w=>w.id===id),memBy=n=>MEMBERS.find(m=>tmName(m).includes(n));
 const LOG=[
- {d:0,t:"10:12 AM",p:0,sec:"Supporters",what:"changed the *Eugene Antwi* card to full colour",key:"sp2",diff:[["Card style","Light","Full colour"]],open:hsOpenSup(2),undo:()=>{SUPS.find(x=>x.id===2).dark=false;spDraw()}},
- {d:0,t:"9:40 AM",p:0,sec:"Settings",what:"added *Ama Owusu* as an editor",key:"pp-ama",diff:[["Access","None","Editor"]],open:hsHash("#people"),undo:()=>{}},
- {d:0,t:"8:05 AM",p:1,sec:"Applications",what:"left a note on *Yaw Darko*'s application",key:"ap-yaw",diff:[["Note","None","Strong 3D portfolio, invite to the Blender jam"]],open:hsOpenApp("Yaw Darko"),undo:()=>{}},
- {d:1,t:"6:30 PM",p:2,sec:"Messages",what:"replied to *Workshop for our SHS art club*",key:"ms-shs",diff:[],open:hsOpenMsg("Workshop for our SHS art club"),no:"A reply that has been sent cannot be undone."},
- {d:1,t:"2:15 PM",p:0,sec:"Projects",what:"added *Toon Boom* to the tools on *Sunset Drive*",key:"wk1",diff:[["Tools","Krita, OpenToonz, DaVinci Resolve","Krita, OpenToonz, DaVinci Resolve, Toon Boom"]],open:hsOpenWork(1),undo:()=>{const w=wkBy(1);if(w){w.tools=w.tools.filter(t=>t!=="Toon Boom");wkDraw()}}},
- {d:2,t:"4:05 PM",p:1,sec:"Projects",what:"added *Kente Dreams* to Projects as a draft",key:"wk5",diff:[["Status","Not in Projects","Draft"]],open:hsOpenWork(5),undo:()=>{const w=wkBy(5);if(w){WORKS.splice(WORKS.indexOf(w),1);wkReset();wkSel=null;wkDraw();drDraw()}}},
- {d:2,t:"4:40 PM",p:1,sec:"Behind the scenes",what:"changed the caption on *3D jam*",key:"bt2",diff:[["Caption","lighting the robot","first lighting passes on the robot"]],open:()=>{btReset();btSel=2;location.hash="#bts";btWrap.classList.add("show-detail");btDraw()},undo:()=>{const b=btData().find(x=>x.id===2);if(b){b.text="lighting the robot";btDraw()}}},
- {d:3,t:"11:20 AM",p:2,sec:"Team",what:"moved *Christian Adu* to alumni",key:"tm-christian",diff:[["Status","Student","Alumni"]],open:hsOpenMember("Christian"),undo:()=>{const m=memBy("Christian");if(m){m.cat="student";tmDraw()}}},
- {d:4,t:"5:48 PM",p:3,sec:"Feed",what:"pinned *Screening: Sunset Drive* on the Feed",key:"fd-screening",diff:[["Pinned","No","Yes"]],open:hsHash("#feed"),undo:()=>{}},
- {d:4,t:"3:02 PM",p:2,sec:"Feed",what:"started *What we learned making Circuit*",key:"fd-circuit",diff:[["Status","Not on the Feed","Draft"]],open:hsHash("#feed"),undo:()=>{}},
- {d:7,t:"1:10 PM",p:0,sec:"Supporters",what:"updated the *Kobesh Pictures* logo",key:"sp3",diff:[["Logo","Previous logo","New logo"]],open:hsOpenSup(3),undo:()=>{}},
- {d:7,t:"12:44 PM",p:3,sec:"Feed",what:"started *Storyboard night recap*",key:"fd-recap",diff:[["Status","Not on the Feed","Draft"]],open:hsHash("#feed"),undo:()=>{}},
- {d:9,t:"10:00 AM",p:1,sec:"Team",what:"approved *Caleb Otu*'s profile",key:"tm-caleb",diff:[["Team page","Waiting for approval","Shown"]],open:hsOpenMember("Caleb"),undo:()=>{}},
- {d:12,t:"3:30 PM",p:0,sec:"Settings",what:"changed the Join form closing date",key:"set-join",diff:[["Closing date","15 Jan 2027","31 Jan 2027"]],open:hsHash("#join"),undo:()=>{}},
- {d:25,t:"7:15 PM",p:0,sec:"Projects",what:"published *Circuit*",key:"wk2",diff:[["Status","Draft","Published"]],open:hsOpenWork(2),undo:()=>{const w=wkBy(2);if(w){w.status="draft";wkDraw();drDraw()}}},
- {d:27,t:"4:40 PM",p:3,sec:"Messages",what:"marked *Free animation course?* as spam",key:"ms-spam",diff:[["Folder","New","Spam"]],open:hsHash("#messages"),undo:()=>{}},
- {d:38,t:"9:25 AM",p:0,sec:"Projects",what:"added *Sunset Drive* to Featured Works",key:"wk1",diff:[["Featured","No","Yes"]],open:hsOpenWork(1),undo:()=>{const w=wkBy(1);if(w){w.featured=false;wkFeature(w);wkDraw()}}},
- {d:41,t:"2:00 PM",p:1,sec:"Supporters",what:"added *GASA* to the About page",key:"sp1",diff:[["About page","Not shown","Shown"]],open:hsOpenSup(1),undo:()=>{}},
 ];
 const hsWho=document.getElementById("hs-who"),hsSec=document.getElementById("hs-sec"),hsList=document.getElementById("hs-list");
 let hsOpen=null,hsAsk=false;
@@ -2781,7 +2753,7 @@ wbOn("click",e=>{const sz=e.target.closest("[data-wb-size]"),cb=e.target.closest
   ed.querySelectorAll('font[size="7"]').forEach(f=>{const sp=document.createElement("span");sp.style.fontSize=next+"px";if(f.color)sp.style.color=f.color;while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp);sp.querySelectorAll("span").forEach(x=>{if(x.style.fontSize)x.style.fontSize=""})});
   const r=document.createRange();const last=ed.querySelector(`span[style*="font-size: ${next}px"]`);if(last){r.selectNodeContents(last);sel.removeAllRanges();sel.addRange(r);wbRange=r.cloneRange()}
   wbDirtyOn()},true);
-document.addEventListener("click",e=>{if(!e.target.closest(".wb-colw"))WBH.querySelectorAll(".wb-cols").forEach(p=>p.hidden=true)});
+document.addEventListener("click",e=>{if(!e.target.closest(".wb-colw"))WBH?.querySelectorAll(".wb-cols").forEach(p=>p.hidden=true)});
 
 
 
@@ -2789,7 +2761,7 @@ document.addEventListener("click",e=>{if(!e.target.closest(".wb-colw"))WBH.query
 const FT={article:["Article","ARTICLE","#6A35A8"],post:["Post","POST","#0A7E80"],clip:["Clip","CLIP","#C41E4A"],event:["Event","EVENT","#8A6000"],notice:["Notice","NOTICE","#B4531A"]};
 const EV_KINDS=["Screening","Workshop","Talk","Showcase","Jam","Meetup","Other"];
 const SRCS=[["site","This site"],["instagram","Instagram"],["tiktok","TikTok"],["youtube","YouTube"],["facebook","Facebook"],["x","X"],["blog","Medium or a blog"]];
-const IMG=k=>({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k];
+const IMG=k=>({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k];
 const im=k=>[{src:IMG(k),cap:""}];
 const FEED=[
  {id:1,type:"article",title:"How we storyboarded Sunset Drive in one weekend",excerpt:"Three nights, forty panels and one very long group call. What worked, what we cut, and the template we now use for every short.",author:"Lois Dekalu",date:"2026-12-18",status:"published",pin:false,images:im("sunset"),source:"site",link:"",body:[{t:"text",html:"<p>We gave ourselves one weekend. By Sunday night we had forty panels and a timing we were happy with.</p>"}]},

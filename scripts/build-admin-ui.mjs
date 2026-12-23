@@ -30,6 +30,14 @@ s = s.replaceAll('"https://24fpsstudios.com/submit-profile?invite="+a.id+"x7k2"'
 swap('if(on("[data-tm-approve]")){let id;', 'if(on("[data-tm-approve]")){API.team(p.uid,"approve",Object.assign({},p.draft,d),p.kind==="update"?{mergeInto:MEMBERS.find(x=>x.id===p.member).uid}:{});return}\n  if(0){let id;');
 swap('if(on("[data-tm-reject]")){', 'if(on("[data-tm-reject]")){API.team(p.uid,"turn-down");return;');
 swap('link=`https://24fpsstudios.com/member-form?edit=${p.token}`;\n    box.innerHTML', 'link=`${SITE}/member-form?edit=${p.token}`;\n    box.innerHTML');
+// The screens must cope with lists that start empty.
+between('const LOG=[', '\n];', 'const LOG=[');
+// Dashboard: no made-up changes or totals. The totals are counted when the page opens.
+s = s.replace(/(<a href="#history" data-admin>Full history[^\n]*\n)(?:\s*<div class="row"><div class="t"><p><span class="who">[^\n]*\n)+/, '$1        <div class="row"><div class="t"><p>Open Full history to see what changed.</p></div></div>\n');
+between('<div class="totals">', '</section>\n<section class="view" data-view="settings"', '<div class="totals" id="totals"></div>\n');
+swap('WBH.querySelectorAll(".wb-cols")', 'WBH?.querySelectorAll(".wb-cols")');
+swap('wkSel=WORKS[0].id,', 'wkSel=WORKS[0]?WORKS[0].id:null,');
+swap('({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k]', '({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k]');
 swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');
 swap('if(on("[data-ac-copy]")){', 'if(on("[data-ac-copy]")){API.ask(p);');
 swap('m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";', 'if(files.length){alert("Attachments cannot be sent yet. Remove them and add a link instead.");return}\n    API.mail(m.email,"Re: "+m.subject,body.innerText).then(ok=>{if(!ok)return;m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";');

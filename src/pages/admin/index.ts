@@ -14,9 +14,20 @@ const LISTS={};
 window.STORE=(key,list)=>{
   const saved=STORED[key];
   if(saved){if(list instanceof Set){list.clear();saved.data.forEach(x=>list.add(x))}else list.splice(0,list.length,...saved.data)}
+  // The prototype's examples are made up and must never be published. Its supporters are real.
+  else if(key!=='supporters'){if(list instanceof Set)list.clear();else list.splice(0)}
   LISTS[key]={list,version:saved?saved.version:0};
   return list;
 };
+addEventListener('load',()=>{
+  const box=document.getElementById('totals');if(!box)return;
+  const items=k=>[...(LISTS[k]?.list??[])];
+  const drafts=k=>{const n=items(k).filter(x=>x.status!=='published').length;return n?'<div class="legend"><span><em>'+n+'</em>'+(n>1?'drafts':'draft')+'</span></div>':''};
+  const cats=c=>DATA.members.filter(m=>m.cat===c).length;
+  const tot=(label,n,extra='')=>'<div class="tot"><span>'+label+'</span><b>'+n+'</b>'+extra+'</div>';
+  box.innerHTML=tot('Members',DATA.members.length,'<div class="legend"><span><em>'+cats('student')+'</em>Students</span><span><em>'+cats('alumni')+'</em>Alumni</span><span><em>'+cats('faculty')+'</em>Faculty</span></div>')
+    +tot('Projects',items('projects').length,drafts('projects'))+tot('Feed posts',items('feed').length,drafts('feed'))+tot('Supporters',items('supporters').length);
+});
 // Whatever a screen changed is saved a moment later.
 const snap=l=>JSON.stringify([...l]);
 let busy=false;
