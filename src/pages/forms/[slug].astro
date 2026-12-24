@@ -39,7 +39,7 @@ const json = JSON.stringify({ form: shared, token: open ? token : '', robotKey: 
 <body>
   <Fragment set:html={sprite} />
   <header><a href="/" aria-label="24fps home"><img src="/images/24fps-footer-logo.svg" alt="24fps" /></a></header>
-  <main><div class="fsx" id="form"></div><p class="note" role="alert" id="note"></p><div id="robot"></div></main>
+  <main><div class="fsx" id="form"></div><p class="note" role="alert" id="note"></p><div id="robot"></div><p class="legal"><a href="/privacy">Privacy</a></p></main>
   <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <script type="application/json" id="data" is:inline set:html={json}></script>
   <script>
@@ -55,6 +55,7 @@ const json = JSON.stringify({ form: shared, token: open ? token : '', robotKey: 
     main{padding:28px 0 60px;text-align:center}
     .note{color:#A3163E;font-weight:800;margin:14px 20px 0}
     #website{position:absolute;left:-9999px}
+    .legal{margin-top:18px;font-size:13px;font-weight:700}.legal a{color:#888}
   </style>
 </body>
 </html>

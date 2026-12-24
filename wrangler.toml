@@ -7,6 +7,8 @@ compatibility_flags = ["nodejs_compat"]
 PUBLIC_SUPABASE_URL = "https://nxhtannzwwrlgfgdxnvw.supabase.co"
 PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54aHRhbm56d3dybGdmZ2R4bnZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4ODY3NzEsImV4cCI6MjA5NTQ2Mjc3MX0.aN5T5PgWQ4LyBU0iiGnZjxcyt6aIo3vnWfBDT3Xj_dY"
 ADMIN_BASE_URL = "https://admin.24fpsstudios.com"
+# The public half of the Turnstile bot check; TURNSTILE_SECRET is a secret in Cloudflare.
+TURNSTILE_SITE_KEY = "0x4AAAAAAG_T0t_vq-PlqSrF"
 
 # Sign-in sessions for the live admin.
 [[kv_namespaces]]

@@ -1,0 +1,31 @@
+---
+export const prerender = false;
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteDetails } from '../lib/public/content';
+
+const { contact } = await siteDetails((Astro.locals as any).runtime?.env);
+---
+
+<BaseLayout title="Privacy" description="What 24fps keeps when you use this website, and why.">
+  <main class="pv">
+    <h1>Privacy</h1>
+    <h2>What we keep</h2>
+    <p>Only what you type into our forms: applications to join, member profiles, messages and answers to other forms, including any files you attach.</p>
+    <h2>Why</h2>
+    <p>To answer you, run the crew and show member profiles on the Team page. We do not sell it or use it for advertising.</p>
+    <h2>Who sees it</h2>
+    <p>The 24fps team who run this website. It is stored with Supabase and Cloudflare, and our email is sent through Zoho.</p>
+    <h2>Bot check</h2>
+    <p>Some forms use Cloudflare Turnstile to tell people from robots. Cloudflare's <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">Turnstile Privacy Addendum</a> explains what it processes.</p>
+    <h2>Your choices</h2>
+    <p>To see, correct or delete what we hold about you, write to <a href={`mailto:${contact}`}>{contact}</a>.</p>
+  </main>
+</BaseLayout>
+
+<style>
+  .pv { max-width: 720px; margin: 0 auto; padding: 8rem 24px 5rem; line-height: 1.7; }
+  .pv h1 { font-size: 2.6rem; font-weight: 900; line-height: 1.1; }
+  .pv h2 { font-size: 1.2rem; font-weight: 800; margin-top: 2rem; }
+  .pv p { margin-top: 0.5rem; }
+  .pv a { color: #E8386D; font-weight: 700; }
+</style>

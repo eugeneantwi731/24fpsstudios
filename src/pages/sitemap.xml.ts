@@ -6,7 +6,7 @@ import { loadProjects } from '../lib/public/projects-data';
 
 export const prerender = false;
 
-const PAGES = ['/', '/about', '/projects', '/feed', '/team', '/join'];
+const PAGES = ['/', '/about', '/projects', '/feed', '/team', '/join', '/privacy'];
 
 export const GET: APIRoute = async ({ locals, site }) => {
   const env = (locals as any).runtime?.env;
