@@ -34,16 +34,13 @@
   root.querySelector('.photo button').addEventListener('click', () => pick.click());
   pick.addEventListener('change', () => {
     const file = pick.files[0];
+    pick.value = ''; // so the same photo can be chosen again
     if (!file) return;
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height), c = document.createElement('canvas');
-      c.width = c.height = Math.min(600, side);
-      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
-      photo = c.toDataURL('image/jpeg', 0.86);
+    window.cropPhoto(file, (cropped) => {
+      photo = cropped;
       face(photo);
-    };
-    img.src = URL.createObjectURL(file);
+      $('savebar').classList.add('show');
+    });
   });
 
   // ── the site, the join form and messages ──

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import page from '../../admin-ui/admin.html?raw';
 import screens from '../../admin-ui/pages.js?raw';
+import cropper from '../../admin-ui/crop.js?raw';
 import { historyView } from '../../lib/admin/history-view';
 import { canManage, isAdmin } from '../../lib/admin/permissions';
 import { site as siteDetails } from '../../lib/public/site';
@@ -156,7 +157,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
   const stored = Object.fromEntries(saved.map((r: any) => [r.key, { data: r.data, version: r.version }]));
-  const script = `const DATA=${json({ ...data, ...extra })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${screens}`;
+  const script = `const DATA=${json({ ...data, ...extra })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${cropper}${screens}`;
   return new Response(page.replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });

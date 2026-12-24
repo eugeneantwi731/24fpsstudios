@@ -31,7 +31,19 @@ document.querySelectorAll<HTMLButtonElement>('[data-peek]').forEach((b) => b.add
 }));
 
 const login = form('l-form'), reset = form('r-form'), set = form('p-form');
-const swap = (forgot: boolean) => { if (login && reset) { login.hidden = forgot; reset.hidden = !forgot; } };
+const swap = (forgot: boolean) => {
+  if (!login || !reset) return;
+  login.hidden = forgot;
+  reset.hidden = !forgot;
+  if (!forgot) return;
+  // Start clean, with whatever was already typed on the sign-in card.
+  message(reset, '.l-ok', '');
+  const typed = document.getElementById('l-mail') as HTMLInputElement | null;
+  const field = document.getElementById('r-mail') as HTMLInputElement | null;
+  if (typed && field) field.value = typed.value;
+};
+// A message is about what was sent: typing something else clears it.
+[login, reset].forEach((f) => f?.addEventListener('input', () => message(f, '.l-ok', '')));
 document.getElementById('l-forgot')?.addEventListener('click', (e) => { e.preventDefault(); swap(true); });
 document.getElementById('r-back')?.addEventListener('click', () => swap(false));
 if (new URLSearchParams(location.search).has('forgot')) swap(true);
