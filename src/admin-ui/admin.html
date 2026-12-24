@@ -2221,8 +2221,8 @@ tmDet.addEventListener("click",e=>{const on=s=>e.target.closest(s);
     p.asked="today";p.prev=null;tmNote="";tmDraw();
     const w=tmDet.querySelector(".tm-note.is-wait span");if(w)w.insertAdjacentHTML("afterbegin","<b>Message copied.</b> Paste it into WhatsApp or anywhere you like. ");return}
 });
-tmDet.addEventListener("change",e=>{const f=e.target.closest('.tm-ph input[type="file"]');if(!f||!f.files[0])return;const file=f.files[0];f.value="";cropPhoto(file,url=>{
-  document.getElementById("tm-form").dataset.photo=url;tmDet.querySelectorAll(".tm-ph .tm-photo,.tm-top .tm-photo").forEach(ph=>{ph.querySelector("img")?.remove();const i=document.createElement("img");i.src=url;i.alt="";ph.append(i)});tmMarkDirty()})});
+tmDet.addEventListener("change",e=>{const f=e.target.closest('.tm-ph input[type="file"]');if(!f||!f.files[0])return;const url=URL.createObjectURL(f.files[0]);
+  document.getElementById("tm-form").dataset.photo=url;tmDet.querySelectorAll(".tm-ph .tm-photo,.tm-top .tm-photo").forEach(ph=>{ph.querySelector("img")?.remove();const i=document.createElement("img");i.src=url;i.alt="";ph.append(i)});tmMarkDirty()});
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-tm-goto]");if(g){e.preventDefault();tmTab="all";tmSel=+g.dataset.tmGoto;tmNote="";tmDraw();return}
   const o=e.target.closest("[data-open-tm]");if(o){tmTab="pending";tmSel=o.dataset.openTm;tmNew=false;tmNote="";tmWrap.classList.add("show-detail");tmDraw();return}

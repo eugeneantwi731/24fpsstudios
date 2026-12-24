@@ -60,7 +60,7 @@ describe('emailing an applicant', () => {
   });
   it('says why when email is not set up, and logs the failure', async () => {
     const d = db();
-    expect(await emailApplicant(d, {}, actor, 'a1', 'Hello', 'Hi')).toEqual({ ok: false, error: 'Email is not set up yet.' });
+    expect(await emailApplicant(d, {}, actor, 'a1', 'Hello', 'Hi')).toEqual({ ok: false, error: 'Email is not set up yet: GMAIL_USER and GMAIL_APP_PASSWORD are missing.' });
     expect(d.tables.join_submission_emails[0].status).toBe('failed');
   });
   it('stops an empty subject or message', async () => {

@@ -22,6 +22,22 @@
   face(me.photo);
   [$('f-name').value, $('f-last').value] = names(me.fullName); $('f-mail').value = me.email; $('f-role').value = me.roleLine;
   root.querySelector('#account .box.locked').textContent = me.username;
+
+  // Says why, when email is not arriving.
+  const test = document.createElement('button'), said = document.createElement('p');
+  test.type = 'button'; test.className = 'btn2 ghost'; test.textContent = 'Send me a test email';
+  test.style.cssText = 'margin-top:10px';
+  said.setAttribute('role', 'status');
+  said.style.cssText = 'margin-top:8px;font-size:13.5px;font-weight:700;overflow-wrap:anywhere';
+  $('f-mail').closest('.box').after(test, said);
+  test.addEventListener('click', async () => {
+    test.disabled = true;
+    said.textContent = 'Sending…';
+    const { ok, out } = await post('/api/admin/test-email', {});
+    said.textContent = ok ? out.message : out.error || 'That did not send.';
+    said.style.color = ok ? '#0A6668' : '#A3163E';
+    test.disabled = false;
+  });
   const notices = [...root.querySelectorAll('#account .swrow input')];
   [me.notifyApps, me.notifyMessages, me.notifyProfiles].forEach((on, i) => { notices[i].checked = on; });
   const when = root.querySelector('#account select');
@@ -34,13 +50,14 @@
   root.querySelector('.photo button').addEventListener('click', () => pick.click());
   pick.addEventListener('change', () => {
     const file = pick.files[0];
-    pick.value = ''; // so the same photo can be chosen again
     if (!file) return;
-    window.cropPhoto(file, (cropped) => {
-      photo = cropped;
+    const reader = new FileReader();
+    reader.onload = () => {
+      photo = reader.result;
       face(photo);
       $('savebar').classList.add('show');
-    });
+    };
+    reader.readAsDataURL(file);
   });
 
   // ── the site, the join form and messages ──

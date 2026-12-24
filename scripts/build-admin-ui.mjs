@@ -79,9 +79,8 @@ s = s.replace('</style>', () => '.tm-note .btn2{height:auto;min-height:40px;max-
 // Signing in has its own page. The design's screen covered the admin until its script had run.
 swap('<div class="login" id="login">', '<div class="login" id="login" hidden>');
 swap('function gate(){L.hidden=signedIn()}', 'function gate(){L.hidden=true}');
-// A member's photo is cropped before it is used.
-swap('if(!f||!f.files[0])return;const url=URL.createObjectURL(f.files[0]);', 'if(!f||!f.files[0])return;const file=f.files[0];f.value="";cropPhoto(file,url=>{');
-swap('i.src=url;i.alt="";ph.append(i)});0});', 'i.src=url;i.alt="";ph.append(i)});tmMarkDirty()})});');
+// The Save bar checks for changes before the chosen photo is in place, so check again after.
+swap('i.src=url;i.alt="";ph.append(i)});0});', 'i.src=url;i.alt="";ph.append(i)});tmMarkDirty()});');
 swap('wkSel=WORKS[0].id,', 'wkSel=WORKS[0]?WORKS[0].id:null,');
 swap('({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k]', '({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k]');
 swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');

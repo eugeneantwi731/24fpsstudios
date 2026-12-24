@@ -96,19 +96,21 @@ async function sendWithGmail(
   env: { GMAIL_USER?: string; GMAIL_APP_PASSWORD?: string },
   message: { to: string; subject: string; html: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) return { ok: false, error: 'Email is not set up yet.' };
+  const missing = (['GMAIL_USER', 'GMAIL_APP_PASSWORD'] as const).filter((name) => !env[name]);
+  if (missing.length) return { ok: false, error: `Email is not set up yet: ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} missing.` };
   try {
     // Loaded here because it needs Cloudflare's sockets, which only exist when deployed.
     const { WorkerMailer } = await import('worker-mailer');
     const mailer = await WorkerMailer.connect({
       host: 'smtp.gmail.com', port: 587, secure: false, startTls: true, authType: 'plain',
-      credentials: { username: env.GMAIL_USER, password: env.GMAIL_APP_PASSWORD },
+      credentials: { username: env.GMAIL_USER!, password: env.GMAIL_APP_PASSWORD! },
     });
-    await mailer.send({ from: { name: '24fps', email: env.GMAIL_USER }, to: { email: message.to }, subject: message.subject, html: message.html });
+    await mailer.send({ from: { name: '24fps', email: env.GMAIL_USER! }, to: { email: message.to }, subject: message.subject, html: message.html });
     return { ok: true };
   } catch (err) {
     console.error('[email] Gmail send failed:', err);
-    return { ok: false, error: 'Could not send through Gmail.' };
+    // Only signed-in admins ever see this reason; public pages just log it.
+    return { ok: false, error: `Could not send through Gmail: ${String((err as Error)?.message ?? err).slice(0, 200)}` };
   }
 }
 

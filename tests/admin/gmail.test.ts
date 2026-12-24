@@ -22,10 +22,10 @@ describe('sending through the Gmail account the site already has', () => {
 
   it('says so when Gmail refuses', async () => {
     refuse = true;
-    expect(await sendEmail(gmail, message)).toEqual({ ok: false, error: 'Could not send through Gmail.' });
+    expect(await sendEmail(gmail, message)).toEqual({ ok: false, error: 'Could not send through Gmail: bad password' });
   });
 
   it('says email is not set up with neither', async () => {
-    expect(await sendEmail({}, message)).toEqual({ ok: false, error: 'Email is not set up yet.' });
+    expect(await sendEmail({}, message)).toEqual({ ok: false, error: 'Email is not set up yet: GMAIL_USER and GMAIL_APP_PASSWORD are missing.' });
   });
 });
