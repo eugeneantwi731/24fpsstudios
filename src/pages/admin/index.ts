@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import page from '../../admin-ui/admin.html?raw';
 import screens from '../../admin-ui/pages.js?raw';
 import cropper from '../../admin-ui/crop.js?raw';
+import updater from '../../admin-ui/refresh.js?raw';
 import { historyView } from '../../lib/admin/history-view';
 import { canManage, isAdmin } from '../../lib/admin/permissions';
 import { site as siteDetails } from '../../lib/public/site';
@@ -85,7 +86,7 @@ window.STORE=(key,list)=>{
   LISTS[key]={list,version:saved?saved.version:0};
   return list;
 };
-addEventListener('load',()=>{
+const drawTotals=()=>{
   const box=document.getElementById('totals');if(!box)return;
   const items=k=>[...(LISTS[k]?.list??[])];
   const drafts=k=>{const n=items(k).filter(x=>x.status!=='published').length;return n?'<div class="legend"><span><em>'+n+'</em>'+(n>1?'drafts':'draft')+'</span></div>':''};
@@ -95,12 +96,15 @@ addEventListener('load',()=>{
   const tot=(label,n,extra='')=>'<div class="tot"><span>'+label+'</span><b>'+n+'</b>'+extra+'</div>';
   box.innerHTML=tot('Members',DATA.members.length,bar+'<div class="legend"><span><em>'+cats('student')+'</em>Students</span><span><em>'+cats('alumni')+'</em>Alumni</span><span><em>'+cats('faculty')+'</em>Faculty</span></div>')
     +tot('Projects',live('projects'),drafts('projects'))+tot('Feed posts',live('feed'),drafts('feed'))+tot('Supporters',items('supporters').length);
-});
-addEventListener('load',()=>{
-  const row=document.querySelector('.panel.log .row');if(!row||!DATA.history.entries.length)return;
+};
+addEventListener('load',drawTotals);
+const drawRecent=()=>{
+  const rows=[...document.querySelectorAll('.panel.log:not(.hs-grp) .row')];if(!rows.length||!DATA.history.entries.length)return;
+  const [row,...rest]=rows;rest.forEach(r=>r.remove());
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   row.outerHTML=DATA.history.entries.slice(0,4).map(r=>'<div class="row"><div class="t"><p><span class="who">'+esc(r.p?DATA.history.people[r.p]:'You')+'</span> '+esc(r.what).replace(/\\*(.+?)\\*/g,'<em>$1</em>')+'</p></div><span class="when">'+(r.d===0?'Today':r.d===1?'Yesterday':r.d+' days ago')+'</span></div>').join('');
-});
+};
+addEventListener('load',drawRecent);
 // Whatever a screen changed is saved a moment later.
 const snap=(l,key)=>{
   let all=[...l];
@@ -111,6 +115,7 @@ const snap=(l,key)=>{
 let busy=false;
 const sync=async()=>{
   if(busy)return;busy=true;
+  let stale=false;
   for(const [key,x] of Object.entries(LISTS)){
     if(DATA.filesReady&&x.last!==undefined&&snap(x.list,key)!==x.last)await moveFiles([...x.list]);
     const now=snap(x.list,key);
@@ -119,22 +124,23 @@ const sync=async()=>{
     const res=await fetch('/api/admin/store',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"key":'+JSON.stringify(key)+',"version":'+x.version+',"data":'+now+'}'}).catch(()=>null);
     const out=res?await res.json().catch(()=>({})):{};
     if(res&&res.ok){x.version=out.version;x.last=now}
-    else if(res&&res.status===409){alert(out.error);location.reload()}
+    else if(res&&res.status===409){alert(out.error);stale=true}
     else if(!x.warned){x.warned=true;alert(out.error||'That did not save. Keep this page open and check your connection.')}
   }
   await syncAnswers();
   busy=false;
+  if(stale)await refresh();
 };
 addEventListener('load',()=>{sync();setInterval(sync,1500)});
 addEventListener('beforeunload',e=>{if(Object.entries(LISTS).some(([key,x])=>x.last!==undefined&&snap(x.list,key)!==x.last)){sync();e.preventDefault()}});
 window.API=(()=>{
-  const send=async(url,fields,quiet)=>{
+  const send=async(url,fields,redraw)=>{
     const body=new FormData();
     for(const [k,v] of Object.entries(fields)) [].concat(v).forEach(x=>body.append(k,x??''));
     const res=await fetch(url,{method:'POST',body}).catch(()=>null);
     const out=res?await res.json().catch(()=>({})):{};
-    if(!res||!res.ok){alert(out.error||'That did not save. Please try again.');location.reload();return false}
-    if(!quiet)return true;location.reload();return true;
+    if(!res||!res.ok){alert(out.error||'That did not save. Please try again.');await refresh();return false}
+    if(redraw)await refresh();return true;
   };
   // Phone photos are large: made smaller before they are sent.
   const shrink=src=>new Promise(done=>{const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.86))};img.onerror=()=>done('');img.src=src});
@@ -151,23 +157,28 @@ window.API=(()=>{
       let out=res?await res.json().catch(()=>({})):{};
       if(out.reason==='newer_change'){if(!confirm(out.error+' Undo anyway?'))return;res=await go(true);out=res?await res.json().catch(()=>({})):{}}
       if(!res||!res.ok)alert(out.error||'That could not be undone.');
-      location.reload();
+      await refresh();
     },
     ask:async(p,subject,body)=>{
       if(!(await send('/api/admin/team/'+p.uid,{action:'ask',token:p.token})))return;
       if(body&&!(await mail(p.draft?p.draft.email:p.data.email,subject,body)))alert('Their link is open. Use Copy message to send it another way.');
-      if(body)location.reload();
+      if(body){await refresh();window.saved()}
     },
     app:(uid,fields,reload)=>send('/api/admin/applications/'+uid,fields,reload),
     team:async(uid,action,p,extra)=>{
       const f={action,...extra};
+      // Saving someone already listed changes nothing the screen does not show, so it stays put.
+      const stay=uid&&action==='save';
+      if(!stay){tmEditing=false;tmDirty=false;tmNew=false;tmConfirm=false;tmNote=''}
       if(p&&/^(data|blob):/.test(p.photo||''))f.photo=await shrink(p.photo);
       if(p)Object.assign(f,{name:((p.first||'')+' '+(p.last||'')).trim(),nickname:p.nick,category:p.cat,program:p.program,role:p.role,
         expertise:p.tags||[],bio:p.bio,email:p.email,portfolio:p.portfolio,socials:p.socials||[],removePhoto:p.photo===''?'yes':'',shown:p.shown===false?'':'on'});
-      // Saving someone already listed changes nothing the screen does not show, so it stays put.
-      const stay=uid&&action==='save';
       const done=await send(uid?'/api/admin/team/'+uid:'/api/admin/team',f,!stay);
       if(stay&&done){window.saved();if(DATA.forms[uid])Object.assign(DATA.forms[uid].row,{name:f.name,nickname:f.nickname,category:f.category,program:f.program,role:f.role,expertise:f.expertise,bio:f.bio,email:f.email,portfolio:f.portfolio,socials:f.socials})}
+      else if(done){
+        if(action==='add'){const m=MEMBERS.find(x=>tmName(x)===f.name);if(m){tmTab='all';tmSel=m.id;tmDraw()}}
+        window.saved();
+      }
       return done;
     },
   };
@@ -227,7 +238,9 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
   const stored = Object.fromEntries(saved.filter((r: any) => r.key !== 'form-answers').map((r: any) => [r.key, { data: r.data, version: r.version }]));
-  const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${cropper}${screens}`;
+  const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}`;
+  // The open screens ask for this to update themselves.
+  if (url.searchParams.has('data')) return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   return new Response(page.replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });

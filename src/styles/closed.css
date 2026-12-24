@@ -1,0 +1,10 @@
+/* A closed form: its own sticker, faded, with the stamp across the lower corner. */
+.closed-stk { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
+.closed-stk img { opacity: .55; filter: saturate(.7); }
+/* The design's rubber stamp. */
+.closed-stk .fsx-stamp { position: absolute; left: 66%; top: 74%; width: min(48%, 210px); height: auto; transform: translate(-50%, -50%) rotate(-9deg); filter: drop-shadow(0 2px 0 rgba(233,41,93,.12)); }
+.closed-msg { max-width: 520px; margin: 0 auto; padding: 0 20px; text-align: center; font-size: 1.15rem; font-weight: 700; line-height: 1.6; }
+/* With no form to fill, the footer still sits at the bottom of the screen. */
+.page--closed { display: flex; flex-direction: column; }
+.page--closed > * { width: 100%; }
+.page--closed > .site-footer { margin-top: auto; }

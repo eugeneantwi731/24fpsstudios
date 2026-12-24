@@ -46,7 +46,9 @@ function words() {
   const intro = document.querySelector('.hero__sub');
   if (intro && data.intro) intro.textContent = data.intro;
   text(document.querySelector('#submit-btn .submit-btn__label, #go-to-review-btn .submit-btn__label'), data.button);
-  text(document.querySelector('.success-text'), data.thanks);
+  // The thank-you is replaced whole, or the page's own paragraph would follow it.
+  const done = document.querySelector('.success-text');
+  if (done && data.thanks) done.textContent = data.thanks;
 }
 
 const locked = () => Object.fromEntries(Object.entries(CHOICES).map(([id, [input, codes]]) => {

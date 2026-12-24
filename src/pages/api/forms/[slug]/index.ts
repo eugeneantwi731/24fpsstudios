@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../../../lib/supabase-admin';
 import { changeAnswers, saved } from '../../../../lib/public/content';
-import { checkAnswers, formLive, linkOpens } from '../../../../lib/public/forms';
+import { checkAnswers, copyEmail, formLive, linkOpens } from '../../../../lib/public/forms';
 import { passesBotCheck } from '../../../../lib/public/turnstile';
 import { paragraphs, sendEmail } from '../../../../lib/admin/email';
 
@@ -45,13 +45,13 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
 
   // The answer is saved: email trouble is only logged.
   const lines = form.fields.filter((q: any) => q.id in checked.answers).map((q: any) => `${q.label}: ${flat(checked.answers[q.id])}`).join('\n');
-  const mail = (to: string, subject: string, body: string) => sendEmail(env, { to, subject, html: paragraphs(body) })
+  const mail = (to: string, subject: string, html: string) => sendEmail(env, { to, subject, html })
     .then((r: any) => { if (!r.ok) console.error('[forms]', r.error); })
     .catch((e) => console.error('[forms]', e));
   const jobs = String(form.notify ?? '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5)
-    .map((to) => mail(to, `New answer: ${form.title}`, lines));
+    .map((to) => mail(to, `New answer: ${form.title}`, paragraphs(lines)));
   const theirs = form.fields.find((q: any) => q.type === 'email' && checked.answers[q.id]);
-  if (form.copy && theirs) jobs.push(mail(checked.answers[theirs.id], `Your answers: ${form.title}`, `${form.thanks}\n\n${lines}`));
+  if (form.copy && theirs) jobs.push(mail(checked.answers[theirs.id], `Your answers to ${form.title}`, copyEmail(form, checked.answers)));
   const all = Promise.all(jobs);
   const wait = (locals as any).runtime?.ctx?.waitUntil;
   if (wait) (locals as any).runtime.ctx.waitUntil(all);

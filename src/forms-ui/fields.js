@@ -31,7 +31,7 @@ export function wire({ box, form, R, draw, note, upload, onSend }) {
 
   box.addEventListener('input', (e) => {
     const t = e.target, id = t.dataset.pv;
-    if (!id) return;
+    if (!id || t.matches('[data-pvcb-in]')) return;
     if (t.type === 'file') return send(id, t.files[0]);
     if (t.hasAttribute('data-pv-other')) fmPv[id + '~'] = t.value;
     else if (t.dataset.pvPart) set(id, { ...fmPv[id], [t.dataset.pvPart]: t.value });
@@ -50,6 +50,56 @@ export function wire({ box, form, R, draw, note, upload, onSend }) {
   box.addEventListener('keydown', (e) => {
     const tag = e.target.closest('[data-pv-tagin]');
     if (tag && e.key === 'Enter') { e.preventDefault(); addTag(tag.dataset.pvTagin); }
+  });
+
+  // A long list with "Other": type to narrow it down, or type your own answer.
+  const attr = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const parts = (cb) => ({ id: cb.dataset.pvcb, list: cb.querySelector('.fsx-ddl'), input: cb.querySelector('[data-pvcb-in]') });
+  function open(cb, typed) {
+    const { id, list, input } = parts(cb);
+    const q = form.fields.find((x) => x.id === id), t = typed.trim(), low = t.toLowerCase();
+    const hits = q.opts.filter(Boolean).filter((o) => !low || o.toLowerCase().includes(low));
+    const mark = (o) => { const i = low ? o.toLowerCase().indexOf(low) : -1; return i < 0 ? attr(o) : `${attr(o.slice(0, i))}<b>${attr(o.slice(i, i + t.length))}</b>${attr(o.slice(i + t.length))}`; };
+    let html = hits.map((o) => `<button type="button" role="option" data-pvcb-pick="${attr(o)}" aria-selected="${o === fmPv[id]}">${mark(o)}</button>`).join('');
+    if (t && !q.opts.some((o) => o.toLowerCase() === low)) html += `<button type="button" role="option" class="fsx-use" data-pvcb-pick="${attr(t)}"><span>Use </span>“${attr(t)}”</button>`;
+    list.innerHTML = html; list.hidden = !html; cb.classList.toggle('open', !!html); input.setAttribute('aria-expanded', !!html);
+  }
+  const shut = (cb) => { const { list, input } = parts(cb); cb.classList.remove('open'); list.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+  function choose(cb, value) {
+    const { id, input } = parts(cb);
+    set(id, value); input.value = value; shut(cb);
+    if (form.fields.some((x) => x.when?.q === id)) draw();
+  }
+  box.addEventListener('mousedown', (e) => { if (e.target.closest('.fsx-cb .fsx-ddl, [data-pvcb-tog]')) e.preventDefault(); });
+  box.addEventListener('focusout', (e) => { const cb = e.target.closest('[data-pvcb]'); if (cb && !cb.contains(e.relatedTarget)) shut(cb); });
+  box.addEventListener('click', (e) => {
+    const cb = e.target.closest('[data-pvcb]');
+    if (!cb) return;
+    const pick = e.target.closest('[data-pvcb-pick]');
+    if (pick) return choose(cb, pick.dataset.pvcbPick);
+    const { id, input } = parts(cb);
+    if (e.target.closest('[data-pvcb-tog]')) { if (cb.classList.contains('open')) return shut(cb); open(cb, ''); return input.focus(); }
+    if (e.target === input && !cb.classList.contains('open')) open(cb, form.fields.find((x) => x.id === id).opts.includes(input.value) ? '' : input.value);
+  });
+  box.addEventListener('input', (e) => {
+    const cb = e.target.matches('[data-pvcb-in]') && e.target.closest('[data-pvcb]');
+    if (!cb) return;
+    fmPv[cb.dataset.pvcb] = e.target.value; fmPv['!' + cb.dataset.pvcb] = '';
+    open(cb, e.target.value);
+  });
+  box.addEventListener('keydown', (e) => {
+    const cb = e.target.matches('[data-pvcb-in]') && e.target.closest('[data-pvcb]');
+    if (!cb) return;
+    const shown = cb.classList.contains('open'), all = [...parts(cb).list.querySelectorAll('button')];
+    let at = all.findIndex((b) => b.classList.contains('act'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!shown) return open(cb, '');
+      all.forEach((b) => b.classList.remove('act'));
+      at = e.key === 'ArrowDown' ? Math.min(all.length - 1, at + 1) : Math.max(0, at - 1);
+      all[at]?.classList.add('act'); all[at]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && shown && at >= 0) { e.preventDefault(); choose(cb, all[at].dataset.pvcbPick); }
+    else if (e.key === 'Escape' || e.key === 'Tab') shut(cb);
   });
 
   box.addEventListener('click', (e) => {

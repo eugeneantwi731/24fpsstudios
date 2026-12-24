@@ -285,6 +285,8 @@ nameParts();
       form.style.display = 'none';
       document.getElementById('hero-inner')!.querySelector('.hero__logo')!.parentElement!.style.padding = '0';
       successState.style.display = 'block';
+      // "Fill this in" no longer applies once it has been sent.
+      document.querySelector<HTMLElement>('.hero__sub')!.hidden = true;
       window.scrollTo({ top: 0, behavior: 'smooth' });
       requestAnimationFrame(() => requestAnimationFrame(() => successState.classList.add('is-visible')));
     } catch (err: any) {

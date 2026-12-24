@@ -18,6 +18,8 @@ const between = (start, end, to) => {
 between('const APPS=[', 'function apDraw', 'const APPS=DATA.apps;\n' + s.slice(s.indexOf('const APPS=['), s.indexOf('function apDraw')).replace(/^const APPS=\[[\s\S]*?\n\];?\n/, ''));
 between('const MEMBERS=[', '\n', 'const MEMBERS=DATA.members;');
 between('const PENDING_RAW=[', 'const PENDING=', 'const PENDING_RAW=DATA.pending;\n');
+// The design's sample link codes are guessable; keep the real one sent with each profile.
+between('const PENDING=PENDING_RAW.map(', '\n', 'const PENDING=PENDING_RAW;\n');
 between('const ME={', '\n', 'const ME=DATA.me;');
 
 // Applications
@@ -116,7 +118,8 @@ keep('let TRASH=[],', '\n', 'trash', 'TRASH');
 swap('let FORMS=[', 'let FORMS=FM_DEMO=[');
 keep('let FORMS=FM_DEMO=[', '\n];', 'forms', 'FORMS');
 swap('let FORMS=FM_DEMO=[', 'let FM_DEMO=null,FORMS=[');
-swap('\nSTORE("forms",FORMS);\n', '\nconst FM_SEED=FORMS.filter(f=>f.built).map(f=>({...f,responses:[],sent:[],blocked:0}));\nSTORE("forms",FORMS);\nFM_SEED.forEach(f=>{if(!FORMS.some(x=>x.built===f.built))FORMS.push(f)});\nwindow.formsReady?.(FORMS);\n');
+between('const FEST_BANNER=', '\n', 'const FEST_BANNER="/images/festival-2027-banner.webp";\n');
+swap('\nSTORE("forms",FORMS);\n', '\nconst FM_SEED=FORMS.filter(f=>f.built).map(f=>({...f,responses:[],sent:[],blocked:0}));\nconst FEST_SEED=FORMS.find(f=>f.slug==="festival-2027");\nSTORE("forms",FORMS);\nFM_SEED.forEach(f=>{if(!FORMS.some(x=>x.built===f.built))FORMS.push(f)});\n// The festival form from the handover waits as a draft until someone publishes it; deleted, it stays deleted.\n{const j=FORMS.find(f=>f.built==="join");if(FEST_SEED&&j&&!j.festSeeded){j.festSeeded=true;if(!FORMS.some(f=>f.slug===FEST_SEED.slug))FORMS.push({...FEST_SEED,id:Math.max(0,...FORMS.map(f=>f.id))+1,status:"draft",responses:[],sent:[],blocked:0})}}\nwindow.formsReady?.(FORMS);\n');
 
 // Join and Member are built-in forms, with every tab. Their locked questions are
 // the ones on the live pages, so what is changed here is what shows there.
@@ -179,7 +182,7 @@ swap('fmLoad(o);if(status==="open")fmTab="open";', 'fmLoad(o);if(fmTab!=="all")f
 // The founding year is not something to edit day to day.
 {const a=s.indexOf('<div class="field"><label for="f-year">'),end='value="2025"></label></div>',b=s.indexOf(end,a);if(a<0||b<0)throw new Error('Not found: the Founded field');s=s.slice(0,a)+s.slice(b+end.length);}
 swap('if(ME.isAdmin){if(!/^(19|20)\\d\\d$/.test(v("f-year")))e.push(["#f-year","Add the year, like 2025."]);', 'if(ME.isAdmin){');
-{const at=s.lastIndexOf('</body>');s=s.slice(0,at)+'<script>document.querySelectorAll(\'a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>\n'+s.slice(at);}
+{const at=s.lastIndexOf('</body>');s=s.slice(0,at)+'<script>addEventListener("hashchange",()=>{if(location.hash==="#history")refresh()});</scr'+'ipt>\n'+s.slice(at);}
 
 // A copy that is not on the page loses its line breaks, so it is put there, unseen, to be read.
 swap('API.mail(m.email,"Re: "+m.subject,body.innerText)', 'API.mail(m.email,"Re: "+m.subject,msText(body))');

@@ -1,0 +1,19 @@
+---
+// Any wrong or old link, and deleted forms, lands here.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import sticker from '../components/missing-frame.svg?raw';
+import '../styles/missing-frame.css';
+
+export const prerender = false;
+---
+
+<BaseLayout title="Page not found">
+  <div class="nf">
+    <Fragment set:html={sticker} />
+    <h1>This frame is missing.</h1>
+    <div class="nf-acts">
+      <a class="go" href="/">Go home</a>
+      <a class="alt" href="/feed">See the Feed</a>
+    </div>
+  </div>
+</BaseLayout>

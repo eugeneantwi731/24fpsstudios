@@ -6,12 +6,13 @@ import { getAdminSupabase } from '../../lib/supabase-admin';
 import { formLive, linkOpens } from '../../lib/public/forms';
 import sprite from '../../forms-ui/sprite.svg?raw';
 import '../../forms-ui/form.css';
+import '../../styles/closed.css';
 
 export const prerender = false;
 
 const env = (Astro.locals as any).runtime?.env;
 const form = ((await saved(env, 'forms')) ?? []).find((f) => !f.built && f.slug === Astro.params.slug);
-if (!form || !['open', 'closed'].includes(form.status)) return new Response('Not found', { status: 404 });
+if (!form || !['open', 'closed'].includes(form.status)) return new Response(null, { status: 404 });
 
 const token = Astro.url.searchParams.get('invite') ?? '';
 let rows: any[] = [];
@@ -20,7 +21,7 @@ await changeAnswers(getAdminSupabase(env), (all) => { rows = all; return null; }
 const open = linkOpens(form, token, rows) || formLive(form, rows.filter((r) => r.form === form.id).length);
 
 // Only what the page needs: never who gets the emails or who was sent links.
-const keys = ['title', 'slug', 'intro', 'fields', 'button', 'thanksTitle', 'thanks', 'closedMsg', 'sticker', 'keep'];
+const keys = ['title', 'slug', 'intro', 'fields', 'button', 'thanksTitle', 'thanks', 'closedMsg', 'sticker', 'keep', 'paged'];
 const shared = { ...Object.fromEntries(keys.map((k) => [k, form[k]])), built: null, status: open ? 'open' : 'closed' };
 const json = JSON.stringify({ form: shared, token: open ? token : '', robotKey: form.bots !== false && env?.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY ?? '' : '' }).replace(/</g, '\\u003c');
 ---

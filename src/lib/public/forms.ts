@@ -32,11 +32,48 @@ const has = (source: any, value: any, wanted: string) => {
 };
 
 function shown(fields: any[], q: any, values: any, seen = new Set<string>()): boolean {
+  // A section waiting for an answer takes all its questions with it.
+  if (q.type !== 'heading') {
+    let head: any = null;
+    for (const x of fields) { if (x.type === 'heading') head = x; if (x === q) break; }
+    if (head?.when && !shown(fields, head, values, seen)) return false;
+  }
   if (!q.when) return true;
   const source = fields.find((x) => x.id === q.when.q);
   if (!source || seen.has(q.id)) return true;
   seen.add(q.id);
   return has(source, values[source.id], q.when.is) && shown(fields, source, values, seen);
+}
+
+function scale(q: any): string[] {
+  const [from, to] = String(q.range || '1-5').split('-').map(Number);
+  return Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+}
+
+/** What is wrong on one page of a paged form. A file is checked for real when it is sent. */
+export function pageErrors(form: any, values: any, ids: string[]): Record<string, string> {
+  const out = checkAnswers(form, values);
+  if (out.ok) return {};
+  const typeOf = (id: string) => list(form.fields).find((q) => q.id === id)?.type;
+  return Object.fromEntries(Object.entries(out.errors).filter(([id]) => ids.includes(id) && !(typeOf(id) === 'file' && values[id])));
+}
+
+const escape = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const flat = (q: any, v: any): string => (q.type === 'scale' ? `${v} out of ${scale(q).at(-1)}` : Array.isArray(v) ? v.join(', ') : v === true ? 'Yes' : v && typeof v === 'object' ? [v.first, v.other, v.last].filter(Boolean).join(' ') : String(v ?? ''));
+
+/** The email someone gets with their own answers, grouped as the form was. */
+export function copyEmail(form: any, answers: Record<string, any>): string {
+  let head: any = null, rows = '';
+  for (const q of list(form.fields)) {
+    if (q.type === 'heading') { head = q; continue; }
+    if (!(q.id in answers) || !shown(form.fields, q, answers)) continue;
+    if (head) rows += `<h3 style="margin:22px 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#E9295D">${escape(head.label)}</h3>`;
+    head = null;
+    rows += `<p style="margin:10px 0"><span style="color:#77737f">${escape(q.label)}</span><br><b style="font-weight:600">${escape(flat(q, answers[q.id]))}</b></p>`;
+  }
+  const first = list(form.fields).find((q) => q.type === 'name');
+  const name = first ? answers[first.id]?.first : '';
+  return `<div style="font-family:Arial,sans-serif;color:#1A1A1A;line-height:1.6"><img src="https://24fpsstudios.com/images/email/24fps-mark.png" width="64" height="64" alt="24fps" style="display:block;margin-bottom:14px"><h2 style="margin:0 0 8px">${escape(form.thanksTitle || 'Thank you')}${name ? `, ${escape(name)}` : ''}</h2><p>${escape(form.thanks)}</p>${rows}</div>`;
 }
 
 /** The answer in the shape its question expects, or nothing. */
@@ -65,6 +102,10 @@ export function checkAnswers(form: any, values: any): { ok: true; answers: Recor
     else if (q.type === 'name' && q.req && !(value?.first && value?.last)) error = 'Add your first and last name.';
     else if (value === undefined) error = q.req ? (q.type === 'tags' ? 'Add at least one.' : 'This one is required.') : '';
     else if (q.type === 'file' && !(value.startsWith(ANSWER_URL) && isAnswerKey(value.slice(ANSWER_URL.length), form.id))) error = 'Upload the file again.';
+    else if (q.type === 'number' && Number.isNaN(Number(value))) error = 'Enter a number.';
+    else if (q.type === 'number' && q.min != null && Number(value) < q.min) error = `Enter ${q.min} or more.`;
+    else if (q.type === 'number' && q.max != null && Number(value) > q.max) error = `Enter ${q.max} or less.`;
+    else if (q.type === 'scale' && !scale(q).includes(value)) error = 'Pick from the scale.';
     else if (q.type === 'email' && !MAIL.test(value)) error = 'Enter a valid email.';
     else if (q.type === 'link' && !/^(https?:\/\/)?[^\s.]+\.[^\s]+$/.test(value)) error = 'Enter a valid link.';
     else if (q.type === 'date' && !/^\d{4}-\d\d-\d\d$/.test(value)) error = 'Pick a date.';
