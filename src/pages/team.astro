@@ -3,6 +3,7 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { createClient } from '@supabase/supabase-js';
 import { founders, coordinators } from '../data/team.js';
+import { cleanLink, teamSections } from '../lib/public/team';
 
 // Public read-only client — anon key only, no service role here.
 // RLS on the `members` table only allows SELECT where published =
@@ -19,33 +20,14 @@ const { data: members, error } = await supabase
   .eq('published', true)
   .order('name', { ascending: true });
 
-// A person who submitted twice is shown once (the newest submission wins).
-const byName = new Map<string, any>();
-for (const m of [...(members || [])].sort((x: any, y: any) => String(x.created_at || '').localeCompare(String(y.created_at || '')))) {
-  byName.set((m.name || '').trim().toLowerCase().replace(/\s+/g, ' '), m);
-}
-const allMembers = [...byName.values()].sort((x: any, y: any) => (x.name || '').localeCompare(y.name || ''));
-
-// Founders and coordinators are pulled out of their usual group (alumni / student) into
-// their own sections at the top. The list lives in src/data/team.js.
+const sections = teamSections(members || [], { founders, coordinators });
+const allMembers = sections.flatMap((s) => s.list);
 const ACCENTS = ['pink', 'teal', 'yellow', 'purple'] as const;
-
-const isFounder = (m: any) => founders.includes(m.slug);
-const isCoordinator = (m: any) => coordinators.includes(m.slug) && !isFounder(m);
-const isLead = (m: any) => isFounder(m) || isCoordinator(m);
 
 // "AMENYO ADZO" style entries get normal capitals.
 const tame = (v: string) => (/^[A-Z\s\-]+$/.test(v || '') ? v.toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase()) : v || '');
 
 const kindLabel: Record<string, string> = { faculty: 'Faculty', alumni: 'Alumni', student: 'Student' };
-
-const sections = [
-  { id: 'founders', title: 'Founders', list: allMembers.filter(isFounder) },
-  { id: 'coordinators', title: 'Coordinators', list: allMembers.filter(isCoordinator) },
-  { id: 'faculty', title: 'Faculty', list: allMembers.filter((m) => m.category === 'faculty' && !isLead(m)) },
-  { id: 'student', title: 'Students', list: allMembers.filter((m) => m.category === 'student' && !isLead(m)) },
-  { id: 'alumni', title: 'Alumni', list: allMembers.filter((m) => m.category === 'alumni' && !isLead(m)) },
-].filter((sec) => sec.list.length > 0);
 
 function initialsFor(m: any) {
   if (m.initials) return m.initials;
@@ -105,7 +87,7 @@ const SOCIAL_ICONS: Record<string, string> = {
           {sec.list.map((m, i) => {
             const accent = ACCENTS[i % ACCENTS.length];
             const { lead, last } = splitName(tame(m.name));
-            const socialEntries = m.socials && typeof m.socials === 'object' ? Object.entries(m.socials).filter(([, u]) => u) : [];
+            const socialEntries = m.socials && typeof m.socials === 'object' ? Object.entries(m.socials).map(([p, u]) => [p, cleanLink(u)]).filter(([, u]) => u) : [];
             const tags: string[] = Array.isArray(m.expertise) ? m.expertise.map(tame) : [];
             return (
               <article class={`tm-card tm-${accent}`} id={m.slug} data-dof>
@@ -117,7 +99,7 @@ const SOCIAL_ICONS: Record<string, string> = {
                       : <i>{initialsFor(m)}</i>}
                   </div>
                   <div class="tm-body">
-                    <a href={`/team/${m.slug}`} class="tm-name">{lead && <>{lead} </>}<span>{last || lead}</span></a>
+                    <a href={`/team/${m.slug}`} class="tm-name">{lead ? `${lead} ` : ''}<span>{last || lead}</span></a>
                     <p class="tm-role">{tame(m.role)}</p>
                     {tags.length > 0 && (
                       <div class="tm-tags">

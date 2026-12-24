@@ -1,6 +1,8 @@
 ---
 export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { founders, coordinators } from '../../data/team.js';
+import { accentFor, cleanLink, teamSections } from '../../lib/public/team';
 import { createClient } from '@supabase/supabase-js';
 
 const { slug } = Astro.params;
@@ -21,20 +23,9 @@ if (error || !member) {
   return Astro.redirect('/team');
 }
 
-// Figure out this member's position (and therefore accent color) within
-// their own category, so the profile page matches the color they had
-// on the grid card — same rotation rule, recomputed here since a single
-// member fetch doesn't know its own index.
-const { data: categoryMembers } = await supabase
-  .from('members')
-  .select('slug')
-  .eq('published', true)
-  .eq('category', member.category)
-  .order('name', { ascending: true });
-
-const ACCENTS = ['pink', 'teal', 'yellow', 'purple'] as const;
-const indexInCategory = (categoryMembers || []).findIndex((m) => m.slug === member.slug);
-const accent = ACCENTS[(indexInCategory >= 0 ? indexInCategory : 0) % ACCENTS.length];
+// The same grouping as the Team page, so this page has the colour of their card.
+const { data: everyone } = await supabase.from('members').select('slug, name, category, created_at').eq('published', true);
+const accent = accentFor(teamSections(everyone || [], { founders, coordinators }), member.slug);
 
 function splitName(name: string) {
   const parts = (name || '').trim().split(/\s+/);
@@ -60,7 +51,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 const expertiseList: string[] = Array.isArray(member.expertise) ? member.expertise : [];
-const socialEntries = member.socials && typeof member.socials === 'object' ? Object.entries(member.socials) : [];
+const socialEntries = member.socials && typeof member.socials === 'object' ? Object.entries(member.socials).map(([p, u]) => [p, cleanLink(u)]).filter(([, u]) => u) : [];
 
 const SOCIAL_ICONS: Record<string, string> = {
   instagram: `<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="6" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>`,
@@ -100,7 +91,7 @@ const SOCIAL_ICONS: Record<string, string> = {
       <div class="profile-info">
         <span class="profile-category">{categoryLabels[member.category] || member.category}</span>
         <h1 class="profile-name">
-          {lead && <span class="profile-name-lead">{lead} </span>}
+          {lead && <span class="profile-name-lead">{`${lead} `}</span>}
           <span class="profile-name-last">{last || lead}</span>
         </h1>
         {member.nickname && <p class="profile-nickname">"{member.nickname}"</p>}

@@ -6,6 +6,7 @@ export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { createClient } from '@supabase/supabase-js';
 import { posts, saved } from '../../lib/public/content';
+import { withoutEmptyHeadings } from '../../lib/public/team';
 
 const { slug } = Astro.params;
 
@@ -94,7 +95,7 @@ const tags: string[] = Array.isArray(post.tags) ? post.tags : [];
       </div>
     )}
 
-    <div class="post-content" set:html={post.content_html} />
+    <div class="post-content" set:html={withoutEmptyHeadings(post.content_html)} />
 
     {tags.length > 0 && (
       <div class="post-tags">
@@ -121,7 +122,8 @@ const tags: string[] = Array.isArray(post.tags) ? post.tags : [];
 </BaseLayout>
 
 <style>
-  .post-page { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+  /* The header is fixed: the space keeps "Back to Feed" out from under it. */
+  .post-page { max-width: 760px; margin: 0 auto; padding: 8rem 1.5rem 5rem; }
 
   .back-link {
     display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: #6B7280;
