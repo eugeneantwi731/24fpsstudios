@@ -222,8 +222,8 @@ nameParts();
       setError('student-program', 'err-student-program', '');
     }
 
-    if (v('status') === 'student' && !v('student-year')) {
-      setError('student-year', 'err-student-year', 'Please enter your year or level.'); ok = false;
+    if (v('status') === 'student' && !/^20\d\d$/.test(v('student-year').trim())) {
+      setError('student-year', 'err-student-year', 'Enter the year you graduate, like 2027.'); ok = false;
     } else {
       setError('student-year', 'err-student-year', '');
     }

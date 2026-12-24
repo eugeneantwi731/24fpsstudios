@@ -2370,7 +2370,7 @@ function apDetail(a){
   <div class="ad-contact"><button data-compose="plain"><svg class="i"><use href="#mail"/></svg>${esc(a.email)}</button><a href="${wa}" target="_blank" rel="noopener"><svg class="i"><use href="#wa"/></svg>WhatsApp</a><a href="tel:${a.phone.replace(/\s/g,"")}" data-phone="${esc(a.phone)}"><svg class="i"><use href="#phone"/></svg><span>${esc(a.phone)}</span></a></div>
   <div class="ad-compose" id="ad-compose" hidden></div>
   <dl class="ad-facts">
-    <div><dt>STUDENT STATUS</dt><dd>${esc(a.who)}</dd></div><div><dt>PROGRAM</dt><dd>${esc(a.program)}</dd></div><div><dt>YEAR / LEVEL</dt><dd>${esc(a.level)}</dd></div>
+    <div><dt>STUDENT STATUS</dt><dd>${esc(a.who)}</dd></div><div><dt>PROGRAM</dt><dd>${esc(a.program)}</dd></div><div><dt>GRADUATION</dt><dd>${esc(a.level)}</dd></div>
     <div><dt>EXPERIENCE</dt><dd>${esc(a.exp)}</dd></div><div><dt>HEARD ABOUT US</dt><dd>${esc(a.heard)}</dd></div>
     <div><dt>PORTFOLIO</dt><dd>${a.portfolio?`<a href="https://${a.portfolio}" target="_blank" rel="noopener">${esc(a.portfolio)}</a>`:"None"}</dd></div></dl>
   <div class="ad-block"><h3>SKILLS</h3><p class="ad-skills">${a.skills.map((t,i)=>`<span class="sk ${TAGC[i%4]}">${esc(t)}</span>`).join("")}</p></div>
@@ -3403,7 +3403,7 @@ function fdDraw(){
       <div><dt>TYPE</dt><dd>${FT[p.type][0]}</dd></div>
       <div><dt>BY</dt><dd>${p.author?credLinks(p.author):none}</dd></div>
       <div><dt>POSTED</dt><dd>${draft?"Draft":fdDate(p.date)}</dd></div>
-      <div><dt>ON WHAT'S ON</dt><dd>${p.offBoard?"Kept off":p.type==="event"?({poster:"As the poster",ticket:"As a ticket"}[ev&&ev.spot]||"Yes, automatic"):"Yes"}</dd></div>
+      <div><dt>ON WHAT'S ON</dt><dd>${p.offBoard?"Kept off":p.type==="event"?(fdPast(p)?"As a past ticket":{poster:"As the poster",ticket:"As a ticket"}[ev&&ev.spot]||"Yes, automatic"):"Yes"}</dd></div>
       <div><dt>OPENS ON</dt><dd>${p.source&&p.source!=="site"?`<a class="link" href="${esc(p.link)}" target="_blank" rel="noopener">${esc(SRCS.find(x=>x[0]===p.source)[1])}</a>`:"This site"}</dd></div>
       <div><dt>PINNED</dt><dd>${p.pin?"Yes":"No"}</dd></div></dl>
     ${p.type==="event"?`<dl class="ad-facts fd-evf">
@@ -3456,7 +3456,7 @@ function fdDraw(){
       </section>
       <section class="wk-sec"><h3>ON THE FEED AND HOME PAGE</h3>
       <div class="field"><span class="lab">Show on What's On</span><label class="swrow"><span class="sw"><input type="checkbox" name="onboard"${p.offBoard?"":" checked"}><span></span></span></label></div>
-      <div class="field ${fx("event")} fd-spot"><span class="lab">Show it as</span>${radio("evspot",[["auto","Automatic"],["poster","Poster"],["ticket","Ticket"]],(p.ev&&p.ev.spot)||"auto")}</div>
+      <div class="field ${fx("event")} fd-spot"><span class="lab">Show it as</span>${radio("evspot",[["auto","Automatic"],["poster","Poster"],["ticket","Ticket"]],(p.ev&&p.ev.spot)||"auto")}<p class="fd-spotnote" style="margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--muted)" hidden>This date has passed, so it shows as a past ticket. Change the date to choose Poster or Ticket.</p></div>
       <div class="field ${fx("article post clip event")}"><span class="lab">Pin to the top</span><label class="swrow"><span class="sw"><input type="checkbox" name="pin"${p.pin?" checked":""}><span></span></span></label></div>
       </section>
     </form>`;
@@ -3477,6 +3477,7 @@ const fdType=()=>(fdDet.querySelector('input[name="ftype"]:checked')||{}).value|
 const fdShowLink=()=>{const f=document.getElementById("fd-form");if(!f)return;const src=f.elements.source.value,t=fdType();f.querySelector(".fd-linkf").hidden=!(src!=="site"||t==="clip");
   const en=(f.querySelector('input[name="eventry"]:checked')||{}).value,ef=f.elements.evform&&f.elements.evform.value;
   f.querySelector(".fd-elink").hidden=en==="free"||(en==="rsvp"&&!!ef);const fe=f.querySelector(".fd-evform");if(fe)fe.hidden=en!=="rsvp";
+  const day=f.elements.evdate.value,gone=!!day&&fdPast({type:"event",ev:{date:day}});f.querySelectorAll('input[name="evspot"]').forEach(x=>{x.disabled=gone;x.parentElement.style.opacity=gone?".45":""});f.querySelector(".fd-spotnote").hidden=!gone;
   const nf=f.elements.nform&&f.elements.nform.value,nl=f.querySelector(".fd-nlinkf");if(nl)nl.hidden=!!nf};
 function fdRead(){WBH=fdDet;const f=document.getElementById("fd-form");if(!f)return null;const v=n=>(f.elements[n]?f.elements[n].value.trim():"");const t=fdType();wbSync();
   const ff=v("fform"),nf=v("nform"),ef=v("evform"),en=(f.querySelector('input[name="eventry"]:checked')||{}).value||"free";
@@ -3505,14 +3506,15 @@ function fdPrev(p){const strip=h=>h.replace(/ data-fd-open="[^"]*"/g,"");
       const top=pv.ev.spot==="poster"?pv:pv.ev.spot==="ticket"?null:ups.find(x=>x.ev.spot==="poster")||ups.find(x=>x.ev.spot!=="ticket");h=top===pv?woPoster(pv):woTicket(pv)}
     return `<div class="wos wos-pv"><div class="board">${strip(h)}</div></div><p class="sp-cap">HOW IT LOOKS ON WHAT'S ON</p>`}
   return `${fdCard(p)}<p class="sp-cap">HOW IT LOOKS ON THE FEED</p>`}
-const fdLive=()=>{const d=fdRead();if(!d)return;const base=fdNew?fdDet._n:FEED.find(x=>x.id===fdSel);const c=fdDet.querySelector(".wk-prev");if(c)c.innerHTML=fdPrev(Object.assign({},base,d,{ev:Object.assign({},base&&base.ev,d.ev)}))};
+const fdLive=()=>{const d=fdRead();if(!d)return;const base=fdNew?fdDet._n:FEED.find(x=>x.id===fdSel);const c=fdDet.querySelector(".wk-prev");const top=fdDet.querySelector(".tm-top");if(top&&!fdNew){const k=top.querySelector(".kick");k.textContent=(base.status==="draft"?"DRAFT · ":"")+FT[d.type][1];k.style.color=FT[d.type][2];top.querySelector("h2").textContent=fdShort(fdName(Object.assign({},base,d)))}
+  if(c)c.innerHTML=fdPrev(Object.assign({},base,d,{ev:Object.assign({},base&&base.ev,d.ev)}))};
 const fdToday0=()=>{const t=new Date(),z=n=>String(n).padStart(2,"0");return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`};
 fdTabs.addEventListener("click",e=>{const t=e.target.closest(".ap-tab");if(!t)return;fdTab=t.dataset.k;fdSel=null;fdReset();fdWrap.classList.remove("show-detail");fdDraw()});
 fdList.addEventListener("click",e=>{const r=e.target.closest(".ap-row");if(!r)return;fdSel=+r.dataset.id;fdReset();fdWrap.classList.add("show-detail");fdDraw();if(innerWidth<=900)scrollTo(0,0)});
 fdDet.addEventListener("input",e=>{if(e.target.closest("#fd-form")){fdLive();fdDirtyOn()}});
 fdDet.addEventListener("change",e=>{if(!e.target.closest("#fd-form"))return;
   if(e.target.name==="evkind"){const o=fdDet.querySelector(".fd-kother");o.hidden=e.target.value!=="Other";if(!o.hidden)o.querySelector("input").focus()}
-  if(e.target.name==="njoin"&&e.target.checked){const c=(fmAll().find(f=>f.built==="join")||{}).closeOn;if(c)fdDet.querySelector("#ff-until").value=c}if(["ftype","source","eventry","evform","nform"].includes(e.target.name)){fdShowLink();if(e.target.name==="ftype"&&fdDet._cover&&fdType()!=="post"&&fdDet._cover.items.length>1){fdDet._cover.items=fdDet._cover.items.slice(0,1);WBH=fdDet;wbDraw()}}fdLive();fdDirtyOn()});
+  if(e.target.name==="njoin"&&e.target.checked){const c=(fmAll().find(f=>f.built==="join")||{}).closeOn;if(c)fdDet.querySelector("#ff-until").value=c}if(["ftype","source","eventry","evform","nform","evdate"].includes(e.target.name)){fdShowLink();if(e.target.name==="ftype"&&fdDet._cover&&fdType()!=="post"&&fdDet._cover.items.length>1){fdDet._cover.items=fdDet._cover.items.slice(0,1);WBH=fdDet;wbDraw()}}fdLive();fdDirtyOn()});
 fdDet.addEventListener("click",e=>{const on=x=>e.target.closest(x);const p=FEED.find(x=>x.id===fdSel);
   if(on("[data-back]")){fdWrap.classList.remove("show-detail");fdReset();fdDraw();return}
   if(on("[data-fd-edit]")){fdReset();fdEdit=true;fdDraw();return}
@@ -3926,7 +3928,7 @@ responses:[],
 
 {const join=FORMS.find(f=>f.built==="join"),member=FORMS.find(f=>f.built==="member"),q=(f,id)=>f.fields.find(x=>x.id===id),after=(f,id,...add)=>f.fields.splice(f.fields.indexOf(q(f,id))+1,0,...add);
   q(join,"phone").help="We'll use this to reach you on WhatsApp about your application.";
-  after(join,"status",{id:"program",type:"short",label:"Program",help:"",ph:"e.g. Communication Design",half:true,req:true,lock:true,when:{q:"status",is:"Student"}},{id:"year",type:"short",label:"Year / Level",help:"",ph:"e.g. Level 300 / Year 3",half:true,req:true,lock:true,when:{q:"status",is:"Student"}});
+  after(join,"status",{id:"program",type:"short",label:"Program",help:"",ph:"e.g. Communication Design",half:true,req:true,lock:true,when:{q:"status",is:"Student"}},{id:"year",type:"short",label:"Graduation Year",help:"",ph:"e.g. 2027",half:true,req:true,lock:true,when:{q:"status",is:"Student"}});
   Object.assign(q(join,"heard"),{opts:["Word of mouth","Poster or flyer","Social media","Friend referral","Other"],other:false});
   q(join,"level").opts=["Beginner","Some experience","Experienced"];
   after(member,"name",{id:"initials",type:"short",label:"Initials",help:"Auto-generated",ph:"Filled from your name",half:true,req:false,lock:true});}
@@ -3936,6 +3938,7 @@ STORE("forms",FORMS);
 FM_SEED.forEach(f=>{if(!FORMS.some(x=>x.built===f.built))FORMS.push(f)});
 // The festival form from the handover waits as a draft until someone publishes it; deleted, it stays deleted.
 {const j=FORMS.find(f=>f.built==="join");if(FEST_SEED&&j&&!j.festSeeded){j.festSeeded=true;if(!FORMS.some(f=>f.slug===FEST_SEED.slug))FORMS.push({...FEST_SEED,id:Math.max(0,...FORMS.map(f=>f.id))+1,status:"draft",responses:[],sent:[],blocked:0})}}
+{const y=FORMS.find(f=>f.built==="join")?.fields.find(q=>q.id==="year");if(y&&y.label==="Year / Level")Object.assign(y,{label:"Graduation Year",ph:"e.g. 2027"})}
 window.formsReady?.(FORMS);
 
 FORMS.forEach(f=>{if(f.status==="open"&&f.closeOn&&f.closeOn<fmToday()){f.status="closed";f.autoClosed=true}});

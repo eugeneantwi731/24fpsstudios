@@ -194,6 +194,18 @@ msDet.addEventListener("input",e=>{const box=e.target.closest("#ms-compose"),m=M
   note.textContent=m.draft?"Draft saved":"";
   const line=msList.querySelector('.ap-row[data-id="'+m.id+'"] small');if(line)line.innerHTML=msTag(m)+esc(m.subject)});
 function msOpen(id){`);
+// Join asks for the graduation year: a level goes out of date every year.
+swap('label:"Year / Level",help:"",ph:"e.g. Level 300 / Year 3"', 'label:"Graduation Year",help:"",ph:"e.g. 2027"');
+swap('window.formsReady?.(FORMS);', '{const y=FORMS.find(f=>f.built==="join")?.fields.find(q=>q.id==="year");if(y&&y.label==="Year / Level")Object.assign(y,{label:"Graduation Year",ph:"e.g. 2027"})}\nwindow.formsReady?.(FORMS);');
+swap('<dt>YEAR / LEVEL</dt>', '<dt>GRADUATION</dt>');
+// A past event always shows as a past ticket, so "Show it as" cannot be changed for one.
+swap('(p.ev&&p.ev.spot)||"auto")}</div>', '(p.ev&&p.ev.spot)||"auto")}<p class="fd-spotnote" style="margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--muted)" hidden>This date has passed, so it shows as a past ticket. Change the date to choose Poster or Ticket.</p></div>');
+swap('const nf=f.elements.nform&&f.elements.nform.value,', 'const day=f.elements.evdate.value,gone=!!day&&fdPast({type:"event",ev:{date:day}});f.querySelectorAll(\'input[name="evspot"]\').forEach(x=>{x.disabled=gone;x.parentElement.style.opacity=gone?".45":""});f.querySelector(".fd-spotnote").hidden=!gone;\n  const nf=f.elements.nform&&f.elements.nform.value,');
+swap('["ftype","source","eventry","evform","nform"]', '["ftype","source","eventry","evform","nform","evdate"]');
+swap('({poster:"As the poster",ticket:"As a ticket"}[ev&&ev.spot]||"Yes, automatic")', '(fdPast(p)?"As a past ticket":{poster:"As the poster",ticket:"As a ticket"}[ev&&ev.spot]||"Yes, automatic")');
+// The header above the editor follows what is being typed, as the preview does.
+swap('if(c)c.innerHTML=fdPrev(', 'const top=fdDet.querySelector(".tm-top");if(top&&!fdNew){const k=top.querySelector(".kick");k.textContent=(base.status==="draft"?"DRAFT · ":"")+FT[d.type][1];k.style.color=FT[d.type][2];top.querySelector("h2").textContent=fdShort(fdName(Object.assign({},base,d)))}\n  if(c)c.innerHTML=fdPrev(');
+
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');
 const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);

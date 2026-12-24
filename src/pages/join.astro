@@ -153,9 +153,9 @@ const closed = view ? !open : joinClosed(details);
               <span class="err" id="err-student-program"></span>
             </div>
             <div class="field">
-              <label class="label" for="student-year">Year / Level <span class="req">*</span></label>
-              <input class="input" id="student-year" name="student_year" type="text"
-                     placeholder="e.g. Level 300 / Year 3" />
+              <label class="label" for="student-year">Graduation Year <span class="req">*</span></label>
+              <input class="input" id="student-year" name="student_year" type="text" inputmode="numeric" maxlength="4"
+                     placeholder="e.g. 2027" />
               <span class="err" id="err-student-year"></span>
             </div>
           </div>

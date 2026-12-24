@@ -12,7 +12,9 @@ export function builtView(forms: any[] | null, kind: 'join' | 'member') {
   const more = { id: 'more', type: 'heading', label: 'A few more questions', help: '' };
   for (const q of form.fields ?? []) {
     if (q.type === 'heading') heading = q;
-    if (q.lock) words[q.id] = { label: String(q.label ?? ''), help: String(q.help ?? ''), ph: String(q.ph ?? '') };
+    // Forms saved before Join asked for a graduation year still carry the old wording.
+    if (q.lock && q.id === 'year' && q.label === 'Year / Level') words.year = { label: 'Graduation Year', help: String(q.help ?? ''), ph: 'e.g. 2027' };
+    else if (q.lock) words[q.id] = { label: String(q.label ?? ''), help: String(q.help ?? ''), ph: String(q.ph ?? '') };
     else if (q.type !== 'heading') {
       // A section added in the admin comes with its questions; one of the page's own
       // sections is already on the page, so those questions share one title.

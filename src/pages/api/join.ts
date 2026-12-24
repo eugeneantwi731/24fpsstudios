@@ -86,8 +86,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (status_type === 'student' && (typeof student_program !== 'string' || !student_program.trim())) {
     return jsonError(400, 'Program is required for students');
   }
-  if (status_type === 'student' && (typeof student_year !== 'string' || !student_year.trim())) {
-    return jsonError(400, 'Year / level is required for students');
+  if (status_type === 'student' && (typeof student_year !== 'string' || !/^20\d\d$/.test(student_year.trim()))) {
+    return jsonError(400, 'Graduation year is required for students');
   }
   if (typeof why_join !== 'string' || !why_join.trim()) {
     return jsonError(400, 'Please tell us why you want to join');
