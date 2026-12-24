@@ -16,6 +16,8 @@ type Result<T = {}> = ({ ok: true } & T) | Failure;
 
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BAD_MAIL = 'This email address does not look right.';
+const BAD_NAME = 'A username can use letters, numbers, dots and dashes.';
+const USERNAME = /^[a-z0-9._-]{2,30}$/i;
 const SHORT = 'The new password needs at least 8 characters.';
 
 const fail = (status: number, error: string, fields?: FieldError[]): Failure => ({ ok: false, status, error, fields });
@@ -40,7 +42,7 @@ export function validatePerson(input: NewPerson): FieldError[] {
   const name = clean(input.name), username = clean(input.username), email = clean(input.email);
   const errors: FieldError[] = [];
   if (!name || !username) errors.push([name ? 'username' : 'name', 'Add a full name and a username.']);
-  else if (!/^[a-z0-9._-]{2,30}$/i.test(username)) errors.push(['username', 'A username can use letters, numbers, dots and dashes.']);
+  else if (!USERNAME.test(username)) errors.push(['username', BAD_NAME]);
   if (email && !MAIL.test(email)) errors.push(['email', BAD_MAIL]);
   return errors;
 }
@@ -104,7 +106,7 @@ async function target(db: any, actor: Actor, id: string) {
   return canManage(actor, person) ? { ok: true as const, person } : forbidden();
 }
 
-export async function updatePerson(db: any, actor: Actor, id: string, input: { name?: string; email?: string; role?: string }): Promise<Result> {
+export async function updatePerson(db: any, actor: Actor, id: string, input: { name?: string; username?: string; email?: string; role?: string }): Promise<Result> {
   const found = await target(db, actor, id);
   if (!found.ok) return found;
   const { person } = found;
@@ -117,6 +119,12 @@ export async function updatePerson(db: any, actor: Actor, id: string, input: { n
   if (input.name !== undefined) {
     if (!clean(input.name)) return invalid([['name', 'Add your name.']]);
     patch.name = clean(input.name);
+  }
+  if (input.username !== undefined) {
+    const username = clean(input.username).toLowerCase();
+    if (!USERNAME.test(username)) return invalid([['username', BAD_NAME]]);
+    if (await taken(db, 'username', username, id)) return fail(409, 'That username is taken.', [['username', 'That username is taken.']]);
+    patch.username = username;
   }
   if (input.email !== undefined) {
     const email = clean(input.email).toLowerCase() || null;

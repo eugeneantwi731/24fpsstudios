@@ -266,6 +266,7 @@ nameParts();
       portfolio: v('portfolio') || null,
       consent: consentCheckbox.checked,
       website: (document.getElementById('website-hp') as HTMLInputElement | null)?.value ?? '',
+      ...(window as any).builtForm?.payload(),
     };
 
     try {
@@ -277,6 +278,7 @@ nameParts();
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        (window as any).builtForm?.reset();
         throw new Error(data?.error || 'Something went wrong. Please try again.');
       }
 

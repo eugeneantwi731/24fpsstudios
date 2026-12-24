@@ -10,8 +10,12 @@
 import '../styles/join.css';
 import { joinClosed } from '../lib/public/site';
 import { siteDetails } from '../lib/public/content';
+import { built } from '../lib/public/builtin-server';
+import BuiltForm from '../components/BuiltForm.astro';
 const details = await siteDetails((Astro.locals as any).runtime?.env);
-const closed = joinClosed(details);
+const invite = Astro.url.searchParams.get('invite') ?? '';
+const { view, open } = await built((Astro.locals as any).runtime?.env, 'join', invite);
+const closed = view ? !open : joinClosed(details);
 ---
 
 <html lang="en">
@@ -261,6 +265,8 @@ const closed = joinClosed(details);
           </div>
         </div>
 
+        <BuiltForm view={view} page="join" />
+
         <!-- ══ SECTION 04: CONSENT ══ -->
         <div class="section" id="sec-04">
           <div class="section__head">
@@ -294,7 +300,8 @@ const closed = joinClosed(details);
         <!-- ══ SUBMIT ══ -->
         <div class="submit-strip">
           <div class="form-level-error" id="form-level-error" style="display:none"></div>
-          <div class="submit-strip__center">
+
+        <div class="submit-strip__center">
             <img src="/images/three-sparks.svg" class="submit-sparks submit-sparks--left" alt="" aria-hidden="true" />
             <button type="submit" class="submit-btn" id="submit-btn">
               <span class="submit-btn__label">Submit Application</span>

@@ -7,6 +7,9 @@ import { joinClosed } from '../../lib/public/site';
 
 import { notifySoon } from '../../lib/admin/notify';
 
+import { built, checkBuilt, keepBuilt } from '../../lib/public/builtin-server';
+import { withExtras } from '../../lib/public/builtin';
+
 export const prerender = false;
 
 // POST /api/join
@@ -22,7 +25,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const details = await siteDetails((locals as any).runtime?.env);
-  if (joinClosed(details)) return jsonError(403, details.closed);
 
   let body: Record<string, any>;
   try {
@@ -39,6 +41,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   }
+
+  // The Join form in Forms decides whether it is open, and asks anything added to it.
+  const env = (locals as any).runtime?.env;
+  const pick = (value: string, codes: string[], id: string) => view0?.form.fields.find((q: any) => q.id === id)?.opts?.[codes.indexOf(value)] ?? '';
+  const view0 = (await built(env, 'join')).view;
+  const checked = await checkBuilt(env, 'join', body, request.headers.get('cf-connecting-ip') ?? '', {
+    status: pick(body.status_type, ['student', 'alumni', 'non-student'], 'status'),
+    heard: pick(body.heard_about, ['word-of-mouth', 'poster', 'social-media', 'friend-referral', 'other'], 'heard'),
+    level: pick(body.experience, ['beginner', 'some-experience', 'experienced'], 'level'),
+  });
+  if (!view0 && joinClosed(details)) return jsonError(403, details.closed);
+  if (checked.error) return jsonError(400, checked.error);
 
   const {
     full_name,
@@ -104,7 +118,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         status_type,
         student_program: status_type === 'student' ? student_program.trim() : null,
         student_year: status_type === 'student' ? student_year.trim() : null,
-        why_join: why_join.trim(),
+        why_join: withExtras(why_join.trim(), checked.view?.extras ?? [], checked.answers ?? {}),
         heard_about,
         skills,
         experience: experience || null,
@@ -122,6 +136,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonError(500, `Insert failed: ${parts || 'unknown error'}`);
     }
 
+    if (checked.token) await keepBuilt(runtimeEnv, checked.view!.form.id, checked.token, {});
     await notifySoon(locals);
 
     return new Response(JSON.stringify({ success: true, id: data.id }), {

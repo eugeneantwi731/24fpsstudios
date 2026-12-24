@@ -41,6 +41,13 @@ describe('people and access', () => {
     expect(await removePerson(db, admin, 'a')).toMatchObject({ ok: false });
     expect(await updatePerson(db, admin, 'a', { role: 'editor' })).toMatchObject({ ok: false });
   });
+  it('lets an admin change a username, unless it is taken or unusable', async () => {
+    const db = seed();
+    expect(await updatePerson(db, main, 'e', { username: 'Kofi' })).toMatchObject({ ok: true });
+    expect(find(db, 'e').username).toBe('kofi');
+    expect(await updatePerson(db, main, 'e', { username: 'u-a' })).toMatchObject({ ok: false, status: 409 });
+    expect(await updatePerson(db, main, 'e', { username: 'no spaces' })).toMatchObject({ ok: false, status: 400 });
+  });
   it('makes someone without an email choose their own password', async () => {
     const db = seed();
     expect(await addPerson(db, env, main, fresh)).toMatchObject({ ok: true });

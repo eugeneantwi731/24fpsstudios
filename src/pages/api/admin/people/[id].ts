@@ -11,7 +11,7 @@ export const POST: APIRoute = async ({ params, request, cookies, locals }) => {
   const env = (locals as any).runtime?.env;
   const id = params.id!;
   const actions = {
-    update: () => updatePerson(auth.supabase, auth.admin, id, { name: form.name, email: form.email, role: form.role }),
+    update: () => updatePerson(auth.supabase, auth.admin, id, { name: form.name, username: form.username, email: form.email, role: form.role }),
     reset: () => resetPerson(auth.supabase, env, auth.admin, id, form.firstPassword),
     resend: () => resendInvite(auth.supabase, env, auth.admin, id),
     remove: () => removePerson(auth.supabase, auth.admin, id),

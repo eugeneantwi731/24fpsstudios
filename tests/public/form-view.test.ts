@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formView, trusted } from '../../src/scripts/form-view';
 import { nameParts } from '../../src/scripts/name-parts';
 
@@ -22,6 +22,13 @@ describe('showing what someone sent on the form itself', () => {
     expect(got).toEqual([{ name: 'Ama' }]);
     expect(document.querySelector('form')!.hasAttribute('inert')).toBe(true);
     expect(document.querySelector<HTMLElement>('.submit-strip')!.style.display).toBe('none');
+  });
+
+  it('tells the admin when it is ready to be looked at', () => {
+    const said = vi.spyOn(window.parent, 'postMessage');
+    const send = formView(() => {}, { view: true, framed: true, here: 'https://24fpsstudios.com' });
+    send!({ origin: 'https://admin.24fpsstudios.com', data: { type: 'form-view', row: {} } });
+    expect(said.mock.calls.at(-1)![0]).toEqual({ type: 'form-view-filled' });
   });
 
   it('does nothing on an ordinary visit', () => {

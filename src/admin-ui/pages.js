@@ -62,7 +62,7 @@
 
   // ── the site, the join form and messages ──
   const socials = [...root.querySelectorAll('#site .stack input')];
-  $('f-year').value = s.year; $('f-contact').value = s.contact; $('f-reel').value = s.reel;
+  $('f-contact').value = s.contact; $('f-reel').value = s.reel;
   [s.instagram, s.tiktok, s.youtube, s.linkedin].forEach((v, i) => { socials[i].value = v; });
   $('f-fwd').value = s.forward;
   if (DATA.emailReady) root.querySelector('#messages-settings .state b').textContent = 'Connected.';
@@ -89,7 +89,7 @@
     draw();
   });
   const siteNow = () => ({
-    id: 1, year: $('f-year').value.trim(), contact: $('f-contact').value.trim(), instagram: socials[0].value.trim(), tiktok: socials[1].value.trim(),
+    id: 1, year: s.year, contact: $('f-contact').value.trim(), instagram: socials[0].value.trim(), tiktok: socials[1].value.trim(),
     youtube: socials[2].value.trim(), linkedin: socials[3].value.trim(), reel: $('f-reel').value.trim(), open: s.open,
     close: s.close, closed: s.closed, forward: $('f-fwd').value.trim(), hidden: NETWORKS.filter((key) => off.has(key)),
   });
@@ -150,7 +150,20 @@
     over.style.cssText = 'position:fixed;inset:0;z-index:1000;background:rgba(26,26,26,.6);display:flex;flex-direction:column;align-items:center;padding:16px';
     over.innerHTML = '<div style="width:min(980px,100%);height:100%;display:flex;flex-direction:column;background:#fff;border-radius:20px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid #ECEAF0"><b>Their form, as they filled it in</b><button type="button" class="btn2 ghost">Close</button></div><iframe title="Their form" style="flex:1;border:0;width:100%"></iframe></div>';
     const frame = over.querySelector('iframe');
-    const ready = (e) => { if (e.source === frame.contentWindow && e.origin === origin && e.data?.type === 'form-view-ready') frame.contentWindow.postMessage({ type: 'form-view', row }, origin); };
+    // Kept out of sight until the answers are in, so the empty page never flashes.
+    frame.style.visibility = 'hidden';
+    const wait = document.createElement('p');
+    wait.textContent = 'Opening their form…';
+    wait.style.cssText = 'position:absolute;left:0;right:0;top:40%;text-align:center;font-weight:800;color:#6B6773';
+    frame.parentElement.style.position = 'relative';
+    frame.before(wait);
+    const shown = () => { frame.style.visibility = ''; wait.remove(); };
+    const late = setTimeout(shown, 8000);
+    const ready = (e) => {
+      if (e.source !== frame.contentWindow || e.origin !== origin) return;
+      if (e.data?.type === 'form-view-ready') frame.contentWindow.postMessage({ type: 'form-view', row }, origin);
+      if (e.data?.type === 'form-view-filled') { clearTimeout(late); setTimeout(shown, 150); }
+    };
     const close = () => { removeEventListener('message', ready); over.remove(); };
     addEventListener('message', ready);
     over.querySelector('button').addEventListener('click', close);
@@ -188,6 +201,8 @@
   const list = root.querySelector('.plist');
   const tones = ['c-pink', 'c-teal', 'c-purple', 'c-yellow'];
   const roles = { main_admin: 'Main admin', admin: 'Admin', editor: 'Editor' };
+  // The list is redrawn after every change, so the page never has to load again.
+  const drawPeople = () => {
   list.querySelectorAll('.prow').forEach((r) => r.remove());
   people.forEach((p, i) => {
     const row = document.createElement('div');
@@ -208,17 +223,17 @@
       if (!ok) alert(out.error || 'That did not work.');
       return ok && out;
     };
-    row.querySelector('select')?.addEventListener('change', async (e) => { e.stopPropagation(); await act({ action: 'update', role: e.target.value }); location.reload(); });
+    row.querySelector('select')?.addEventListener('change', async (e) => { e.stopPropagation(); if (await act({ action: 'update', role: e.target.value })) p.role = e.target.value; drawPeople(); });
     row.querySelector('.p-role').addEventListener('input', (e) => e.stopPropagation());
     row.addEventListener('click', async (e) => {
       const does = e.target.closest('[data-do]')?.dataset.do;
       if (does === 'edit') {
-        say(`<div class="pe"><label class="box"><input value="${esc(names(p.name)[0])}" placeholder="First name" aria-label="First name"></label><label class="box"><input value="${esc(names(p.name)[1])}" placeholder="Last name" aria-label="Last name"></label><label class="box"><input type="email" value="${esc(p.email)}" placeholder="Email" aria-label="Email"></label><span class="pe-act"><button type="button" class="btn2 ghost" data-do="cancel">Cancel</button><button type="button" class="btn2 pink" data-do="keep">Save</button></span></div>`);
+        say(`<div class="pe"><label class="box"><input value="${esc(names(p.name)[0])}" placeholder="First name" aria-label="First name"></label><label class="box"><input value="${esc(names(p.name)[1])}" placeholder="Last name" aria-label="Last name"></label><label class="box"><input value="${esc(p.username)}" placeholder="Username" aria-label="Username" autocapitalize="none"></label><label class="box"><input type="email" value="${esc(p.email)}" placeholder="Email" aria-label="Email"></label><span class="pe-act"><button type="button" class="btn2 ghost" data-do="cancel">Cancel</button><button type="button" class="btn2 pink" data-do="keep">Save</button></span></div>`);
       } else if (does === 'cancel') note.hidden = true;
       else if (does === 'keep') {
-        const [first, last, email] = [...note.querySelectorAll('input')].map((x) => x.value.trim());
+        const [first, last, username, email] = [...note.querySelectorAll('input')].map((x) => x.value.trim());
         const name = full(first, last);
-        if (await act({ action: 'update', name, email })) location.reload();
+        if (await act({ action: 'update', name, username, email })) { Object.assign(p, { name, username: username.toLowerCase(), email: email.toLowerCase() }); drawPeople(); }
       } else if (does === 'reset') {
         if (!confirm(p.email ? `Send ${p.name} a link to choose a new password? They will be signed out.` : `Make a new first password for ${p.name}? They will be signed out.`)) return;
         const first = p.email ? undefined : password();
@@ -228,23 +243,26 @@
         const out = await act({ action: 'resend' });
         if (out) say(`<span>${out.emailSent === false ? 'The invite could not be sent. Email is not connected yet.' : 'Invite sent again.'}</span>`);
       } else if (does === 'remove') {
-        if (confirm(`Remove ${p.name}? They will no longer be able to sign in.`) && await act({ action: 'remove' })) location.reload();
+        if (confirm(`Remove ${p.name}? They will no longer be able to sign in.`) && await act({ action: 'remove' })) { people.splice(people.indexOf(p), 1); drawPeople(); }
       }
     });
   });
+  };
+  drawPeople();
   const addNote = $('ap-note');
-  const kept = sessionStorage.getItem('people-note');
-  if (kept) { addNote.innerHTML = kept; addNote.hidden = false; sessionStorage.removeItem('people-note'); }
   $('ap-add').addEventListener('click', async () => {
     const name = full($('ap-name').value, $('ap-last').value), username = $('ap-user').value.trim(), email = $('ap-mail').value.trim();
     const role = root.querySelector('.addp select').selectedIndex ? 'admin' : 'editor';
     const first = email ? undefined : password();
     const { ok, out } = await post('/api/admin/people', { name, username, email, role, firstPassword: first });
     if (!ok) { addNote.innerHTML = `<span>${esc((out.fields || []).map((f) => f[1]).join(' ') || out.error)}</span>`; addNote.hidden = false; return; }
-    sessionStorage.setItem('people-note', first
+    addNote.innerHTML = first
       ? `<span>First password for @${esc(username)}:</span><code>${first}</code><span>Copy it now and send it privately. It is shown once.</span>`
-      : `<span>${out.emailSent ? 'Added. The invite is on its way.' : 'Added, but the invite could not be sent because email is not connected yet.'}</span>`);
-    location.reload();
+      : `<span>${out.emailSent ? 'Added. The invite is on its way.' : 'Added, but the invite could not be sent because email is not connected yet.'}</span>`;
+    addNote.hidden = false;
+    people.push({ id: out.id, name, username: username.toLowerCase(), email: email.toLowerCase(), role, seen: 'Never', self: false, editable: true, manage: true });
+    drawPeople();
+    ['ap-name', 'ap-last', 'ap-user', 'ap-mail'].forEach((id) => { $(id).value = ''; });
   });
 })();
 

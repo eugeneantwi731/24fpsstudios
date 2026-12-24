@@ -793,6 +793,20 @@ import { formView } from './form-view';
       return;
     }
 
+    // The form in Forms has the last word: open or not, and anything added to it.
+    const more = window.builtForm?.payload();
+    if (more) {
+      const ok = await fetch('/api/member-extra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...more, name: v('full-name'), email }) }).catch(() => null);
+      window.builtForm.reset();
+      if (!ok?.ok) {
+        alert((ok && (await ok.json().catch(() => ({}))).error) || 'Something went wrong. Please try again.');
+        btnConfirm.disabled = false;
+        btnConfirm.classList.remove('is-loading');
+        btnConfirm.querySelector('.btn-confirm-label').textContent = 'Confirm & Submit';
+        return;
+      }
+    }
+
     const isDuplicate = await checkDuplicate(email);
     if (isDuplicate) {
       alert(`A submission with the email "${email}" already exists and is under review or approved.`);

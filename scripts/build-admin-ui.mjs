@@ -141,6 +141,8 @@ swap('">Hint</label>', '">Help text</label>');
 swap('">Placeholder</label>', '">Example inside the box</label>');
 swap('">Line under it</label>', '">Section description</label>');
 
+// Answers to questions added to Join or Member are listed under where the rest goes.
+swap('href="${B.href}">Open ${o.built==="join"?"Applications":"Team"}</a></div>`}', 'href="${B.href}">Open ${o.built==="join"?"Applications":"Team"}</a></div>${o.responses.some(r=>Object.keys(r.a||{}).length)?`<div class="fm-alist" id="fm-alist">${fmARows(o)}</div>`:""}`}');
 // An answer that is an uploaded file opens from its link.
 swap('function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;', 'function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;if(q.type==="file"&&/^https:/.test(s))return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.split("/").pop())}</a>`;');
 swap('const plToken=()=>Math.random().toString(36).slice(2,8);', 'const plToken=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join("");');
@@ -172,7 +174,12 @@ swap('try{sessionStorage.removeItem("fps-in")}catch(_){}document.getElementById(
 
 // The pages that already save for real.
 // The last </body>: earlier ones are inside the preview templates.
-{const at=s.lastIndexOf('</body>');s=s.slice(0,at)+'<script>document.querySelectorAll(\'a[href="#settings"],a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>\n'+s.slice(at);}
+// A saved form stays on screen, under the list it has moved to.
+swap('fmLoad(o);if(status==="open")fmTab="open";', 'fmLoad(o);if(fmTab!=="all")fmTab=o.status;');
+// The founding year is not something to edit day to day.
+{const a=s.indexOf('<div class="field"><label for="f-year">'),end='value="2025"></label></div>',b=s.indexOf(end,a);if(a<0||b<0)throw new Error('Not found: the Founded field');s=s.slice(0,a)+s.slice(b+end.length);}
+swap('if(ME.isAdmin){if(!/^(19|20)\\d\\d$/.test(v("f-year")))e.push(["#f-year","Add the year, like 2025."]);', 'if(ME.isAdmin){');
+{const at=s.lastIndexOf('</body>');s=s.slice(0,at)+'<script>document.querySelectorAll(\'a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>\n'+s.slice(at);}
 
 // A copy that is not on the page loses its line breaks, so it is put there, unseen, to be read.
 swap('API.mail(m.email,"Re: "+m.subject,body.innerText)', 'API.mail(m.email,"Re: "+m.subject,msText(body))');

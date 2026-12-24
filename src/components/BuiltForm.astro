@@ -1,0 +1,32 @@
+---
+// Puts the admin's wording on a built-in page, and draws the questions added to it
+// with the same code as the other forms.
+import sprite from '../forms-ui/sprite.svg?raw';
+import '../forms-ui/form.css';
+
+const { view, page } = Astro.props;
+const env = (Astro.locals as any).runtime?.env;
+const form = view?.form;
+const json = JSON.stringify({
+  page, words: view?.words ?? {},
+  intro: form?.intro ?? '', button: form?.button ?? '', thanks: form?.thanks ?? '',
+  slug: form?.slug ?? '', fields: view?.extras ?? [],
+  known: (form?.fields ?? []).filter((q: any) => q.lock && q.opts).map((q: any) => ({ id: q.id, opts: q.opts })),
+  robotKey: form && form.bots !== false && env?.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY ?? '' : '',
+}).replace(/</g, '\\u003c');
+---
+
+<Fragment set:html={sprite} />
+<div class="fsx" id="extra"></div>
+<p id="extra-note" role="alert" style="color:#A3163E;font-weight:800;text-align:center"></p>
+<div id="robot"></div>
+<script type="application/json" id="built" is:inline set:html={json}></script>
+<style is:global>
+  #extra:empty{display:none}
+  #extra{padding:0}
+  #extra svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #extra button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+</style>
+<script>
+  import '../forms-ui/built.js';
+</script>

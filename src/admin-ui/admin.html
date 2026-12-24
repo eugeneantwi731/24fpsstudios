@@ -1921,7 +1921,7 @@ input.dp-in{position:absolute!important;opacity:0!important;pointer-events:none!
       <section class="sec" id="site" data-admin>
         <h2>Site details</h2><p class="d">Shown across 24fpsstudios.com.</p>
         <div class="panel">
-          <div class="field"><label for="f-year">Founded<span class="req" aria-hidden="true">*</span><span class="hint">Shown on the homepage and About page</span></label><label class="box" style="max-width:140px"><input id="f-year" value="2025"></label></div>
+          
           <div class="field"><label for="f-contact">Contact email<span class="req" aria-hidden="true">*</span><span class="hint">Shown in the footer and on About</span></label><label class="box"><input id="f-contact" type="email" value="info@24fpsstudios.com"></label></div>
           <div class="field"><span class="lab">Social media<span class="hint">Used in the footer and on About</span></span><div class="stack">
             <label class="box"><svg class="i"><use href="#ig"/></svg><span class="pre">instagram.com/</span><input value="24fps.studio"></label>
@@ -3549,7 +3549,7 @@ function setErrs(){const v=id=>(document.getElementById(id)?.value||"").trim(),e
   if(v("f-mail")&&!isMail(v("f-mail")))e.push(["#f-mail","This email address does not look right."]);
   if(!document.getElementById("pw").hidden&&(v("pw-cur")||v("pw-new")||v("pw-again"))){if(!v("pw-cur"))e.push(["#pw-cur","Enter your current password."]);
     if(document.getElementById("pw-new").value.length<8)e.push(["#pw-new","The new password needs at least 8 characters."]);else if(document.getElementById("pw-new").value!==document.getElementById("pw-again").value)e.push(["#pw-again","The two passwords do not match."])}
-  if(ME.isAdmin){if(!/^(19|20)\d\d$/.test(v("f-year")))e.push(["#f-year","Add the year, like 2025."]);
+  if(ME.isAdmin){
     if(!v("f-contact"))e.push(["#f-contact","Add the contact email."]);else if(!isMail(v("f-contact")))e.push(["#f-contact","This email address does not look right."]);
     if(v("f-fwd")&&!isMail(v("f-fwd")))e.push(["#f-fwd","This email address does not look right."])}
   return e}
@@ -4458,7 +4458,7 @@ function fmFilled(o,r){const keep=fmPv;fmPv={};o.fields.forEach(q=>{let v=r.a[q.
   const html=`<fieldset class="fsx fa-ro" disabled>${fsSections(o)}</fieldset>`;fmPv=keep;return html}
 function fmAnswers(o){
   if(o.built){const B=FM_BUILT[o.built],tot=o.built==="join"?APPS.length:PENDING.length,nw=o.built==="join"?APPS.filter(a=>a.state==="new").length:PENDING.length;
-    return `<div class="fm-route">${fmTh(o)}<div><b>Answers to this form go to ${B.to}.</b><small>${nw?`${nw} waiting, `:""}${tot} in total</small></div><a class="btn2" href="${B.href}">Open ${o.built==="join"?"Applications":"Team"}</a></div>`}
+    return `<div class="fm-route">${fmTh(o)}<div><b>Answers to this form go to ${B.to}.</b><small>${nw?`${nw} waiting, `:""}${tot} in total</small></div><a class="btn2" href="${B.href}">Open ${o.built==="join"?"Applications":"Team"}</a></div>${o.responses.some(r=>Object.keys(r.a||{}).length)?`<div class="fm-alist" id="fm-alist">${fmARows(o)}</div>`:""}`}
   const n=o.responses.length;
   return `<div class="fm-atool"><label class="box fm-asrch"><svg class="i"><use href="#search"/></svg><input data-fm-aq value="${esc(fmAQ)}" placeholder="Search answers" aria-label="Search answers"></label>${o.limit?`<span class="fm-places"><b>${n}</b> of ${esc(o.limit)} places taken</span>`:""}<button type="button" class="btn2 ghost" data-fm-csv${n?"":" disabled"}><svg class="i"><use href="#dl"/></svg>Export CSV</button></div>
   <div class="fm-alist" id="fm-alist">${fmARows(o)}</div>`}
@@ -4598,7 +4598,7 @@ function fmDiff(a,b){const d=[];if(a.title!==b.title)d.push(["Title",a.title,b.t
 function fmCommit(status){const e=fmErrs(fmW);if(e.length){fmShowErrs(e);return false}
   if(fmNew){const id=Math.max(0,...FORMS.map(f=>f.id))+1,f=Object.assign(fmClone(fmW),{id,status,responses:[],when:"Just now"});FORMS.push(f);fmNew=false;fmSel=id;fmTab=status==="draft"?"draft":"open";fmLoad(f);
     fmLog(status==="draft"?`started the form *${f.title}*`:`made the form *${f.title}*`,f,[["Status","Not in Forms",fmStatusLine(f)]],()=>{FORMS.splice(FORMS.indexOf(f),1);if(fmSel===id){fmSel=null;fmW=null}fmDraw();fmBadge()})}
-  else{const o=fmBy(fmSel),prev=fmClone(o);const {responses}=o;Object.assign(o,fmClone(fmW),{responses});if(status)o.status=status;if(status==="open")delete o.when;fmLoad(o);if(status==="open")fmTab="open";
+  else{const o=fmBy(fmSel),prev=fmClone(o);const {responses}=o;Object.assign(o,fmClone(fmW),{responses});if(status)o.status=status;if(status==="open")delete o.when;fmLoad(o);if(fmTab!=="all")fmTab=o.status;
     const d=fmDiff(prev,o);if(d.length)fmLog(status==="open"&&prev.status==="draft"?`published the form *${o.title}*`:`changed the form *${o.title}*`,o,d,()=>{Object.assign(o,prev,{responses:o.responses});if(fmSel===o.id)fmLoad(o);fmDraw()})}
   fmDraw();return true}
 // leaving a form with changes that are not saved asks first, instead of losing them
@@ -4953,5 +4953,5 @@ addEventListener("hashchange",()=>{if(location.hash==="#trash"){trAsk=null;trDra
 })();
 
 </script>
-<script>document.querySelectorAll('a[href="#settings"],a[href="#history"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>
+<script>document.querySelectorAll('a[href="#history"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>
 </body></html>

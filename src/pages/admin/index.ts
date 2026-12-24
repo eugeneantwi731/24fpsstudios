@@ -29,6 +29,14 @@ window.formsReady=forms=>{
     f.responses.forEach(r=>KNOWN.set(r.id,JSON.stringify(answerRow(r))));
     (f.sent||[]).forEach(x=>{const r=f.responses.find(r=>r.token===x.token);if(r)x.used=r.at.slice(0,10)});
   });
+  // A built-in form saved earlier gets the locked questions the live page really has.
+  forms.filter(f=>f.built).forEach(f=>{
+    const seed=FM_SEED.find(x=>x.built===f.built);if(!seed)return;
+    seed.fields.forEach((q,i)=>{if(!q.lock)return;const mine=f.fields.find(x=>x.id===q.id);
+      if(mine){if(q.opts){mine.opts=[...q.opts];mine.other=q.other}return}
+      const prev=seed.fields.slice(0,i).reverse().find(p=>f.fields.some(x=>x.id===p.id));
+      f.fields.splice(prev?f.fields.findIndex(x=>x.id===prev.id)+1:0,0,JSON.parse(JSON.stringify(q)))});
+  });
   // Until Forms is first saved, the Join switch shows what Settings had.
   const join=forms.find(f=>f.built==='join');
   if(join&&!STORED.forms){join.status=DATA.site.open?'open':'closed';join.closeOn=DATA.site.close;join.closedMsg=DATA.site.closed}

@@ -20,6 +20,8 @@ export function formView<T>(
     done = true;
     fill(e.data.row);
     lock();
+    // Only now is it worth looking at.
+    window.parent.postMessage({ type: 'form-view-filled' }, '*');
   };
   window.addEventListener('message', receive);
   window.parent.postMessage({ type: 'form-view-ready' }, '*'); // carries nothing

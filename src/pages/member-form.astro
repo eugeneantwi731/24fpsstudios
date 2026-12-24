@@ -4,6 +4,8 @@
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/member-form.css';
 
+import { built } from '../lib/public/builtin-server';
+import BuiltForm from '../components/BuiltForm.astro';
 import { openRequest } from '../lib/admin/team';
 import { getAdminSupabase } from '../lib/supabase-admin';
 
@@ -14,6 +16,9 @@ const env = (Astro.locals as any).runtime?.env;
 const token = Astro.url.searchParams.get('edit');
 const row = token ? await openRequest(getAdminSupabase(env), token) : null;
 if (token && !row) return new Response('This link has closed. Please ask 24fps for a new one.', { status: 410 });
+const { view, open } = await built(env, 'member', Astro.url.searchParams.get('invite') ?? '');
+// Changing a profile the admin asked about still works while the form is closed.
+const closed = !row && !open;
 const { name, nickname, initials, category, program, role, expertise, bio, email, portfolio, socials, photo_url } = row ?? {};
 const prefill = row ? JSON.stringify({ token, name, nickname, initials, category, program, role, expertise, bio, email, portfolio, socials, photo_url }) : undefined;
 const supabaseUrl = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
@@ -107,7 +112,8 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
 
     <!-- ── FORM BODY ── -->
     <section class="form-wrap">
-      <form id="member-form" novalidate>
+      {closed && <p class="join-closed" style="max-width:520px;margin:0 auto;text-align:center;font-size:1.2rem;font-weight:700;line-height:1.6">{view?.form.closedMsg}</p>}
+      <form id="member-form" novalidate hidden={closed}>
 
         <!-- ══ SECTION 01: IDENTITY ══ -->
         <div class="section" id="sec-01">
@@ -392,7 +398,9 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
 
         <!-- ══ REVIEW SUBMISSION BUTTON ══ -->
         <div class="submit-strip" id="submit-strip">
-          <div class="submit-strip__center">
+          <BuiltForm view={view} page="member" />
+
+        <div class="submit-strip__center">
             <img src="/images/three-sparks.svg" class="submit-sparks submit-sparks--left" alt="" aria-hidden="true" />
             <button type="button" class="submit-btn" id="go-to-review-btn">
               <span class="submit-btn__label">REVIEW SUBMISSION</span>

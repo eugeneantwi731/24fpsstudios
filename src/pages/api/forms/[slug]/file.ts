@@ -14,8 +14,8 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   const data = await request.formData().catch(() => null);
   const file = data?.get('file');
   if (!data || !(file instanceof File)) return reply(400, { error: 'Choose a file.' });
-  const form = ((await saved(env, 'forms')) ?? []).find((f) => !f.built && f.slug === params.slug);
-  const q = form?.fields.find((x: any) => x.id === data.get('question') && x.type === 'file');
+  const form = ((await saved(env, 'forms')) ?? []).find((f) => f.slug === params.slug);
+  const q = form?.fields.find((x: any) => x.id === data.get('question') && x.type === 'file' && !x.lock);
   // A closed form takes files only from someone holding a personal link.
   const link = String(data.get('token') ?? '');
   if (!form || !q || !(formLive(form, 0) || (link && form.sent?.some((x: any) => x.token === link && !x.cancelled)))) return reply(404, { error: 'This form is not taking files.' });
