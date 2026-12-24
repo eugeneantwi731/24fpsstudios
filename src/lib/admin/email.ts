@@ -1,4 +1,4 @@
-// Account emails, sent through Brevo, or the site's Gmail account without a Brevo key. Tables and inline styles only, so Gmail,
+// Account emails, sent through Brevo, or the info@ Zoho mailbox without a Brevo key. Tables and inline styles only, so Gmail,
 // Outlook and phones show them the same. The layout follows the prototype.
 
 import type { Role } from './permissions';
@@ -69,11 +69,13 @@ export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subj
   return { subject, html };
 }
 
+interface Mailbox { SMTP_PASSWORD?: string; SMTP_USER?: string; SMTP_HOST?: string }
+
 export async function sendEmail(
-  env: { BREVO_API_KEY?: string; GMAIL_USER?: string; GMAIL_APP_PASSWORD?: string },
+  env: Mailbox & { BREVO_API_KEY?: string },
   message: { to: string; subject: string; html: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!env.BREVO_API_KEY) return sendWithGmail(env, message);
+  if (!env.BREVO_API_KEY) return sendWithZoho(env, message);
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -92,25 +94,36 @@ export async function sendEmail(
   }
 }
 
-async function sendWithGmail(
-  env: { GMAIL_USER?: string; GMAIL_APP_PASSWORD?: string },
+async function sendWithZoho(
+  env: Mailbox,
   message: { to: string; subject: string; html: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const missing = (['GMAIL_USER', 'GMAIL_APP_PASSWORD'] as const).filter((name) => !env[name]);
-  if (missing.length) return { ok: false, error: `Email is not set up yet: ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} missing.` };
+  if (!env.SMTP_PASSWORD) return { ok: false, error: 'Email is not set up yet: SMTP_PASSWORD is missing in Cloudflare.' };
+  const user = env.SMTP_USER || 'info@24fpsstudios.com';
+  // Zoho uses one server for paid mailboxes and another for free ones.
+  const hosts = env.SMTP_HOST ? [env.SMTP_HOST] : ['smtppro.zoho.com', 'smtp.zoho.com'];
+  const failed = (err: unknown) => {
+    console.error('[email] Zoho send failed:', err);
+    // Only signed-in admins ever see this reason; public pages just log it.
+    return { ok: false as const, error: `Could not send through Zoho: ${String((err as Error)?.message ?? err).slice(0, 200)}` };
+  };
   try {
     // Loaded here because it needs Cloudflare's sockets, which only exist when deployed.
     const { WorkerMailer } = await import('worker-mailer');
-    const mailer = await WorkerMailer.connect({
-      host: 'smtp.gmail.com', port: 587, secure: false, startTls: true, authType: 'plain',
-      credentials: { username: env.GMAIL_USER!, password: env.GMAIL_APP_PASSWORD! },
-    });
-    await mailer.send({ from: { name: '24fps', email: env.GMAIL_USER! }, to: { email: message.to }, subject: message.subject, html: message.html });
+    let mailer, refused;
+    for (const host of hosts) {
+      try {
+        mailer = await WorkerMailer.connect({ host, port: 465, secure: true, authType: 'plain', credentials: { username: user, password: env.SMTP_PASSWORD } });
+        break;
+      } catch (err) {
+        refused = err;
+      }
+    }
+    if (!mailer) return failed(refused);
+    await mailer.send({ from: { name: '24fps', email: user }, to: { email: message.to }, subject: message.subject, html: message.html });
     return { ok: true };
   } catch (err) {
-    console.error('[email] Gmail send failed:', err);
-    // Only signed-in admins ever see this reason; public pages just log it.
-    return { ok: false, error: `Could not send through Gmail: ${String((err as Error)?.message ?? err).slice(0, 200)}` };
+    return failed(err);
   }
 }
 

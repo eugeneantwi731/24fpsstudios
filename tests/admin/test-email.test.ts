@@ -16,7 +16,7 @@ describe('the test email in Settings', () => {
     expect(await testEmail(db(null), 'me', ok)).toEqual({ ok: false, message: 'No email is saved on your account. Add it, press Save changes, then try again.' });
   });
   it('passes on why it failed', async () => {
-    const fail = async () => ({ ok: false as const, error: 'Could not send through Gmail: 535 not accepted' });
-    expect(await testEmail(db('ama@x.test'), 'me', fail)).toEqual({ ok: false, message: 'Could not send through Gmail: 535 not accepted' });
+    const fail = async () => ({ ok: false as const, error: 'Could not send through Zoho: 535 not accepted' });
+    expect(await testEmail(db('ama@x.test'), 'me', fail)).toEqual({ ok: false, message: 'Could not send through Zoho: 535 not accepted' });
   });
 });

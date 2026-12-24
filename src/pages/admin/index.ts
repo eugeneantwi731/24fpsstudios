@@ -152,7 +152,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
       ...applications.map((a: any) => [a.id, { form: 'join', row: pick(a, 'full_name email phone status_type student_program student_year why_join heard_about skills experience portfolio consent') }]),
       ...[...submissions, ...members].map((m: any) => [m.id, { form: 'member-form', row: pick(m, 'name nickname initials category program role expertise bio email portfolio socials photo_url') }]),
     ]),
-    emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY || (locals as any).runtime?.env?.GMAIL_APP_PASSWORD),
+    emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY || (locals as any).runtime?.env?.SMTP_PASSWORD),
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
