@@ -24,6 +24,14 @@ async function send(f: HTMLFormElement, url: string, busy: string) {
   return result;
 }
 
+// The next page takes a moment: the button stays busy, so the card never looks untouched.
+function leave(f: HTMLFormElement, to: string) {
+  const button = f.querySelector<HTMLButtonElement>('.l-btn')!;
+  button.disabled = true;
+  button.textContent = 'Opening your dashboard…';
+  location.href = to;
+}
+
 document.querySelectorAll<HTMLButtonElement>('[data-peek]').forEach((b) => b.addEventListener('click', () => {
   const input = document.getElementById(b.dataset.peek!) as HTMLInputElement;
   input.type = input.type === 'password' ? 'text' : 'password';
@@ -53,7 +61,7 @@ login?.addEventListener('submit', async (e) => {
   const data = new FormData(login);
   if (!data.get('username') || !data.get('password')) return message(login, '.l-err', 'Enter your username or email, and your password.');
   const res = await send(login, '/api/admin/login', 'Signing in…');
-  if (res.status === 200) location.href = res.data.mustChangePassword ? `${signIn}?first=1` : home!;
+  if (res.status === 200) leave(login, res.data.mustChangePassword ? `${signIn}?first=1` : home!);
   else message(login, '.l-err', res.status === 401 ? 'That username or password is not right.' : res.data.error);
 });
 
@@ -66,6 +74,6 @@ reset?.addEventListener('submit', async (e) => {
 set?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const res = await send(set, '/api/admin/password/set', 'Saving…');
-  if (res.status === 200) location.href = home!;
+  if (res.status === 200) leave(set, home!);
   else message(set, '.l-err', res.status === 410 ? 'This link has expired. Ask for a new one.' : res.data.error);
 });

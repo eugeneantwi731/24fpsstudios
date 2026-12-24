@@ -488,6 +488,8 @@ form.addEventListener("submit", async e => {
   try {
     await sendMessage(Object.fromEntries(new FormData(form)));
     form.hidden = true; document.getElementById("ab-done").hidden = false; form.reset();
+    // The thank-you stays long enough to read, then the empty form is back.
+    setTimeout(() => { form.hidden = false; document.getElementById("ab-done").hidden = true; }, 6000);
   } catch (x) {
     err.textContent = x.message || "Something went wrong. Please try again, or email info@24fpsstudios.com.";
   } finally { send.disabled = false; send.classList.remove("ab-is-flying"); send.querySelector("span").textContent = "Send message"; }
