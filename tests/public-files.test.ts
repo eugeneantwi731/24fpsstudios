@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkUpload, fileKey, isAnswerKey, publicUrl } from '../src/lib/public/files';
+import { checkUpload, fileKey, isAnswerKey, publicUrl, siteKey } from '../src/lib/public/files';
 import { checkAnswers } from '../src/lib/public/forms';
 
 describe('uploaded files', () => {
@@ -32,5 +32,13 @@ describe('a file question', () => {
   it('refuses any other link', () => {
     expect(checkAnswers(form, { cv: 'https://evil.example/x' }).ok).toBe(false);
     expect(checkAnswers(form, {}).ok).toBe(false);
+  });
+});
+
+describe('downloading a public file', () => {
+  it('reads the key only from our own files address', () => {
+    expect(siteKey({}, 'https://cdn.24fpsstudios.com/site/abc/my%20photo.webp')).toBe('site/abc/my photo.webp');
+    expect(siteKey({}, 'https://evil.example/site/a.webp')).toBe('');
+    expect(siteKey({}, 'https://cdn.24fpsstudios.com/answers/a.pdf')).toBe('');
   });
 });

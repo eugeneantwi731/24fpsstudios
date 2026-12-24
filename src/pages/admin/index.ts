@@ -43,6 +43,13 @@ const store=async src=>{
   const res=await fetch('/api/admin/upload',{method:'POST',body}).catch(()=>null);
   return res&&res.ok?(await res.json()).url:src;
 };
+// A picture kept somewhere else is opened by a download link, not saved, so it is fetched through here.
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a[download][href^="http"]');if(!a)return;
+  const u=new URL(a.href);if(u.origin===location.origin)return;
+  if(u.hostname==='cdn.24fpsstudios.com'){e.preventDefault();location.href='/api/admin/download?u='+encodeURIComponent(a.href)}
+  else if(u.pathname.includes('/storage/v1/object/public/')){e.preventDefault();u.searchParams.set('download','');location.href=u.href}
+},true);
 // SVGs (stickers, supporter logos) are kept as uploaded.
 const moveFiles=async node=>{
   if(!node||typeof node!=='object')return;

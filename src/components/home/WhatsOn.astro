@@ -6,13 +6,13 @@
 import { whatsOn } from '../../data/home.js';
 
 interface Post { href: string; image: string | null; title: string; ago: string }
-const { posts = [], events } = Astro.props as { posts?: Post[]; events?: { coming: any[]; past: any } };
+const { posts = [], events } = Astro.props as { posts?: Post[]; events?: { poster: any; tickets: any[]; past: any } };
 
 const { notice, fallbackPosts = [] } = whatsOn;
 // Events published in the admin replace the placeholder ones.
-const next = events?.coming[0];
+const next = events?.poster;
 const poster: any = events ? next && { ...next, image: next.image || whatsOn.poster.image, tag: '', cta: 'SEE MORE', chalk: '' } : whatsOn.poster;
-const tickets: any[] = events ? events.coming.slice(1, 3).map((e) => ({ ...e, cta: 'SEE MORE' })) : whatsOn.tickets ?? [];
+const tickets: any[] = events ? events.tickets.map((e) => ({ ...e, cta: 'SEE MORE' })) : whatsOn.tickets ?? [];
 const past: any = events ? events.past && { ...events.past, kind: 'Past ' + events.past.kind.toLowerCase() } : whatsOn.past;
 const feedPosts: Post[] = posts.length > 0 || events ? posts : fallbackPosts;
 

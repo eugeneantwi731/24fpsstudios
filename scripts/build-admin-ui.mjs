@@ -131,6 +131,21 @@ swap('answer:()=>e.form.responses})', 'answer:()=>(fmById(e.form.id)||e.form).re
 swap('if(e.kind==="member"){const m=e.item;m.deleting=null;', 'if(e.kind==="member"){API.team(e.item.uid,"restore");return;const m=e.item;m.deleting=null;');
 swap('function trPurge(e){', 'function trPurge(e){if(e.kind==="member"){alert("Team profiles are removed for good on their own after 30 days.");return}');
 
+// The preview shows the whole picture, whatever its shape.
+swap('.tm-lb img{display:block;width:min(520px,80vw);aspect-ratio:1;object-fit:cover;', '.tm-lb img{display:block;max-width:min(720px,90vw);max-height:calc(100vh - 140px);object-fit:contain;');
+// Sidebar: what is posted and filled in first, then what only feeds the About page.
+{const link=r=>{const a=s.indexOf(`<a href="#${r}" data-route="${r}">`),b=s.indexOf('</a>',a)+4;return s.slice(a,b)};
+  const [sp,bts,fm]=['supporters','bts','forms'].map(link),gap='\n    ';
+  swap([sp,bts,fm].join(gap),[fm,bts,sp].join(gap))}
+
+// An event's time is picked, not typed. It is still kept as "6:00 PM".
+swap('<input id="ff-time" name="evtime" value="${esc(ev.time||"")}" placeholder="e.g. 6:00 PM">', '<input type="hidden" name="evtime" value="${esc(ev.time||"")}"><input id="ff-time" type="time" value="${to24(ev.time)}" oninput="this.previousElementSibling.value=to12(this.value)">');
+{const at=s.indexOf('<script>',s.indexOf('</aside>'));s=s.slice(0,at)+`<script>
+const to24=t=>{const m=String(t||"").trim().match(/^(\\d{1,2})(?:[:.](\\d\\d))?\\s*([ap])?/i);if(!m)return "";let h=+m[1];if(m[3])h=h%12+(m[3].toLowerCase()==="p"?12:0);return h<24?String(h).padStart(2,"0")+":"+(m[2]||"00"):""};
+const to12=v=>{if(!v)return "";const [h,m]=v.split(":").map(Number);return (h%12||12)+":"+String(m).padStart(2,"0")+" "+(h<12?"AM":"PM")};
+</script>
+`+s.slice(at);}
+
 // Signing in happens before this page; signing out is real.
 swap('try{sessionStorage.removeItem("fps-in")}catch(_){}document.getElementById("l-pass").value="";gate()', 'fetch("/api/admin/logout",{method:"POST"}).then(()=>location.reload())');
 // Data goes in before the design's own script, which follows the sidebar it fills.

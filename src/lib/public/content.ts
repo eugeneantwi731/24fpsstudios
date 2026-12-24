@@ -62,11 +62,12 @@ export function posts(feed: any[], forms: any[] = []) {
 
 export function events(feed: any[], now = new Date()) {
   const today = now.toISOString().slice(0, 10);
-  const all = published(feed).filter((x) => x.type === 'event' && x.ev?.date)
+  const all = published(feed).filter((x) => x.type === 'event' && x.ev?.date && !x.offBoard)
     .map((x) => {
       const d = new Date(`${x.ev.date}T12:00:00Z`);
       const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }).toUpperCase();
       return {
+        spot: String(x.ev.spot || 'auto'),
         href: `/feed/${x.slug || slugOf(x)}`, date: x.ev.date as string, title: String(x.title), info: String(x.excerpt || ''),
         image: picture(x.images?.[0]?.src), kind: String(x.ev.kind || 'Event'), time: String(x.ev.time || ''), venue: String(x.ev.place || ''),
         day: part({ day: '2-digit' }), month: part({ month: 'short' }), weekday: part({ weekday: 'short' }),
@@ -74,7 +75,10 @@ export function events(feed: any[], now = new Date()) {
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date));
-  return { coming: all.filter((e) => e.date >= today), past: all.filter((e) => e.date < today).at(-1) ?? null };
+  const coming = all.filter((e) => e.date >= today);
+  // The same choice the admin's preview makes: the chosen poster, else the next event not set to Ticket.
+  const poster = coming.find((e) => e.spot === 'poster') ?? coming.find((e) => e.spot !== 'ticket') ?? null;
+  return { coming, poster, tickets: coming.filter((e) => e !== poster).slice(0, 2), past: all.filter((e) => e.date < today).at(-1) ?? null };
 }
 
 export const projects = (list: any[]) => published(list);

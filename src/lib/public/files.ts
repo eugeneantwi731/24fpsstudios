@@ -24,3 +24,11 @@ export const isAnswerKey = (key: string, formId: number) => new RegExp(`^answers
 
 export const publicUrl = (env: any, key: string) =>
   `${String(env?.FILES_URL || 'https://cdn.24fpsstudios.com').replace(/\/+$/, '')}/${key.split('/').map(encodeURIComponent).join('/')}`;
+
+/** The bucket key behind a public file's address, or nothing if it is not one of ours. */
+export function siteKey(env: any, url: string): string {
+  const base = publicUrl(env, '');
+  if (!url.startsWith(base)) return '';
+  const key = decodeURIComponent(url.slice(base.length).split('?')[0]);
+  return key.startsWith('site/') ? key : '';
+}

@@ -415,7 +415,7 @@ aside nav a.live .ext{width:15px;height:15px;margin-left:auto;opacity:.55}
 .tm-lb{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgba(26,26,26,.72)}
 .tm-lb[hidden]{display:none}
 .tm-lb-in{display:flex;flex-direction:column;gap:14px;align-items:center}
-.tm-lb img{display:block;width:min(520px,80vw);aspect-ratio:1;object-fit:cover;border-radius:20px;background:#333}
+.tm-lb img{display:block;max-width:min(720px,90vw);max-height:calc(100vh - 140px);object-fit:contain;border-radius:20px;background:#333}
 .tm-lb-act{display:flex;gap:10px}.tm-lb .btn2.ghost{background:#fff}
 @container (max-width:640px){.tm-form .field,.tm-diff>div{grid-template-columns:minmax(0,1fr);gap:8px}.tm-form .field>label:not(.box),.tm-form .field>.lab{padding-top:0!important}.tm-soc{grid-template-columns:minmax(0,1fr) 34px}.tm-soc .box:first-child{grid-column:1/-1}.tm-soc+.tm-soc{margin-top:10px}.tm-top{flex-wrap:wrap}.tm-view{margin-left:0}}
 
@@ -1802,9 +1802,9 @@ input.dp-in{position:absolute!important;opacity:0!important;pointer-events:none!
     <a href="#team" data-route="team"><svg class="i"><use href="#team"/></svg>Team<span class="n">2</span></a>
     <a href="#projects" data-route="projects"><svg class="i"><use href="#film"/></svg>Projects</a>
     <a href="#feed" data-route="feed"><svg class="i"><use href="#feed"/></svg>Feed</a>
-    <a href="#supporters" data-route="supporters"><svg class="i"><use href="#heart"/></svg>Supporters</a>
-    <a href="#bts" data-route="bts"><svg class="i"><use href="#b-img"/></svg>Behind the scenes</a>
     <a href="#forms" data-route="forms"><svg class="i"><use href="#form"/></svg>Forms</a>
+    <a href="#bts" data-route="bts"><svg class="i"><use href="#b-img"/></svg>Behind the scenes</a>
+    <a href="#supporters" data-route="supporters"><svg class="i"><use href="#heart"/></svg>Supporters</a>
     <span class="nav-off" aria-disabled="true"><svg class="i"><use href="#folder"/></svg>Resources</span>
     <a href="#trash" data-route="trash" data-admin><svg class="i"><use href="#trash"/></svg>Trash</a>
     <span class="sep"></span>
@@ -2071,6 +2071,10 @@ input.dp-in{position:absolute!important;opacity:0!important;pointer-events:none!
 <div class="tm-lb" id="tm-lb" hidden><div class="tm-lb-in"><img alt="Member photo"><div class="tm-lb-act"><a class="btn2 pink" download>Download</a><button class="btn2 ghost" data-lb-close>Close</button></div></div></div>
 <div class="savebar" id="savebar"><p>You have unsaved changes.</p><button class="ghost" id="discard">Discard</button><button class="btn2 pink" id="save">Save changes</button></div>
 <script>/*DATA*/</script>
+<script>
+const to24=t=>{const m=String(t||"").trim().match(/^(\d{1,2})(?:[:.](\d\d))?\s*([ap])?/i);if(!m)return "";let h=+m[1];if(m[3])h=h%12+(m[3].toLowerCase()==="p"?12:0);return h<24?String(h).padStart(2,"0")+":"+(m[2]||"00"):""};
+const to12=v=>{if(!v)return "";const [h,m]=v.split(":").map(Number);return (h%12||12)+":"+String(m).padStart(2,"0")+" "+(h<12?"AM":"PM")};
+</script>
 <script>
 var WOARR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 
@@ -3372,7 +3376,7 @@ function fdDraw(){
       <section class="wk-sec ${fx("event")}"><h3>THE EVENT</h3>
       <div class="field"><label for="ff-kind">Kind</label><div class="wk-typew">${(()=>{const k=ev.kind||"",own=k&&!EV_KINDS.includes(k);return `<div class="box"><select id="ff-kind" name="evkind" aria-label="Kind"><option value="">Choose a kind</option>${EV_KINDS.map(x=>`<option${(own?x==="Other":x===k)?" selected":""}>${x}</option>`).join("")}</select></div><label class="box fd-kother"${own||k==="Other"?"":" hidden"}><input name="evkindOther" value="${own?esc(k):""}" placeholder="Type the kind of event" aria-label="Kind of event"></label>`})()}</div></div>
       <div class="field"><label for="ff-date">Date${REQ}</label><label class="box" style="max-width:220px"><input id="ff-date" name="evdate" type="date" value="${esc(ev.date||"")}"></label></div>
-      <div class="field"><label for="ff-time">Time${REQ}</label><label class="box" style="max-width:220px"><input id="ff-time" name="evtime" value="${esc(ev.time||"")}" placeholder="e.g. 6:00 PM"></label></div>
+      <div class="field"><label for="ff-time">Time${REQ}</label><label class="box" style="max-width:220px"><input type="hidden" name="evtime" value="${esc(ev.time||"")}"><input id="ff-time" type="time" value="${to24(ev.time)}" oninput="this.previousElementSibling.value=to12(this.value)"></label></div>
       <div class="field"><label for="ff-place">Venue${REQ}</label><label class="box"><input id="ff-place" name="evplace" value="${esc(ev.place||"")}" placeholder="e.g. 3D Studio, Faculty of Art"></label></div>
       <div class="field"><span class="lab">Entry</span><div class="fd-entry">${radio("eventry",[["free","Free entry"],["rsvp","RSVP"],["ticket","Tickets"]],ev.entry||"free")}<label class="box fd-elink"><input id="ff-elink" name="entrylink" type="url" value="${esc(ev.entryLink||"")}" placeholder="Link where people RSVP or buy tickets"></label></div></div>
       <div class="field fd-evform"><span class="lab">RSVP with</span><div class="box" style="max-width:420px"><select name="evform" aria-label="RSVP with"><option value="">The link above</option>${fmFeedOpts(ev.form)}</select></div></div>
