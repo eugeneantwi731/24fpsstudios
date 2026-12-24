@@ -226,3 +226,10 @@
     location.reload();
   });
 })();
+
+// "Open Zoho Mail" on a message: the address is ready to paste into a new email there.
+document.addEventListener('click', (e) => {
+  const link = e.target.closest?.('[data-ms-zoho]');
+  if (!link) return;
+  navigator.clipboard?.writeText(link.dataset.msZoho).then(() => { link.textContent = 'Address copied'; }).catch(() => {});
+});

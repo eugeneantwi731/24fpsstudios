@@ -81,6 +81,9 @@ swap('<div class="login" id="login">', '<div class="login" id="login" hidden>');
 swap('function gate(){L.hidden=signedIn()}', 'function gate(){L.hidden=true}');
 // The Save bar checks for changes before the chosen photo is in place, so check again after.
 swap('i.src=url;i.alt="";ph.append(i)});0});', 'i.src=url;i.alt="";ph.append(i)});tmMarkDirty()});');
+// Carrying a conversation on in the info@ mailbox. The sender's address is copied on the way.
+s = s.split('<button class="btn2 pink" data-ms-reply>Reply</button></div>')
+  .join('<a class="btn2 ghost" href="https://mail.zoho.com/" target="_blank" rel="noopener" data-ms-zoho="${esc(m.email)}" style="text-decoration:none">Open Zoho Mail</a><button class="btn2 pink" data-ms-reply>Reply</button></div>');
 swap('wkSel=WORKS[0].id,', 'wkSel=WORKS[0]?WORKS[0].id:null,');
 swap('({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k]', '({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k]');
 swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');

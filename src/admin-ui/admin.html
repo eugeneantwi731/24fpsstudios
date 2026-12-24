@@ -1893,8 +1893,8 @@ function msActions(m){
   if(m.state==="spam")return `<div class="ad-decide ms-act"><span class="ms-links">${ME.isAdmin?`<button data-ms-askdel>Delete</button>`:""}</span><button class="btn2 ghost" data-ms-notspam>Not spam</button></div>`;
   const links=`<span class="ms-links">${m.read?`<button data-ms-unread>Mark as unread</button>`:""}<button data-ms-spam>Spam</button>${ME.isAdmin?`<button data-ms-askdel>Delete</button>`:""}</span>`;
   return m.state==="archived"
-    ?`<div class="ad-decide ms-act">${links}<button class="btn2 ghost" data-ms-set="${m.replies.length?"replied":"new"}">Move back</button><button class="btn2 pink" data-ms-reply>Reply</button></div>`
-    :`<div class="ad-decide ms-act">${links}<button class="btn2 ghost" data-ms-set="archived">Archive</button><button class="btn2 pink" data-ms-reply>Reply</button></div>`;
+    ?`<div class="ad-decide ms-act">${links}<button class="btn2 ghost" data-ms-set="${m.replies.length?"replied":"new"}">Move back</button><a class="btn2 ghost" href="https://mail.zoho.com/" target="_blank" rel="noopener" data-ms-zoho="${esc(m.email)}" style="text-decoration:none">Open Zoho Mail</a><button class="btn2 pink" data-ms-reply>Reply</button></div>`
+    :`<div class="ad-decide ms-act">${links}<button class="btn2 ghost" data-ms-set="archived">Archive</button><a class="btn2 ghost" href="https://mail.zoho.com/" target="_blank" rel="noopener" data-ms-zoho="${esc(m.email)}" style="text-decoration:none">Open Zoho Mail</a><button class="btn2 pink" data-ms-reply>Reply</button></div>`;
 }
 function msDetail(m){
   const s=MST[m.state];
