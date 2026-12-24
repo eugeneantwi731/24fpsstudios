@@ -118,10 +118,29 @@ keep('let FORMS=FM_DEMO=[', '\n];', 'forms', 'FORMS');
 swap('let FORMS=FM_DEMO=[', 'let FM_DEMO=null,FORMS=[');
 swap('\nSTORE("forms",FORMS);\n', '\nconst FM_SEED=FORMS.filter(f=>f.built).map(f=>({...f,responses:[],sent:[],blocked:0}));\nSTORE("forms",FORMS);\nFM_SEED.forEach(f=>{if(!FORMS.some(x=>x.built===f.built))FORMS.push(f)});\nwindow.formsReady?.(FORMS);\n');
 
-// Forms: only what the site can really do is offered.
-swap('const FM_SEED=FORMS.filter(f=>f.built)', 'const FM_SEED=FORMS.filter(f=>f.built==="join")');
-swap('if(fmDTab==="pl"&&(fmNew||draft))fmDTab="q";', 'if(fmDTab==="pl"&&(fmNew||draft))fmDTab="q";if(f.built){fmDTab="s";dtabs.splice(0,dtabs.length,["s","Settings","gear"])}');
-swap('<section class="wk-sec"><h3>AFTER SOMEONE ANSWERS</h3>', '<section class="wk-sec"\${f.built?" hidden":""}><h3>AFTER SOMEONE ANSWERS</h3>');
+// Join and Member are built-in forms, with every tab. Their locked questions are
+// the ones on the live pages, so what is changed here is what shows there.
+swap('const FM_SEED=FORMS.filter(f=>f.built)', `
+{const join=FORMS.find(f=>f.built==="join"),member=FORMS.find(f=>f.built==="member"),q=(f,id)=>f.fields.find(x=>x.id===id),after=(f,id,...add)=>f.fields.splice(f.fields.indexOf(q(f,id))+1,0,...add);
+  q(join,"phone").help="We'll use this to reach you on WhatsApp about your application.";
+  after(join,"status",{id:"program",type:"short",label:"Program",help:"",ph:"e.g. Communication Design",half:true,req:true,lock:true,when:{q:"status",is:"Student"}},{id:"year",type:"short",label:"Year / Level",help:"",ph:"e.g. Level 300 / Year 3",half:true,req:true,lock:true,when:{q:"status",is:"Student"}});
+  Object.assign(q(join,"heard"),{opts:["Word of mouth","Poster or flyer","Social media","Friend referral","Other"],other:false});
+  q(join,"level").opts=["Beginner","Some experience","Experienced"];
+  after(member,"name",{id:"initials",type:"short",label:"Initials",help:"Auto-generated",ph:"Filled from your name",half:true,req:false,lock:true});}
+const FM_SEED=FORMS.filter(f=>f.built)`);
+// The type is chosen once, from the list; "Change" opens the same list again.
+swap('const FQ_GROUPS=[', 'const FQ_SAY={name:"First, other and last name",short:"One line",long:"A few sentences or more",email:"An email address",phone:"A phone number",number:"Digits only",link:"A web address",dropdown:"Pick one from a list that opens",choice:"Pick one, all shown",check:"Tick as many as they like",yesno:"Yes or No",tags:"They type their own words",agree:"One box to tick",date:"A day on a calendar",file:"A picture or document"};\nconst fqMenuHtml=(k,attr,open)=>`<div class="fq-menu" role="menu"${open?"":" hidden"}>${FQ_GROUPS.map(([g,ks])=>`<span class="fq-mh">${g}</span>`+ks.map(t=>`<button type="button" role="menuitem" ${attr}="${t}"><span class="fq-ic"><svg class="i"><use href="#${FQT[t][1]}"/></svg></span><span>${FQT[t][0]}<small>${FQ_SAY[t]}</small></span></button>`).join("")).join("")}</div>`;\nconst FQ_GROUPS=[');
+{const a=s.indexOf('  const menu=k=>`<div class="fq-menu"'),z=s.indexOf('\n',a);if(a<0)throw new Error('menu');s=s.slice(0,a)+'  const menu=k=>fqMenuHtml(k,"data-fq-add",fmMenu===k);'+s.slice(z);}
+{const a=s.indexOf(':`<div class="field"><span class="lab">Type</span><label class="box"><select data-q="type"'),z=s.indexOf('</select></label></div>`;',a)+'</select></label></div>`;'.length;if(a<0)throw new Error('type');
+s=s.slice(0,a)+':`<div class="field"><span class="lab">Type</span><div class="fq-new fq-retype"><span>${T[0]}</span><button type="button" class="fq-add" data-fq-menu="t${q.id}" aria-haspopup="menu">Change</button>${fqMenuHtml("t"+q.id,"data-fq-settype",false)}<input type="hidden" data-q="type" value="${q.type}"></div></div>`;'+s.slice(z);}
+swap('if(!t.matches(\'select[data-q="type"]\'))return;', 'if(!t.matches(\'[data-q="type"]\'))return;');
+swap('const add=on("[data-fq-add]");', 'const re=on("[data-fq-settype]");if(re){const inp=re.closest(".fq-retype").querySelector("input");fmMenu=false;inp.value=re.dataset.fqSettype;inp.dispatchEvent(new Event("change",{bubbles:true}));return}\n  const add=on("[data-fq-add]");');
+swap('.fq-menu[hidden]{display:none}', '.fq-menu[hidden]{display:none}.fq-menu small{display:block;font-size:12px;font-weight:600;color:var(--muted)}.fq-retype{display:flex;align-items:center;gap:14px;font-weight:800}');
+// Plainer names for the builder's settings.
+swap('">Hint</label>', '">Help text</label>');
+swap('">Placeholder</label>', '">Example inside the box</label>');
+swap('">Line under it</label>', '">Section description</label>');
+
 // An answer that is an uploaded file opens from its link.
 swap('function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;', 'function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;if(q.type==="file"&&/^https:/.test(s))return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.split("/").pop())}</a>`;');
 swap('const plToken=()=>Math.random().toString(36).slice(2,8);', 'const plToken=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join("");');

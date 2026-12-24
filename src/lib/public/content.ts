@@ -48,6 +48,18 @@ const formLink = (x: any, forms: any[]) => {
   return form ? `<p><a href="/forms/${esc(form.slug)}">${esc(form.button || form.title)}</a></p>` : '';
 };
 
+const eventFacts = (x: any) => {
+  if (x.type !== 'event' || !x.ev?.date) return null;
+  const day = new Date(`${x.ev.date}T12:00:00Z`);
+  const part = (o: Intl.DateTimeFormatOptions) => day.toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+  const link = webLink(x.ev.entryLink);
+  return {
+    when: `${part({ weekday: 'long' })} ${part({ day: 'numeric', month: 'long', year: 'numeric' })}`,
+    time: String(x.ev.time || ''), place: String(x.ev.place || ''),
+    button: link ? (x.ev.entry === 'ticket' ? 'Get tickets' : x.ev.entry === 'rsvp' ? 'RSVP' : 'Save a seat') : '', link,
+  };
+};
+
 export function posts(feed: any[], forms: any[] = []) {
   return published(feed)
     .map((x) => ({
@@ -55,7 +67,7 @@ export function posts(feed: any[], forms: any[] = []) {
       cover_image_url: picture(x.images?.[0]?.src) || null, category: String(x.type), featured: !!x.pin,
       author_name: String(x.author || '24fps'), read_minutes: null as number | null, published_at: x.date as string,
       content_html: blocksHtml(x.body) + (x.images ?? []).slice(1).map((i: any) => blocksHtml([{ t: 'img', ...i }])).join('') + (webLink(x.link) ? blocksHtml([{ t: 'media', url: x.link, cap: 'See the original' }]) : '') + formLink(x, forms),
-      tags: [] as string[],
+      tags: [] as string[], event: eventFacts(x),
     }))
     .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)));
 }
