@@ -67,10 +67,32 @@
   $('open').checked = s.open; $('open-t').textContent = s.open ? 'Open, people can apply' : 'Closed, the form is hidden';
   $('f-close').value = s.close; $('f-closed').value = s.closed; $('f-fwd').value = s.forward;
   if (DATA.emailReady) root.querySelector('#messages-settings .state b').textContent = 'Connected.';
+  // The switch beside each social link: off, it stays here but leaves the site.
+  const NETWORKS = ['instagram', 'tiktok', 'youtube', 'linkedin'];
+  const off = new Set(s.hidden || []);
+  NETWORKS.forEach((key, i) => {
+    const box = socials[i].closest('.box'), row = document.createElement('div'), toggle = document.createElement('label');
+    row.style.cssText = 'display:flex;align-items:center;gap:12px';
+    box.style.cssText = 'flex:1;min-width:0';
+    toggle.className = 'sw';
+    toggle.title = 'Show on the site';
+    toggle.innerHTML = `<input type="checkbox" aria-label="Show ${key} on the site"><span></span>`;
+    const input = toggle.firstElementChild;
+    input.checked = !off.has(key);
+    const draw = () => { box.style.opacity = input.checked ? '' : '.5'; };
+    input.addEventListener('change', () => {
+      input.checked ? off.delete(key) : off.add(key);
+      draw();
+      $('savebar').classList.add('show');
+    });
+    box.before(row);
+    row.append(box, toggle);
+    draw();
+  });
   const siteNow = () => ({
     id: 1, year: $('f-year').value.trim(), contact: $('f-contact').value.trim(), instagram: socials[0].value.trim(), tiktok: socials[1].value.trim(),
     youtube: socials[2].value.trim(), linkedin: socials[3].value.trim(), reel: $('f-reel').value.trim(), open: $('open').checked,
-    close: $('f-close').value, closed: $('f-closed').value.trim(), forward: $('f-fwd').value.trim(),
+    close: $('f-close').value, closed: $('f-closed').value.trim(), forward: $('f-fwd').value.trim(), hidden: NETWORKS.filter((key) => off.has(key)),
   });
   const accountNow = () => JSON.stringify([$('f-name').value, $('f-last').value, $('f-mail').value, $('f-role').value, notices.map((n) => n.checked), when.selectedIndex]);
   let siteWas, accountWas;

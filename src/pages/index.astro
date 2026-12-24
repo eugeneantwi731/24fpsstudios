@@ -5,7 +5,7 @@ import TrustAbout from '../components/home/TrustAbout.astro';
 import PeopleStrip from '../components/home/PeopleStrip.astro';
 import FeaturedWorks from '../components/home/FeaturedWorks.astro';
 import WhatsOn from '../components/home/WhatsOn.astro';
-import { site } from '../lib/public/site';
+import { site, socialLinks } from '../lib/public/site';
 import { events, films, posts as feedPosts, saved } from '../lib/public/content';
 import { dedupeMembers, pickForHome, type PublicMember } from '../lib/people';
 import { createClient } from '@supabase/supabase-js';
@@ -81,12 +81,7 @@ const heroIllustration = '/images/24fps-illustration-trim.png'; // artwork only,
     description: "A student-run animation studio at KNUST's Department of Communication Design.",
     foundingDate: details.year,
     email: details.contact,
-    sameAs: [
-      `https://www.instagram.com/${details.instagram}`,
-      `https://www.tiktok.com/@${details.tiktok}`,
-      `https://www.youtube.com/@${details.youtube}`,
-      `https://www.linkedin.com/company/${details.linkedin}`,
-    ],
+    sameAs: socialLinks(details).map((l) => l.url),
   }}
 >
   <h1 class="sr-only">24fps, a student animation studio at KNUST</h1>

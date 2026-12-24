@@ -139,10 +139,10 @@ const slidesJson = JSON.stringify(slides).replace(/</g, '\\u003c');
         <div class="ab-info__card"><span class="ab-info__ico"><svg aria-hidden="true" viewBox="0 0 48 40"><use href="#ab-d-pin"/></svg></span><span><b>KNUST, Faculty of Art, Kumasi</b>Department of Communication Design</span></div>
       </div>
       <div class="ab-social-wrap"><p class="ab-social__title">Follow us on</p><div class="ab-social">
-        <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#ab-s-ig"/></svg></a>
-        <a href={`https://www.tiktok.com/@${s.tiktok}`} target="_blank" rel="noopener" aria-label="TikTok"><svg><use href="#ab-s-tt"/></svg></a>
-        <a href={`https://www.youtube.com/@${s.youtube}`} target="_blank" rel="noopener" aria-label="YouTube"><svg><use href="#ab-s-yt"/></svg></a>
-        <a href={`https://www.linkedin.com/company/${s.linkedin}`} target="_blank" rel="noopener" aria-label="LinkedIn"><svg><use href="#ab-s-in"/></svg></a>
+        {!s.hidden.includes('instagram') && <a href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#ab-s-ig"/></svg></a>}
+        {!s.hidden.includes('tiktok') && <a href={`https://www.tiktok.com/@${s.tiktok}`} target="_blank" rel="noopener" aria-label="TikTok"><svg><use href="#ab-s-tt"/></svg></a>}
+        {!s.hidden.includes('youtube') && <a href={`https://www.youtube.com/@${s.youtube}`} target="_blank" rel="noopener" aria-label="YouTube"><svg><use href="#ab-s-yt"/></svg></a>}
+        {!s.hidden.includes('linkedin') && <a href={`https://www.linkedin.com/company/${s.linkedin}`} target="_blank" rel="noopener" aria-label="LinkedIn"><svg><use href="#ab-s-in"/></svg></a>}
       </div></div>
     </div>
 
