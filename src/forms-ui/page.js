@@ -1,10 +1,19 @@
 // The public form: keeps what is typed, redraws as the design's preview does, and sends it.
 import { setup } from './render.js';
 
-const { form, token } = JSON.parse(document.getElementById('data').textContent);
+const { form, token, robotKey } = JSON.parse(document.getElementById('data').textContent);
 const { fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font } = setup();
 const box = document.getElementById('form'), note = document.getElementById('note');
 let done = false, busy = false;
+const files = {};
+// Cloudflare's invisible check: a fresh pass is kept ready for the next send.
+let robot = '', widget;
+if (robotKey) {
+  window.robotReady = () => { widget = window.turnstile.render('#robot', { sitekey: robotKey, size: 'flexible', appearance: 'interaction-only', callback: (t) => { robot = t; }, 'expired-callback': () => { robot = ''; } }); };
+  const script = document.createElement('script');
+  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=robotReady&render=explicit';
+  document.head.append(script);
+}
 
 const end = (cls, icon, heading, text) => `<div class="fsx-end ${cls}"><span class="fsx-big"><svg class="i"><use href="#${icon}"/></svg></span><h2>${heading}</h2><p>${esc(text)}</p></div>`;
 
@@ -20,6 +29,23 @@ function draw() {
 
 const set = (id, value) => { fmPv[id] = value; fmPv['!' + id] = ''; };
 
+// The file goes up as soon as it is chosen; the answer is the link to it.
+async function upload(id, file) {
+  if (!file) return;
+  note.textContent = `Uploading ${file.name}…`;
+  const body = new FormData();
+  body.append('file', file);
+  body.append('question', id);
+  body.append('token', token);
+  const res = await fetch(`/api/forms/${form.slug}/file`, { method: 'POST', body }).catch(() => null);
+  const out = res ? await res.json().catch(() => ({})) : {};
+  if (!res?.ok) { note.textContent = out.error || 'That did not upload.'; return draw(); }
+  note.textContent = '';
+  files[id] = out.url;
+  set(id, file.name);
+  draw();
+}
+
 function addTag(id) {
   const value = (box.querySelector(`[data-pv-tagin="${id}"]`)?.value || '').trim();
   if (!value) return;
@@ -31,6 +57,7 @@ function addTag(id) {
 box.addEventListener('input', (e) => {
   const t = e.target, id = t.dataset.pv;
   if (!id) return;
+  if (t.type === 'file') return upload(id, t.files[0]);
   if (t.hasAttribute('data-pv-other')) fmPv[id + '~'] = t.value;
   else if (t.dataset.pvPart) set(id, { ...fmPv[id], [t.dataset.pvPart]: t.value });
   else if (t.type === 'checkbox') {
@@ -85,11 +112,13 @@ async function send() {
     const typed = (fmPv[q.id + '~'] || '').trim();
     if (typed && v === 'Other') v = typed;
     else if (typed && Array.isArray(v)) v = v.map((x) => (x === 'Other' ? typed : x));
-    values[q.id] = v;
+    values[q.id] = q.type === 'file' ? files[q.id] : v;
   }
-  const res = await fetch(`/api/forms/${form.slug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values, token, website: document.getElementById('website').value }) }).catch(() => null);
+  const res = await fetch(`/api/forms/${form.slug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values, token, robot, website: document.getElementById('website').value }) }).catch(() => null);
   const out = res ? await res.json().catch(() => ({})) : {};
   busy = false;
+  // A pass is good for one send.
+  if (widget !== undefined) { robot = ''; window.turnstile.reset(widget); }
   if (res?.ok) { done = true; draw(); return scrollTo({ top: 0 }); }
   note.textContent = out.error || 'That did not send. Check your connection and try again.';
   if (out.errors) showErrors(out.errors);

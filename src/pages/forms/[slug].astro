@@ -22,7 +22,7 @@ const open = linkOpens(form, token, rows) || formLive(form, rows.filter((r) => r
 // Only what the page needs: never who gets the emails or who was sent links.
 const keys = ['title', 'slug', 'intro', 'fields', 'button', 'thanksTitle', 'thanks', 'closedMsg', 'sticker', 'keep'];
 const shared = { ...Object.fromEntries(keys.map((k) => [k, form[k]])), built: null, status: open ? 'open' : 'closed' };
-const json = JSON.stringify({ form: shared, token: open ? token : '' }).replace(/</g, '\\u003c');
+const json = JSON.stringify({ form: shared, token: open ? token : '', robotKey: form.bots !== false && env?.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY ?? '' : '' }).replace(/</g, '\\u003c');
 ---
 
 <html lang="en">
@@ -39,7 +39,7 @@ const json = JSON.stringify({ form: shared, token: open ? token : '' }).replace(
 <body>
   <Fragment set:html={sprite} />
   <header><a href="/" aria-label="24fps home"><img src="/images/24fps-footer-logo.svg" alt="24fps" /></a></header>
-  <main><div class="fsx" id="form"></div><p class="note" role="alert" id="note"></p></main>
+  <main><div class="fsx" id="form"></div><p class="note" role="alert" id="note"></p><div id="robot"></div></main>
   <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <script type="application/json" id="data" is:inline set:html={json}></script>
   <script>

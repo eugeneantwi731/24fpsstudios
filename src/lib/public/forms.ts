@@ -1,6 +1,7 @@
 // The rules for forms made in the admin: when they take answers, what counts as a
 // proper answer, personal links, and how long answers are kept.
 
+import { ANSWER_URL, isAnswerKey } from './files';
 import type { Site } from './site';
 
 export const PERSONAL_DAYS = 14;
@@ -57,12 +58,13 @@ export function checkAnswers(form: any, values: any): { ok: true; answers: Recor
   const answers: Record<string, any> = {};
   const errors: Record<string, string> = {};
   for (const q of fields) {
-    if (q.type === 'heading' || q.type === 'file' || !shown(fields, q, values ?? {})) continue;
+    if (q.type === 'heading' || !shown(fields, q, values ?? {})) continue;
     const value = take(q, values?.[q.id]);
     let error = '';
     if (q.type === 'agree' && !value) error = 'Tick this to go on.';
     else if (q.type === 'name' && q.req && !(value?.first && value?.last)) error = 'Add your first and last name.';
     else if (value === undefined) error = q.req ? (q.type === 'tags' ? 'Add at least one.' : 'This one is required.') : '';
+    else if (q.type === 'file' && !(value.startsWith(ANSWER_URL) && isAnswerKey(value.slice(ANSWER_URL.length), form.id))) error = 'Upload the file again.';
     else if (q.type === 'email' && !MAIL.test(value)) error = 'Enter a valid email.';
     else if (q.type === 'link' && !/^(https?:\/\/)?[^\s.]+\.[^\s]+$/.test(value)) error = 'Enter a valid link.';
     else if (q.type === 'date' && !/^\d{4}-\d\d-\d\d$/.test(value)) error = 'Pick a date.';

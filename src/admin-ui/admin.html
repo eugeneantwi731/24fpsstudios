@@ -3708,7 +3708,7 @@ btDraw();
 const FQT={name:["Full name","q-name"],short:["Short answer","q-short"],long:["Paragraph","q-long"],email:["Email","mail"],phone:["Phone","q-phone"],number:["Number","q-num"],link:["Link","f-link"],
   dropdown:["Dropdown","q-dd"],choice:["Multiple choice","q-radio"],check:["Checkboxes","q-check"],yesno:["Yes or no","q-tog"],
   tags:["Tags","q-tags"],agree:["Agreement","q-agree"],date:["Date","cal"],file:["File upload","q-up"],heading:["Section","q-head"]};
-const FQ_GROUPS=[["TEXT",["name","short","long","email","phone","number","link"]],["CHOICES",["dropdown","choice","check","yesno","tags","agree"]],["MORE",["date"]]];
+const FQ_GROUPS=[["TEXT",["name","short","long","email","phone","number","link"]],["CHOICES",["dropdown","choice","check","yesno","tags","agree"]],["MORE",["date","file"]]];
 const FQ_ACCEPT={img:["Images","JPG or PNG","image/*"],pdf:["PDF","PDF","application/pdf"],any:["Any file","Any file",""]};
 const fqHasOpts=t=>t==="dropdown"||t==="choice"||t==="check";
 const FM_BUILT={join:{to:"Applications",href:"#applications",icon:"apply",url:"https://24fpsstudios.com/join"},member:{to:"Team, under To approve",short:"Team",href:"#team",icon:"team",url:"https://24fpsstudios.com/member-form"}};
@@ -4286,6 +4286,8 @@ function fmSettings(){const f=fmW,open=f.status==="open";
       +`<div class="field"><label for="fm-close">Close on<span class="hint">Leave empty to keep it open</span></label><label class="box" style="max-width:240px"><input id="fm-close" type="date" data-f="closeOn" min="${fmToday()}" value="${esc(f.closeOn)}" data-dp-ph="No close date"></label></div>`})()}
     ${f.built==="join"?(()=>{const on=f.status==="open";return `<div class="field"><span class="lab">On the site</span><div><ul class="fm-places">${[["Join our crew button in the header"],["Join section on the About page"],["Join Our Crew link in the footer"]].map(([t])=>`<li><span>${t}</span><b class="${on?"on":""}">${on?"Showing":"Hidden"}</b></li>`).join("")}</ul><button type="button" class="fq-add fm-mailbtn" data-sv-join><svg class="i"><use href="#eye-o"/></svg>See it on the site</button></div></div>`})():""}
     <div class="field"><label for="fm-closed">Message when closed${REQ}</label><textarea class="ta" id="fm-closed" data-f="closedMsg" rows="2" maxlength="240">${esc(f.closedMsg)}</textarea></div>
+    ${f.built&&!ME.isAdmin?`<div class="field"><span class="lab">Bot check</span><p class="fq-lockline"><svg class="i"><use href="#lock"/></svg>${f.bots!==false?"On":"Off"}</p></div>`
+      :`<div class="field"><span class="lab">Bot check</span><div><label class="swrow"><span class="sw"><input type="checkbox" data-f="bots"${f.bots!==false?" checked":""}><span></span></span><span>${f.bots!==false?"On, bots cannot send answers":"Off, anything can send answers"}</span></label>${f.bots!==false&&f.blocked?`<p class="fm-note">Stopped ${f.blocked} bot answers so far.</p>`:""}</div></div>`}
     ${f.built?"":`<div class="field"><label for="fm-limit">Answer limit</label><label class="box" style="max-width:180px"><input id="fm-limit" type="number" min="1" step="1" data-f="limit" value="${esc(f.limit)}" placeholder="No limit"></label></div>`}
   </section>
   <section class="wk-sec"${f.built?" hidden":""}><h3>AFTER SOMEONE ANSWERS</h3>
@@ -4418,7 +4420,7 @@ const fmQrBlock=f=>{const ok=f.built||/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.slug||""
 // ── answers ──
 const fmVal=v=>Array.isArray(v)?v.join(", "):v&&typeof v==="object"?[v.first,v.other,v.last].filter(Boolean).join(" "):(v==null?"":String(v));
 const fmWho=(o,r)=>{const n=o.fields.find(q=>q.type==="name")||o.fields.find(q=>q.type==="short"),e=o.fields.find(q=>q.type==="email");return {name:n?fmVal(r.a[n.id]):"",email:e?fmVal(r.a[e.id]):""}};
-function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;
+function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;if(q.type==="file"&&/^https:/.test(s))return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.split("/").pop())}</a>`;
   if(q.type==="file")return `<span class="fa-file"><svg class="i"><use href="#f-clip"/></svg>${esc(s)}</span>`;
   if(q.type==="email")return `<a href="mailto:${esc(s)}">${esc(s)}</a>`;
   if(q.type==="link")return `<a href="${esc(/^https?:/.test(s)?s:"https://"+s)}" target="_blank" rel="noopener">${esc(s)}</a>`;

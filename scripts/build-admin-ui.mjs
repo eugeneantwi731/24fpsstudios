@@ -120,10 +120,10 @@ swap('\nSTORE("forms",FORMS);\n', '\nconst FM_SEED=FORMS.filter(f=>f.built).map(
 
 // Forms: only what the site can really do is offered.
 swap('const FM_SEED=FORMS.filter(f=>f.built)', 'const FM_SEED=FORMS.filter(f=>f.built==="join")');
-swap('["MORE",["date","file"]]', '["MORE",["date"]]');
 swap('if(fmDTab==="pl"&&(fmNew||draft))fmDTab="q";', 'if(fmDTab==="pl"&&(fmNew||draft))fmDTab="q";if(f.built){fmDTab="s";dtabs.splice(0,dtabs.length,["s","Settings","gear"])}');
 swap('<section class="wk-sec"><h3>AFTER SOMEONE ANSWERS</h3>', '<section class="wk-sec"\${f.built?" hidden":""}><h3>AFTER SOMEONE ANSWERS</h3>');
-between('    \${f.built&&!ME.isAdmin?\x60<div class="field"><span class="lab">Bot check</span>', '    \${f.built?"":\x60<div class="field"><label for="fm-limit">', '');
+// An answer that is an uploaded file opens from its link.
+swap('function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;', 'function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;if(q.type==="file"&&/^https:/.test(s))return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.split("/").pop())}</a>`;');
 swap('const plToken=()=>Math.random().toString(36).slice(2,8);', 'const plToken=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join("");');
 swap('fmPl=null;plSent(o,x);return}', 'if(on("[data-ac-send]"))API.mail(x.email,fmDet.querySelector("#ac-sub").value,msText(fmDet.querySelector(".fm-plc .ac-body").cloneNode(true)));\n    fmPl=null;plSent(o,x);return}');
 // Trash: saved copies are restored by id, and Team profiles go through the server.

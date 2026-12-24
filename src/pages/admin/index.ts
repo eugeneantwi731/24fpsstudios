@@ -34,6 +34,23 @@ window.formsReady=forms=>{
   if(join&&!STORED.forms){join.status=DATA.site.open?'open':'closed';join.closeOn=DATA.site.close;join.closedMsg=DATA.site.closed}
 };
 let answersBusy=false;
+// Pictures move to R2 as WebP, 2400px at most; until storage is set up they stay in the list.
+const moved=new Map();
+const toWebp=src=>new Promise(done=>{const img=new Image();img.onload=()=>{const k=Math.min(1,2400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(done,'image/webp',.85)};img.onerror=()=>done(null);img.src=src});
+const store=async src=>{
+  const blob=await toWebp(src);if(!blob)return src;
+  const body=new FormData();body.append('file',new File([blob],'image.webp',{type:'image/webp'}));
+  const res=await fetch('/api/admin/upload',{method:'POST',body}).catch(()=>null);
+  return res&&res.ok?(await res.json()).url:src;
+};
+// SVGs (stickers, supporter logos) are kept as uploaded.
+const moveFiles=async node=>{
+  if(!node||typeof node!=='object')return;
+  for(const [k,v] of Object.entries(node)){
+    if(typeof v==='string'&&v.length>20000&&/^data:image\/(jpeg|png|webp);/.test(v)){if(!moved.has(v))moved.set(v,await store(v));node[k]=moved.get(v)}
+    else await moveFiles(v);
+  }
+};
 const syncAnswers=async()=>{
   if(answersBusy)return;
   const now=new Map(FORM_LIST.flatMap(f=>f.responses||[]).map(r=>[r.id,JSON.stringify(answerRow(r))]));
@@ -80,6 +97,7 @@ let busy=false;
 const sync=async()=>{
   if(busy)return;busy=true;
   for(const [key,x] of Object.entries(LISTS)){
+    if(DATA.filesReady&&x.last!==undefined&&snap(x.list,key)!==x.last)await moveFiles([...x.list]);
     const now=snap(x.list,key);
     if(x.last===undefined){x.last=now;continue}
     if(now===x.last)continue;
@@ -188,6 +206,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
       ...applications.map((a: any) => [a.id, { form: 'join', row: pick(a, 'full_name email phone status_type student_program student_year why_join heard_about skills experience portfolio consent') }]),
       ...[...submissions, ...members].map((m: any) => [m.id, { form: 'member-form', row: pick(m, 'name nickname initials category program role expertise bio email portfolio socials photo_url') }]),
     ]),
+    filesReady: Boolean((locals as any).runtime?.env?.FILES),
     emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY || (locals as any).runtime?.env?.SMTP_PASSWORD),
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');

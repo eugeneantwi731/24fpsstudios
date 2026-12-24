@@ -1,8 +1,9 @@
 import type { APIRoute } from 'astro';
-import { getAdminSupabase } from '../../../lib/supabase-admin';
-import { changeAnswers, saved } from '../../../lib/public/content';
-import { checkAnswers, formLive, linkOpens } from '../../../lib/public/forms';
-import { paragraphs, sendEmail } from '../../../lib/admin/email';
+import { getAdminSupabase } from '../../../../lib/supabase-admin';
+import { changeAnswers, saved } from '../../../../lib/public/content';
+import { checkAnswers, formLive, linkOpens } from '../../../../lib/public/forms';
+import { passesBotCheck } from '../../../../lib/public/turnstile';
+import { paragraphs, sendEmail } from '../../../../lib/admin/email';
 
 export const prerender = false;
 
@@ -25,6 +26,8 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   const key = `form:${form.id}:${request.headers.get('cf-connecting-ip') ?? 'local'}`;
   const count = Number((await kv?.get(key)) ?? 0);
   if (count >= 20) return reply(429, { error: 'That is a lot of answers. Please try again later.' });
+
+  if (!(await passesBotCheck(env, form, String(input.robot ?? ''), request.headers.get('cf-connecting-ip') ?? ''))) return reply(403, { error: 'We could not tell you apart from a robot. Please try again.' });
 
   const checked = checkAnswers(form, input.values);
   if (!checked.ok) return reply(400, { error: 'Please check the marked questions.', errors: checked.errors });
