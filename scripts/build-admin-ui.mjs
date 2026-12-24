@@ -86,7 +86,7 @@ s = s.split('<button class="btn2 pink" data-ms-reply>Reply</button></div>')
   .join('<a class="btn2 ghost" href="https://mail.zoho.com/" target="_blank" rel="noopener" data-ms-zoho="${esc(m.email)}" style="text-decoration:none">Open Zoho Mail</a><button class="btn2 pink" data-ms-reply>Reply</button></div>');
 swap('wkSel=WORKS[0].id,', 'wkSel=WORKS[0]?WORKS[0].id:null,');
 swap('({sunset:WORKS[0].still,circuit:WORKS[1].still,kiko:WORKS[2].still,baobab:WORKS[3].still})[k]', '({sunset:WORKS[0]?.still,circuit:WORKS[1]?.still,kiko:WORKS[2]?.still,baobab:WORKS[3]?.still})[k]');
-swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');
+swap('if(on("[data-ac-send]")){p.asked="today";p.prev=null;try{fmSentAdd("member",{name:tmName(p.draft),email:p.draft.email,token:p.token,kind:"ask"})}catch(_){}tmDraw();return}', 'if(on("[data-ac-send]")){const b=document.getElementById("tm-compose");API.ask(p,b.querySelector("input").value,b.querySelector(".ac-body").innerText);return}');
 swap('if(on("[data-ac-copy]")){', 'if(on("[data-ac-copy]")){API.ask(p);');
 swap('m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";', 'if(files.length){alert("Attachments cannot be sent yet. Remove them and add a link instead.");return}\n    API.mail(m.email,"Re: "+m.subject,body.innerText).then(ok=>{if(!ok)return;m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";');
 swap('setTimeout(()=>msDraw(),1400);return}', 'setTimeout(()=>msDraw(),1400)});return}');
@@ -111,12 +111,34 @@ keep('const FEED_DRAFTS=[', '\n];', 'feed-drafts', 'FEED_DRAFTS');
 swap('let BTS=null;const btData=()=>BTS||(BTS=[', 'let BTS=null;const btData=()=>BTS||(BTS=STORE("bts",[');
 swap('sketching the world of Beyond the Baobab"}]);', 'sketching the world of Beyond the Baobab"}]));');
 
+keep('let TRASH=[],', '\n', 'trash', 'TRASH');
+// The two built-in forms are the design's own; everything else in its list is made up.
+swap('let FORMS=[', 'let FORMS=FM_DEMO=[');
+keep('let FORMS=FM_DEMO=[', '\n];', 'forms', 'FORMS');
+swap('let FORMS=FM_DEMO=[', 'let FM_DEMO=null,FORMS=[');
+swap('\nSTORE("forms",FORMS);\n', '\nconst FM_SEED=FORMS.filter(f=>f.built).map(f=>({...f,responses:[],sent:[],blocked:0}));\nSTORE("forms",FORMS);\nFM_SEED.forEach(f=>{if(!FORMS.some(x=>x.built===f.built))FORMS.push(f)});\nwindow.formsReady?.(FORMS);\n');
+
+// Forms: only what the site can really do is offered.
+swap('const FM_SEED=FORMS.filter(f=>f.built)', 'const FM_SEED=FORMS.filter(f=>f.built==="join")');
+swap('["MORE",["date","file"]]', '["MORE",["date"]]');
+swap('if(fmDTab==="pl"&&(fmNew||draft))fmDTab="q";', 'if(fmDTab==="pl"&&(fmNew||draft))fmDTab="q";if(f.built){fmDTab="s";dtabs.splice(0,dtabs.length,["s","Settings","gear"])}');
+swap('<section class="wk-sec"><h3>AFTER SOMEONE ANSWERS</h3>', '<section class="wk-sec"\${f.built?" hidden":""}><h3>AFTER SOMEONE ANSWERS</h3>');
+between('    \${f.built&&!ME.isAdmin?\x60<div class="field"><span class="lab">Bot check</span>', '    \${f.built?"":\x60<div class="field"><label for="fm-limit">', '');
+swap('const plToken=()=>Math.random().toString(36).slice(2,8);', 'const plToken=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join("");');
+swap('fmPl=null;plSent(o,x);return}', 'if(on("[data-ac-send]"))API.mail(x.email,fmDet.querySelector("#ac-sub").value,msText(fmDet.querySelector(".fm-plc .ac-body").cloneNode(true)));\n    fmPl=null;plSent(o,x);return}');
+// Trash: saved copies are restored by id, and Team profiles go through the server.
+swap('answer:()=>e.form.responses})', 'answer:()=>(fmById(e.form.id)||e.form).responses})');
+swap('if(e.kind==="member"){const m=e.item;m.deleting=null;', 'if(e.kind==="member"){API.team(e.item.uid,"restore");return;const m=e.item;m.deleting=null;');
+swap('function trPurge(e){', 'function trPurge(e){if(e.kind==="member"){alert("Team profiles are removed for good on their own after 30 days.");return}');
+
 // Signing in happens before this page; signing out is real.
 swap('try{sessionStorage.removeItem("fps-in")}catch(_){}document.getElementById("l-pass").value="";gate()', 'fetch("/api/admin/logout",{method:"POST"}).then(()=>location.reload())');
-swap("<script>", "<script>/*DATA*/</script>\n<script>");
+// Data goes in before the design's own script, which follows the sidebar it fills.
+{const at=s.indexOf('<script>',s.indexOf('</aside>'));s=s.slice(0,at)+'<script>/*DATA*/</script>\n'+s.slice(at);}
 
 // The pages that already save for real.
-swap('</body>', '<script>document.querySelectorAll(\'a[href="#settings"],a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>\n</body>');
+// The last </body>: earlier ones are inside the preview templates.
+{const at=s.lastIndexOf('</body>');s=s.slice(0,at)+'<script>document.querySelectorAll(\'a[href="#settings"],a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>\n'+s.slice(at);}
 
 // A copy that is not on the page loses its line breaks, so it is put there, unseen, to be read.
 swap('API.mail(m.email,"Re: "+m.subject,body.innerText)', 'API.mail(m.email,"Re: "+m.subject,msText(body))');

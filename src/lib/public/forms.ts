@@ -1,0 +1,112 @@
+// The rules for forms made in the admin: when they take answers, what counts as a
+// proper answer, personal links, and how long answers are kept.
+
+import type { Site } from './site';
+
+export const PERSONAL_DAYS = 14;
+const DAY = 86_400_000;
+const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+const text = (v: unknown, max = 4000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export function formLive(form: any, answers: number, now = new Date()): boolean {
+  if (form?.status !== 'open') return false;
+  // Ghana keeps UTC all year: the closing day runs to midnight UTC.
+  if (form.closeOn && now.toISOString().slice(0, 10) > form.closeOn) return false;
+  return !(Number(form.limit) > 0 && answers >= Number(form.limit));
+}
+
+/** A personal link works once, for 14 days, even when the form is closed. */
+export function linkOpens(form: any, token: string, answers: any[], now = new Date()): boolean {
+  const link = list(form?.sent).find((x) => x.token === token);
+  if (!token || !link || link.cancelled || link.used) return false;
+  if (answers.some((r) => r.form === form.id && r.token === token)) return false;
+  return now.getTime() <= Date.parse(`${link.sent}T12:00:00Z`) + PERSONAL_DAYS * DAY;
+}
+
+const has = (source: any, value: any, wanted: string) => {
+  if (value == null || value === '') return false;
+  const all = list(Array.isArray(value) ? value : [value]);
+  return all.includes(wanted) || (wanted === 'Other' && !!source.other && all.some((x) => x && !list(source.opts).includes(x)));
+};
+
+function shown(fields: any[], q: any, values: any, seen = new Set<string>()): boolean {
+  if (!q.when) return true;
+  const source = fields.find((x) => x.id === q.when.q);
+  if (!source || seen.has(q.id)) return true;
+  seen.add(q.id);
+  return has(source, values[source.id], q.when.is) && shown(fields, source, values, seen);
+}
+
+/** The answer in the shape its question expects, or nothing. */
+function take(q: any, value: any): any {
+  if (q.type === 'name') {
+    const name = { first: text(value?.first, 80), other: text(value?.other, 80), last: text(value?.last, 80) };
+    return name.first || name.other || name.last ? name : undefined;
+  }
+  if (q.type === 'agree') return value === true || value === 'yes' ? true : undefined;
+  if (q.type === 'check' || q.type === 'tags') {
+    const picked = list(value).map((x) => text(x, 200)).filter(Boolean).slice(0, 50);
+    return picked.length ? picked : undefined;
+  }
+  return text(value, q.type === 'long' ? 8000 : 500) || undefined;
+}
+
+export function checkAnswers(form: any, values: any): { ok: true; answers: Record<string, any> } | { ok: false; errors: Record<string, string> } {
+  const fields = list(form?.fields);
+  const answers: Record<string, any> = {};
+  const errors: Record<string, string> = {};
+  for (const q of fields) {
+    if (q.type === 'heading' || q.type === 'file' || !shown(fields, q, values ?? {})) continue;
+    const value = take(q, values?.[q.id]);
+    let error = '';
+    if (q.type === 'agree' && !value) error = 'Tick this to go on.';
+    else if (q.type === 'name' && q.req && !(value?.first && value?.last)) error = 'Add your first and last name.';
+    else if (value === undefined) error = q.req ? (q.type === 'tags' ? 'Add at least one.' : 'This one is required.') : '';
+    else if (q.type === 'email' && !MAIL.test(value)) error = 'Enter a valid email.';
+    else if (q.type === 'link' && !/^(https?:\/\/)?[^\s.]+\.[^\s]+$/.test(value)) error = 'Enter a valid link.';
+    else if (q.type === 'date' && !/^\d{4}-\d\d-\d\d$/.test(value)) error = 'Pick a date.';
+    else if (q.type === 'long' && q.words && value.split(/\s+/).length > q.words) error = `Keep it to ${q.words} words.`;
+    else if (['dropdown', 'choice', 'check'].includes(q.type) && !q.other && list(q.opts).length && list(Array.isArray(value) ? value : [value]).some((x) => !q.opts.includes(x))) error = 'Pick from the list.';
+    else if (q.type === 'yesno' && !['Yes', 'No'].includes(value)) error = 'Pick Yes or No.';
+    if (error) errors[q.id] = error;
+    else if (value !== undefined) answers[q.id] = value;
+  }
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, answers };
+}
+
+/** Drops answers whose time is up: so many months after their form closed. */
+export function stillKept(rows: any[], forms: any[], now = new Date()): any[] {
+  return rows.filter((row) => {
+    const form = forms.find((f) => f.id === row.form);
+    const months = Number(form?.keep || 12);
+    if (!form || form.built || !form.closeOn || !months) return true;
+    const gone = new Date(`${form.closeOn}T00:00:00Z`);
+    gone.setUTCMonth(gone.getUTCMonth() + months);
+    return now < gone;
+  });
+}
+
+/** Applies what an editor changed, leaving answers that arrived in the meantime alone. */
+export function mergeAnswers(stored: any[], change: { put: any[]; remove: number[] }): any[] {
+  const put = new Map(change.put.map((r) => [r.id, r]));
+  const kept = stored.filter((r) => !change.remove.includes(r.id)).map((r) => {
+    const next = put.get(r.id);
+    put.delete(r.id);
+    return next ?? r;
+  });
+  return [...put.values(), ...kept];
+}
+
+export function answerState(row: any, now = new Date()) {
+  const days = Math.max(0, Math.floor((now.getTime() - Date.parse(row.at)) / DAY));
+  const when = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 14 ? `${days} days ago` : `${Math.floor(days / 7)} weeks ago`;
+  return { ...row, when, date: new Date(row.at).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }) };
+}
+
+/** The Join form's switch in Forms is what opens and closes applications. */
+export function withJoin(s: Site, forms: any[] | null): Site {
+  const join = list(forms).find((f) => f.built === 'join');
+  if (!join) return s;
+  return { ...s, open: join.status === 'open', close: /^\d{4}-\d\d-\d\d$/.test(join.closeOn) ? join.closeOn : '', closed: String(join.closedMsg || s.closed) };
+}

@@ -3,11 +3,11 @@
 // Black footer from the concept: brand + socials, quick links, get in touch.
 // Edit the contact details and social links in the two lists below.
 
-import { saved } from '../lib/public/content';
-import { site, socialLinks } from '../lib/public/site';
+import { siteDetails } from '../lib/public/content';
+import { joinClosed, socialLinks } from '../lib/public/site';
 import clapperboard from '../assets/clapperboard-animated.svg?raw';
 
-const s = site(await saved((Astro.locals as any).runtime?.env, 'settings'));
+const s = await siteDetails((Astro.locals as any).runtime?.env);
 const email = s.contact;
 
 // Contact email and profile names come from the admin's Settings.
@@ -28,7 +28,7 @@ const links = [
   { label: 'Team', href: '/team' },
   { label: 'Feed', href: '/feed' },
   { label: 'Resources', href: '/resources' },
-  { label: 'Join Our Crew', href: '/join' },
+  ...(joinClosed(s) ? [] : [{ label: 'Join Our Crew', href: '/join' }]),
 ];
 
 const year = new Date().getFullYear();

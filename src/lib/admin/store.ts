@@ -2,7 +2,9 @@
 
 import { recordStore } from './store-history';
 
-export const STORE_KEYS = ['messages', 'blocked', 'projects', 'feed', 'feed-drafts', 'supporters', 'bts', 'settings'];
+export const STORE_KEYS = ['messages', 'blocked', 'projects', 'feed', 'feed-drafts', 'supporters', 'bts', 'settings', 'forms', 'form-answers', 'trash'];
+/** Kept out of History: what strangers typed, and copies of things already deleted. */
+const UNLOGGED = ['form-answers', 'trash'];
 
 
 export async function saveStore(db: any, userId: string | null, key: string, data: unknown, version: number) {
@@ -15,6 +17,6 @@ export async function saveStore(db: any, userId: string | null, key: string, dat
   const written = row ? await db.from('admin_store').update(next).eq('key', key) : await db.from('admin_store').insert(next);
   if (written.error) throw new Error(written.error.message);
   // The save has happened: a history hiccup must not report it as failed.
-  if (userId) await recordStore(db, userId, key, before, data).catch((e) => console.error('[history]', e));
+  if (userId && !UNLOGGED.includes(key)) await recordStore(db, userId, key, before, data).catch((e) => console.error('[history]', e));
   return { ok: true as const, version: next.version };
 }

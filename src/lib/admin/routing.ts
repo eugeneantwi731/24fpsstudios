@@ -6,7 +6,7 @@ const MAIN_HOSTS = ['24fpsstudios.com', 'www.24fpsstudios.com'];
 
 export const ADMIN_SECTIONS = [
   'applications', 'messages', 'team', 'projects', 'feed', 'supporters',
-  'behind-the-scenes', 'settings', 'history', 'drafts', 'sign-in', 'invite', 'reset',
+  'behind-the-scenes', 'settings', 'history', 'forms', 'trash', 'drafts', 'sign-in', 'invite', 'reset',
 ];
 
 export type Route =

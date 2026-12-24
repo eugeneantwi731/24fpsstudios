@@ -1,6 +1,10 @@
 ---
+import { siteDetails } from '../lib/public/content';
+import { joinClosed } from '../lib/public/site';
 // Navbar.astro
 const currentPath = Astro.url.pathname;
+// The Join button shows only while applications are open.
+const joinOpen = !joinClosed(await siteDetails((Astro.locals as any).runtime?.env));
 
 const links = [
   { label: 'HOME',      href: '/'          },
@@ -196,6 +200,7 @@ function isActive(href: string) {
     </script>
 
     <!-- ── CTA ── -->
+    {joinOpen && (
     <a href="/join" class="nav-cta">
       JOIN OUR CREW
       <span class="cta-arrow" aria-hidden="true">
@@ -204,6 +209,7 @@ function isActive(href: string) {
         </svg>
       </span>
     </a>
+    )}
 
     <!-- ── MOBILE HAMBURGER ── -->
     <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
@@ -222,6 +228,7 @@ function isActive(href: string) {
       {link.label}
     </a>
   ))}
+  {joinOpen && (
   <a href="/join" class="mobile-cta" style={`--i:${links.length}`}>
     JOIN OUR CREW
     <span class="cta-arrow" aria-hidden="true">
@@ -230,6 +237,7 @@ function isActive(href: string) {
       </svg>
     </span>
   </a>
+  )}
 </div>
 
 <style>

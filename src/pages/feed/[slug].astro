@@ -16,7 +16,7 @@ const supabaseAnonKey = runtimeEnv?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 const feed = await saved((Astro.locals as any).runtime?.env, 'feed');
-const mine = feed ? posts(feed) : null;
+const mine = feed ? posts(feed, (await saved((Astro.locals as any).runtime?.env, 'forms')) ?? []) : null;
 
 const { data: fromBlog, error } = mine ? { data: null, error: null } : await supabase
   .from('blog_posts')

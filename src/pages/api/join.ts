@@ -2,8 +2,8 @@ import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { rateLimit, clientIp, tooManyRequests } from '../../lib/rate-limit';
 
-import { saved } from '../../lib/public/content';
-import { joinClosed, site } from '../../lib/public/site';
+import { siteDetails } from '../../lib/public/content';
+import { joinClosed } from '../../lib/public/site';
 
 import { notifySoon } from '../../lib/admin/notify';
 
@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return tooManyRequests('Too many submissions from your network. Please try again later.');
   }
 
-  const details = site(await saved((locals as any).runtime?.env, 'settings'));
+  const details = await siteDetails((locals as any).runtime?.env);
   if (joinClosed(details)) return jsonError(403, details.closed);
 
   let body: Record<string, any>;

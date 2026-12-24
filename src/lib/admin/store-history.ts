@@ -3,7 +3,7 @@
 import { record, registerUndo } from './history';
 import type { Change } from './diff';
 
-const SECTIONS: Record<string, string> = { messages: 'Messages', projects: 'Projects', feed: 'Feed', supporters: 'Supporters', bts: 'Behind the scenes', settings: 'Settings' };
+const SECTIONS: Record<string, string> = { messages: 'Messages', projects: 'Projects', feed: 'Feed', supporters: 'Supporters', bts: 'Behind the scenes', settings: 'Settings', forms: 'Forms' };
 /** Fields that change by themselves as someone reads or types. */
 const QUIET: Record<string, string[]> = { messages: ['read', 'when', 'draft', 'at', 'date', 'ini', 'prev'] };
 /** Saves this close together on one thing count as one change. */

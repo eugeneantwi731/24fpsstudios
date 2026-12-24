@@ -1,10 +1,12 @@
 ---
+import JoinSection from '../components/JoinSection.astro';
+import { siteDetails } from '../lib/public/content';
+import { joinClosed } from '../lib/public/site';
 // About: opening collage, who we are, why it started, how we work, behind the scenes,
 // supporters and a contact form. The photos (crew-1..4.jpg, in public/images/about) are
 // PLACEHOLDERS from the design: replace them with real photos of the crew.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { picture, saved, webLink } from '../lib/public/content';
-import { site } from '../lib/public/site';
 
 export const prerender = false;
 
@@ -13,7 +15,7 @@ const env = (Astro.locals as any).runtime?.env;
 const [bts, supporters] = await Promise.all([saved(env, 'bts'), saved(env, 'supporters')]);
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const slides = (bts ?? []).filter((b) => picture(b.img)).map((b) => ({ src: esc(picture(b.img)), title: esc(b.title), text: esc(b.text) }));
-const s = site(await saved(env, 'settings'));
+const s = await siteDetails(env);
 const slidesJson = JSON.stringify(slides).replace(/</g, '\\u003c');
 ---
 
@@ -164,6 +166,7 @@ const slidesJson = JSON.stringify(slides).replace(/</g, '\\u003c');
       <div class="ab-done" id="ab-done" hidden><svg aria-hidden="true"><use href="#ab-i-check"/></svg><b>Sent.</b><p>Thank you. We have your message and will reply soon.</p></div>
     </div>
   </section>
+  {!joinClosed(s) && <JoinSection close={s.close} />}
 </main>
 
 

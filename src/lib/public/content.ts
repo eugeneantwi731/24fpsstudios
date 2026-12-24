@@ -1,6 +1,8 @@
 // What the public site shows from the lists saved in the admin, and the contact form.
 
 import { saveStore } from '../admin/store';
+import { answerState, mergeAnswers, stillKept, withJoin } from './forms';
+import { site } from './site';
 import { getAdminSupabase } from '../supabase-admin';
 
 /** A saved list, or null if it was never saved (or cannot be read): pages then keep what they showed before. */
@@ -40,13 +42,19 @@ const published = (list: any[]) => list.filter((x) => x.status === 'published');
 const slugOf = (x: any) => `${String(x.title || x.caption || x.type).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}-${x.id}`;
 
 /** Feed items in the shape the feed pages already draw. */
-export function posts(feed: any[]) {
+const formLink = (x: any, forms: any[]) => {
+  const id = x.form || x.ev?.form || x.nt?.form;
+  const form = id && forms.find((f) => f.id === +id && !f.built && f.status === 'open');
+  return form ? `<p><a href="/forms/${esc(form.slug)}">${esc(form.button || form.title)}</a></p>` : '';
+};
+
+export function posts(feed: any[], forms: any[] = []) {
   return published(feed)
     .map((x) => ({
       id: x.id, slug: (x.slug as string) || slugOf(x), title: String(x.title || x.caption || ''), excerpt: String(x.excerpt || ''),
       cover_image_url: picture(x.images?.[0]?.src) || null, category: String(x.type), featured: !!x.pin,
       author_name: String(x.author || '24fps'), read_minutes: null as number | null, published_at: x.date as string,
-      content_html: blocksHtml(x.body) + (x.images ?? []).slice(1).map((i: any) => blocksHtml([{ t: 'img', ...i }])).join('') + (webLink(x.link) ? blocksHtml([{ t: 'media', url: x.link, cap: 'See the original' }]) : ''),
+      content_html: blocksHtml(x.body) + (x.images ?? []).slice(1).map((i: any) => blocksHtml([{ t: 'img', ...i }])).join('') + (webLink(x.link) ? blocksHtml([{ t: 'media', url: x.link, cap: 'See the original' }]) : '') + formLink(x, forms),
       tags: [] as string[],
     }))
     .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)));
@@ -79,6 +87,30 @@ export function films(list: any[]) {
       credit: director ? `Directed by ${director}` : '', href: `/projects/${p.slug}`,
     };
   });
+}
+
+/** The site details, with applications opened or closed by the Join form's switch. */
+export const siteDetails = async (env: any) => withJoin(site(await saved(env, 'settings')), await saved(env, 'forms'));
+
+/** Changes the saved answers, trying again if someone else saved at the same moment. */
+export async function changeAnswers(db: any, change: (rows: any[]) => any[] | null): Promise<boolean> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { data: row, error } = await db.from('admin_store').select('data, version').eq('key', 'form-answers').maybeSingle();
+    if (error) throw new Error(error.message);
+    const next = change(row?.data ?? []);
+    if (!next) return false;
+    if ((await saveStore(db, null, 'form-answers', next, row?.version ?? 0)).ok) return true;
+  }
+  return false;
+}
+
+export const editAnswers = (db: any, change: { put: any[]; remove: number[] }) => changeAnswers(db, (rows) => mergeAnswers(rows, change));
+
+/** Answers for the admin, newest first, with expired ones cleared out. */
+export async function adminAnswers(db: any, rows: any[], forms: any[]) {
+  const kept = stillKept(rows, forms);
+  if (kept.length !== rows.length) await changeAnswers(db, (all) => stillKept(all, forms));
+  return kept.map((r) => answerState(r)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 
 export async function addMessage(db: any, input: { name?: string; email?: string; subject?: string; message?: string }, now = new Date()) {

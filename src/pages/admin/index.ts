@@ -6,6 +6,8 @@ import { historyView } from '../../lib/admin/history-view';
 import { canManage, isAdmin } from '../../lib/admin/permissions';
 import { site as siteDetails } from '../../lib/public/site';
 import { getAdminSupabase } from '../../lib/supabase-admin';
+import { adminAnswers } from '../../lib/public/content';
+import { withJoin } from '../../lib/public/forms';
 import { ADMIN_HOST, adminHref } from '../../lib/admin/routing';
 import { uiData } from '../../lib/admin/ui-data';
 import { ago } from '../../lib/admin/applications';
@@ -16,6 +18,33 @@ export const prerender = false;
 // The screens are the designer's own file (src/admin-ui); this fills in real data and saving.
 const client = `
 const LISTS={};
+// Answers are saved one by one, so one arriving while the admin is open is never lost.
+const KNOWN=new Map();
+let FORM_LIST=[];
+const answerRow=r=>({id:r.id,form:r.form,at:r.at,a:r.a,read:!!r.read,...(r.token?{token:r.token}:{})});
+window.formsReady=forms=>{
+  FORM_LIST=forms;
+  forms.forEach(f=>{
+    f.responses=DATA.answers.filter(r=>r.form===f.id);
+    f.responses.forEach(r=>KNOWN.set(r.id,JSON.stringify(answerRow(r))));
+    (f.sent||[]).forEach(x=>{const r=f.responses.find(r=>r.token===x.token);if(r)x.used=r.at.slice(0,10)});
+  });
+  // Until Forms is first saved, the Join switch shows what Settings had.
+  const join=forms.find(f=>f.built==='join');
+  if(join&&!STORED.forms){join.status=DATA.site.open?'open':'closed';join.closeOn=DATA.site.close;join.closedMsg=DATA.site.closed}
+};
+let answersBusy=false;
+const syncAnswers=async()=>{
+  if(answersBusy)return;
+  const now=new Map(FORM_LIST.flatMap(f=>f.responses||[]).map(r=>[r.id,JSON.stringify(answerRow(r))]));
+  const put=[...now].filter(([id,v])=>KNOWN.get(id)!==v).map(([,v])=>JSON.parse(v));
+  const remove=[...KNOWN.keys()].filter(id=>!now.has(id));
+  if(!put.length&&!remove.length)return;
+  answersBusy=true;
+  const res=await fetch('/api/admin/answers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({put,remove})}).catch(()=>null);
+  if(res&&res.ok){remove.forEach(id=>KNOWN.delete(id));put.forEach(r=>KNOWN.set(r.id,JSON.stringify(r)))}
+  answersBusy=false;
+};
 window.STORE=(key,list)=>{
   const saved=STORED[key];
   if(saved){if(list instanceof Set){list.clear();saved.data.forEach(x=>list.add(x))}else list.splice(0,list.length,...saved.data)}
@@ -41,12 +70,17 @@ addEventListener('load',()=>{
   row.outerHTML=DATA.history.entries.slice(0,4).map(r=>'<div class="row"><div class="t"><p><span class="who">'+esc(r.p?DATA.history.people[r.p]:'You')+'</span> '+esc(r.what).replace(/\\*(.+?)\\*/g,'<em>$1</em>')+'</p></div><span class="when">'+(r.d===0?'Today':r.d===1?'Yesterday':r.d+' days ago')+'</span></div>').join('');
 });
 // Whatever a screen changed is saved a moment later.
-const snap=l=>JSON.stringify([...l]);
+const snap=(l,key)=>{
+  let all=[...l];
+  // Profiles deleted from Team are listed from Team itself; old entries are cleared out.
+  if(key==='trash')all=all.filter(e=>e.kind!=='member'&&Date.now()-Date.parse(e.on)<31*864e5);
+  return JSON.stringify(all,key==='forms'?(k,v)=>k==='responses'?undefined:v:undefined);
+};
 let busy=false;
 const sync=async()=>{
   if(busy)return;busy=true;
   for(const [key,x] of Object.entries(LISTS)){
-    const now=snap(x.list);
+    const now=snap(x.list,key);
     if(x.last===undefined){x.last=now;continue}
     if(now===x.last)continue;
     const res=await fetch('/api/admin/store',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"key":'+JSON.stringify(key)+',"version":'+x.version+',"data":'+now+'}'}).catch(()=>null);
@@ -55,10 +89,11 @@ const sync=async()=>{
     else if(res&&res.status===409){alert(out.error);location.reload()}
     else if(!x.warned){x.warned=true;alert(out.error||'That did not save. Keep this page open and check your connection.')}
   }
+  await syncAnswers();
   busy=false;
 };
 addEventListener('load',()=>{sync();setInterval(sync,1500)});
-addEventListener('beforeunload',e=>{if(Object.values(LISTS).some(x=>x.last!==undefined&&snap(x.list)!==x.last)){sync();e.preventDefault()}});
+addEventListener('beforeunload',e=>{if(Object.entries(LISTS).some(([key,x])=>x.last!==undefined&&snap(x.list,key)!==x.last)){sync();e.preventDefault()}});
 window.API=(()=>{
   const send=async(url,fields,quiet)=>{
     const body=new FormData();
@@ -146,7 +181,8 @@ export const GET: APIRoute = async ({ locals, url }) => {
       editable: p.id !== user.id && canManage(user, p), manage: p.id !== user.id && p.role !== 'main_admin' && canManage(user, p),
     })) : [],
     history: historyView(admin ? changes : [], data.me.name),
-    site: siteDetails(saved.find((r: any) => r.key === 'settings')?.data ?? null),
+    site: withJoin(siteDetails(saved.find((r: any) => r.key === 'settings')?.data ?? null), saved.find((r: any) => r.key === 'forms')?.data ?? null),
+    answers: await adminAnswers(db, saved.find((r: any) => r.key === 'form-answers')?.data ?? [], saved.find((r: any) => r.key === 'forms')?.data ?? []),
     // What each person sent, for showing it on the form they filled in.
     forms: Object.fromEntries([
       ...applications.map((a: any) => [a.id, { form: 'join', row: pick(a, 'full_name email phone status_type student_program student_year why_join heard_about skills experience portfolio consent') }]),
@@ -156,8 +192,8 @@ export const GET: APIRoute = async ({ locals, url }) => {
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
-  const stored = Object.fromEntries(saved.map((r: any) => [r.key, { data: r.data, version: r.version }]));
-  const script = `const DATA=${json({ ...data, ...extra })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${cropper}${screens}`;
+  const stored = Object.fromEntries(saved.filter((r: any) => r.key !== 'form-answers').map((r: any) => [r.key, { data: r.data, version: r.version }]));
+  const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${cropper}${screens}`;
   return new Response(page.replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });

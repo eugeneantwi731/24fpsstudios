@@ -1,0 +1,60 @@
+---
+// A form made in the admin, at /forms/<its link>. It is drawn by the same code as
+// the admin's preview, so it looks as it did when it was built.
+import { saved, changeAnswers } from '../../lib/public/content';
+import { getAdminSupabase } from '../../lib/supabase-admin';
+import { formLive, linkOpens } from '../../lib/public/forms';
+import sprite from '../../forms-ui/sprite.svg?raw';
+import '../../forms-ui/form.css';
+
+export const prerender = false;
+
+const env = (Astro.locals as any).runtime?.env;
+const form = ((await saved(env, 'forms')) ?? []).find((f) => !f.built && f.slug === Astro.params.slug);
+if (!form || !['open', 'closed'].includes(form.status)) return new Response('Not found', { status: 404 });
+
+const token = Astro.url.searchParams.get('invite') ?? '';
+let rows: any[] = [];
+// Reading through changeAnswers without changing anything.
+await changeAnswers(getAdminSupabase(env), (all) => { rows = all; return null; });
+const open = linkOpens(form, token, rows) || formLive(form, rows.filter((r) => r.form === form.id).length);
+
+// Only what the page needs: never who gets the emails or who was sent links.
+const keys = ['title', 'slug', 'intro', 'fields', 'button', 'thanksTitle', 'thanks', 'closedMsg', 'sticker', 'keep'];
+const shared = { ...Object.fromEntries(keys.map((k) => [k, form[k]])), built: null, status: open ? 'open' : 'closed' };
+const json = JSON.stringify({ form: shared, token: open ? token : '' }).replace(/</g, '\\u003c');
+---
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{form.title} · 24fps</title>
+  <meta name="description" content={form.intro || form.title} />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <Fragment set:html={sprite} />
+  <header><a href="/" aria-label="24fps home"><img src="/images/24fps-footer-logo.svg" alt="24fps" /></a></header>
+  <main><div class="fsx" id="form"></div><p class="note" role="alert" id="note"></p></main>
+  <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <script type="application/json" id="data" is:inline set:html={json}></script>
+  <script>
+    import '../../forms-ui/page.js';
+  </script>
+  <style is:global>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:"Raleway",sans-serif;font-variant-numeric:lining-nums;background:#F8F5F5;color:#1A1A1A}
+    button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+    svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    header{background:#0A0A0A;padding:18px 20px;display:flex;justify-content:center}
+    header img{height:34px;width:auto;display:block}
+    main{padding:28px 0 60px;text-align:center}
+    .note{color:#A3163E;font-weight:800;margin:14px 20px 0}
+    #website{position:absolute;left:-9999px}
+  </style>
+</body>
+</html>

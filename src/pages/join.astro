@@ -8,10 +8,9 @@
 // (status: 'pending'). Reviewed from /admin/join.
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/join.css';
-import { saved } from '../lib/public/content';
-import { site } from '../lib/public/site';
 import { joinClosed } from '../lib/public/site';
-const details = site(await saved((Astro.locals as any).runtime?.env, 'settings'));
+import { siteDetails } from '../lib/public/content';
+const details = await siteDetails((Astro.locals as any).runtime?.env);
 const closed = joinClosed(details);
 ---
 

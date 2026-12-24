@@ -1,0 +1,38 @@
+---
+// The "Join the crew" section on About, from the admin's design. Shown only while applications are open.
+const { close = '' } = Astro.props;
+const by = close ? new Date(close + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const steps = [["/images/join/your-role.webp","Pick your role","Story, art, 3D, animation, sound or editing"],["/images/join/expertise.webp","Learn on a real production","Beginners learn next to more experienced animators"],["/images/join/contact-portfolio.webp","Build your portfolio","With your name in the credits"]];
+---
+<section class="jn" id="ab-join">
+  <div class="jn-l">
+    <img class="stk" src="/images/join/sticker.webp" alt="Join the 24fps crew" />
+    <p>Learn animation the way studios make it. Every member takes a real role on a real film, and leaves with work they can show.</p>
+    <ul class="jn-steps">{steps.map(([icon, title, text]) => <li><img src={icon} alt="" /><span><b>{title}</b><small>{text}</small></span></li>)}</ul>
+  </div>
+  <div class="jn-card">
+    <p class="jn-k">Applications open</p>
+    <h3>Join the crew.<svg viewBox="0 0 200 14" fill="none" aria-hidden="true"><path d="M3 9c40-6 90-7 140-4 20 1 38 2 54-1" stroke="#E8386D" stroke-width="4" stroke-linecap="round" /></svg></h3>
+    <p>Students, alumni and people outside KNUST can apply, beginners included. After you apply, the team reaches out on WhatsApp for a short chat.</p>
+    {by && <div class="jn-date">Applications close {by}</div>}
+    <a class="jn-btn" href="/join">Apply to join →</a>
+  </div>
+</section>
+
+<style is:global>
+.jn{max-width:1000px;margin:0 auto;padding:70px 24px 80px;display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center}
+.jn-l img.stk{width:100%;max-width:420px;display:block;margin-left:-8px}
+.jn-l p{margin-top:16px;font-size:18px;line-height:1.6;font-weight:600;color:#333;max-width:420px}
+.jn-steps{list-style:none;margin-top:22px;display:grid;gap:12px;max-width:420px}
+.jn-steps li{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:16px;background:#fff;box-shadow:0 8px 22px -14px rgba(26,26,26,.25),0 0 0 1px rgba(26,26,26,.06)}
+.jn-steps img{width:40px;height:40px;object-fit:contain;flex:none}.jn-steps b{display:block;font-size:15px;font-weight:800}.jn-steps small{display:block;font-size:13px;color:#888;font-weight:600;margin-top:1px}
+.jn-card{position:relative;border-radius:28px;padding:40px 40px 36px;background:linear-gradient(150deg,#fff 45%,#F1E8FA);box-shadow:0 24px 50px -26px rgba(159,106,205,.5),0 0 0 1px rgba(159,106,205,.14)}
+.jn-k{font-size:15px;font-weight:700;color:#9F6ACD}
+.jn-card h3{position:relative;display:inline-block;margin-top:8px;font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1.05}
+.jn-card h3 svg{position:absolute;left:38%;bottom:-12px;width:62%;height:14px}
+.jn-card>p{margin-top:22px;font-size:16px;line-height:1.6;color:#555;font-weight:500}
+.jn-date{display:flex;align-items:center;gap:12px;margin-top:22px;padding:14px 16px;border-radius:16px;background:#F7F3FC;font-size:14px;font-weight:700;color:#1A1A1A}.jn-date svg{width:20px;height:20px;color:#9F6ACD}
+.jn-btn{margin-top:26px;height:58px;border-radius:999px;background:#E8386D;color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;font-weight:800;box-shadow:0 14px 26px -12px rgba(232,56,109,.8)}.jn-btn svg{width:20px;height:20px}
+.jn-btn{text-decoration:none}
+@media (max-width:800px){.jn{grid-template-columns:1fr;padding:40px 16px 50px;gap:28px}.jn-card{padding:28px 22px}.jn-card h3{font-size:34px}}
+</style>
