@@ -47,7 +47,7 @@ const store=async src=>{
 const moveFiles=async node=>{
   if(!node||typeof node!=='object')return;
   for(const [k,v] of Object.entries(node)){
-    if(typeof v==='string'&&v.length>20000&&/^data:image\/(jpeg|png|webp);/.test(v)){if(!moved.has(v))moved.set(v,await store(v));node[k]=moved.get(v)}
+    if(typeof v==='string'&&v.length>20000&&/^data:image\\/(jpeg|png|webp);/.test(v)){if(!moved.has(v))moved.set(v,await store(v));node[k]=moved.get(v)}
     else await moveFiles(v);
   }
 };
