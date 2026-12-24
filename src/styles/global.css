@@ -37,3 +37,6 @@ body {
 
 img { display: block; max-width: 100%; }
 a   { text-decoration: none; color: inherit; }
+
+/* Headings for search engines and screen readers where the artwork is the visible title. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

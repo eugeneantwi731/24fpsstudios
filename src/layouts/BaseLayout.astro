@@ -6,12 +6,28 @@ import Footer from '../components/Footer.astro';
 interface Props {
   title: string;
   description?: string;
+  /** Replaces "<title> | 24fps". */
+  fullTitle?: string;
+  /** The picture shown when the page is shared. */
+  image?: string | null;
+  type?: 'website' | 'article' | 'profile';
+  /** Structured data for search engines. */
+  schema?: Record<string, unknown>;
 }
 
 const {
   title,
   description = "24fps is a student-run animation studio at KNUST's Department of Communication Design.",
+  fullTitle,
+  image,
+  type = 'website',
+  schema,
 } = Astro.props;
+
+const pageTitle = fullTitle ?? `${title} | 24fps`;
+const url = new URL(Astro.url.pathname.replace(/(.)\/+$/, '$1'), Astro.site).href;
+// Pictures pasted straight into the admin (data:) cannot be used for sharing.
+const shareImage = new URL(image && !image.startsWith('data:') ? image : '/images/og-default.png', Astro.site).href;
 ---
 
 <!DOCTYPE html>
@@ -20,7 +36,16 @@ const {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content={description} />
-  <title>{title} | 24fps</title>
+  <title>{pageTitle}</title>
+  <link rel="canonical" href={url} />
+  <meta property="og:site_name" content="24fps" />
+  <meta property="og:type" content={type} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:image" content={shareImage} />
+  <meta name="twitter:card" content="summary_large_image" />
+  {schema && <script type="application/ld+json" is:inline set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />}
   <link rel="icon" type="image/svg+xml" href="/images/24fps-favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png" />

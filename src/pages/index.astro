@@ -69,7 +69,27 @@ const decodeCreateInspire = '/images/decode-create-inpire.svg';
 const heroIllustration = '/images/24fps-illustration-trim.png'; // artwork only, empty margins trimmed
 ---
 
-<BaseLayout title="Home">
+<BaseLayout
+  title="Home"
+  fullTitle="24fps | Student animation studio at KNUST"
+  schema={{
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: '24fps',
+    url: 'https://24fpsstudios.com/',
+    logo: 'https://24fpsstudios.com/images/apple-touch-icon.png',
+    description: "A student-run animation studio at KNUST's Department of Communication Design.",
+    foundingDate: details.year,
+    email: details.contact,
+    sameAs: [
+      `https://www.instagram.com/${details.instagram}`,
+      `https://www.tiktok.com/@${details.tiktok}`,
+      `https://www.youtube.com/@${details.youtube}`,
+      `https://www.linkedin.com/company/${details.linkedin}`,
+    ],
+  }}
+>
+  <h1 class="sr-only">24fps, a student animation studio at KNUST</h1>
   <section class="hero">
     <div class="hero-inner" data-dof>
       <div class="hero-copy">

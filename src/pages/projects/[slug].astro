@@ -12,7 +12,7 @@ const p = data.list.find((x) => x.slug === Astro.params.slug);
 if (!p) return Astro.redirect('/projects');
 ---
 
-<BaseLayout title={p.title} description={p.log || undefined}>
+<BaseLayout title={p.title} description={p.log || undefined} image={p.still}>
   <div class="pp">
     <ProjectIcons />
     <main id="app"><Fragment set:html={projectHTML(p, data.list, data.mem)} /></main>
