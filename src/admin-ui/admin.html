@@ -1926,7 +1926,12 @@ function openReply(m,scroll=true){
 function msKeepDraft(){const m=MSGS.find(x=>x.id===msSel),box=document.getElementById("ms-compose");
   if(!m||!box||box.hidden||!box.querySelector("#ms-msg"))return;
   const body=box.querySelector("#ms-msg"),typed=body.innerText.replace(/\s/g,"")!==("Hi"+m.name.split(" ")[0]+","+ME.first).replace(/\s/g,"");
-  if(typed)m.draft={sub:box.querySelector("#ms-sub").value,html:body.innerHTML}}
+  const sub=box.querySelector("#ms-sub").value;m.draft=typed||sub!=="Re: "+m.subject?{sub,html:body.innerHTML}:null}
+function msText(node){const holder=document.createElement("div");holder.style.cssText="position:fixed;left:-9999px;top:0;width:600px";holder.append(node);document.body.append(holder);const text=node.innerText;holder.remove();return text}
+msDet.addEventListener("input",e=>{const box=e.target.closest("#ms-compose"),m=MSGS.find(x=>x.id===msSel);if(!box||!m)return;msKeepDraft();
+  let note=box.querySelector(".ms-saved");if(!note){note=document.createElement("p");note.className="ms-saved";note.setAttribute("role","status");note.style.cssText="margin:6px 0;font-size:12.5px;font-weight:700;color:var(--muted)";box.append(note)}
+  note.textContent=m.draft?"Draft saved":"";
+  const line=msList.querySelector('.ap-row[data-id="'+m.id+'"] small');if(line)line.innerHTML=msTag(m)+esc(m.subject)});
 function msOpen(id){msKeepDraft();msConfirm=false;msSel=id;const m=MSGS.find(x=>x.id===id);if(m)m.read=true;msWrap.classList.add("show-detail");msDraw()}
 msTabs.addEventListener("click",e=>{const t=e.target.closest(".ap-tab");if(!t)return;msKeepDraft();msConfirm=false;msTab=t.dataset.k;msSel=null;msWrap.classList.remove("show-detail");msDraw()});
 msList.addEventListener("click",e=>{const r=e.target.closest(".ap-row");if(!r)return;msOpen(+r.dataset.id);if(innerWidth<=900)scrollTo(0,0)});
@@ -1939,7 +1944,7 @@ msDet.addEventListener("click",e=>{const m=MSGS.find(x=>x.id===msSel);if(!m)retu
     body.querySelectorAll("p").forEach(p=>{if(!p.textContent.trim()&&p.querySelector("br"))p.remove()});
     const files=[...box.querySelectorAll(".ac-file")].map(f=>f.childNodes[1].textContent.trim());
     if(files.length){alert("Attachments cannot be sent yet. Remove them and add a link instead.");return}
-    API.mail(m.email,"Re: "+m.subject,body.innerText).then(ok=>{if(!ok)return;m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";
+    API.mail(m.email,"Re: "+m.subject,msText(body)).then(ok=>{if(!ok)return;m.replies.push([ME.name,body.innerHTML,"Today",true,files]);m.draft=null;if(m.state==="new")m.state="replied";
     box.innerHTML=`<p class="ac-sent">Sent to ${esc(m.email)} from info@24fpsstudios.com.</p>`;setTimeout(()=>msDraw(),1400)});return}
   const hd=on("[data-ms-hand]");if(hd){m.handler=hd.dataset.msHand==="take"?ME.first:null;msDraw();return}
   if(on("[data-ms-unread]")){m.read=false;msDraw();return}

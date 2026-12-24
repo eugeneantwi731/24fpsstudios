@@ -118,6 +118,16 @@ swap("<script>", "<script>/*DATA*/</script>\n<script>");
 // The pages that already save for real.
 swap('</body>', '<script>document.querySelectorAll(\'a[href="#settings"],a[href="#history"]\').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();location.href=BASE+a.getAttribute("href").slice(1)}));</script>\n</body>');
 
+// A copy that is not on the page loses its line breaks, so it is put there, unseen, to be read.
+swap('API.mail(m.email,"Re: "+m.subject,body.innerText)', 'API.mail(m.email,"Re: "+m.subject,msText(body))');
+// Replies are kept as drafts while they are typed, not only when moving to another message.
+swap('if(typed)m.draft={sub:box.querySelector("#ms-sub").value,html:body.innerHTML}}', 'const sub=box.querySelector("#ms-sub").value;m.draft=typed||sub!=="Re: "+m.subject?{sub,html:body.innerHTML}:null}');
+swap('function msOpen(id){', `function msText(node){const holder=document.createElement("div");holder.style.cssText="position:fixed;left:-9999px;top:0;width:600px";holder.append(node);document.body.append(holder);const text=node.innerText;holder.remove();return text}
+msDet.addEventListener("input",e=>{const box=e.target.closest("#ms-compose"),m=MSGS.find(x=>x.id===msSel);if(!box||!m)return;msKeepDraft();
+  let note=box.querySelector(".ms-saved");if(!note){note=document.createElement("p");note.className="ms-saved";note.setAttribute("role","status");note.style.cssText="margin:6px 0;font-size:12.5px;font-weight:700;color:var(--muted)";box.append(note)}
+  note.textContent=m.draft?"Draft saved":"";
+  const line=msList.querySelector('.ap-row[data-id="'+m.id+'"] small');if(line)line.innerHTML=msTag(m)+esc(m.subject)});
+function msOpen(id){`);
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');
 const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);
