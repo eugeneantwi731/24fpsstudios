@@ -11,7 +11,8 @@ const text = (v: unknown, max = 4000) => (typeof v === 'string' ? v.trim().slice
 const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function formLive(form: any, answers: number, now = new Date()): boolean {
-  if (form?.status !== 'open') return false;
+  // Members-only forms need Crew sign-in, which is not built yet: nobody else may answer them.
+  if (form?.status !== 'open' || form.who === 'members') return false;
   // Ghana keeps UTC all year: the closing day runs to midnight UTC.
   if (form.closeOn && now.toISOString().slice(0, 10) > form.closeOn) return false;
   return !(Number(form.limit) > 0 && answers >= Number(form.limit));

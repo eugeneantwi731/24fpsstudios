@@ -23,6 +23,6 @@ describe('message replies', () => {
   });
   it('saves while typing, and reads the text from the page so line breaks survive', () => {
     expect(html).toContain('msDet.addEventListener("input"');
-    expect(html).toContain('API.mail(m.email,"Re: "+m.subject,msText(body))');
+    expect(html).toContain('API.mail(m.email,"Re: "+m.subject,msText(body),m.id)');
   });
 });

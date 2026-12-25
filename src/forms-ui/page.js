@@ -4,13 +4,13 @@ import { wire, robotCheck } from './fields.js';
 import { pageErrors } from '../lib/public/forms';
 
 const { form, token, robotKey } = JSON.parse(document.getElementById('data').textContent);
-const { fsThanks, fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font, FS_STAMP, fmBan } = setup();
+const { fsThanks, fmIntroHtml, fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font, FS_STAMP, fmBan } = setup();
 const box = document.getElementById('form'), note = document.getElementById('note');
 let done = false, busy = false, page = 0;
 const ARROW = '<svg viewBox="0 0 20 20" fill="none"><path d="M3 10h14M10 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const BACK = '<svg viewBox="0 0 20 20" fill="none"><path d="M17 10H3M10 4l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const pages = () => (form.paged ? fsSections(form, true) : []);
-const top = () => `${fmBan(form) ? stkSvg(form) : ''}<div class="fsx-top">${fmBan(form) ? `<h2>${esc(form.title)}</h2>` : stkSvg(form) || `<h2>${esc(form.title)}</h2>`}${form.intro ? `<p>${esc(form.intro)}</p>` : ''}</div>`;
+const top = () => `${fmBan(form) ? stkSvg(form) : ''}<div class="fsx-top">${fmBan(form) ? `<h2>${esc(form.title)}</h2>` : stkSvg(form) || `<h2>${esc(form.title)}</h2>`}${form.intro ? `<p>${fmIntroHtml(form.intro)}</p>` : ''}</div>`;
 const sendButton = () => `<button type="button" class="fsx-send" data-pv-send>${esc(busy ? 'Sending…' : form.button || 'Send')}${ARROW}</button>`;
 
 function paged(all) {

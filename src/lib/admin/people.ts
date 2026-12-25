@@ -7,6 +7,7 @@ import { accountEmail, sendEmail } from './email';
 import { diff, type Change } from './diff';
 import { upload } from './team';
 import { record, registerUndo } from './history';
+import { changeRow, readRow } from './access';
 
 interface Actor { id: string; role: Role }
 interface Env { BREVO_API_KEY?: string; ADMIN_BASE_URL?: string }
@@ -183,9 +184,19 @@ export async function removePerson(db: any, actor: Actor, id: string): Promise<R
   if (!found.ok) return found;
   const { person } = found;
   if (actor.id === id || person.role === 'main_admin') return fail(403, 'This account cannot be removed.');
+  // Kept so that signing in can tell them plainly, instead of "wrong password".
+  const { data: gone, error } = await db.from('admin_users').select('username, email, password_hash').eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  await changeRow(db, 'removed-people', (list) => [gone, ...(list ?? []).filter((x: any) => x.username !== gone.username)].slice(0, 100));
   await must(db.from('admin_users').delete().eq('id', id));
   await record(db, entry(actor, person, `removed ${person.name || person.username}`, [], 'A removed person has to be added again.'));
   return { ok: true };
+}
+
+/** Only someone who knows the old password is told the account was removed. */
+export async function wasRemoved(db: any, login: string, password: string): Promise<boolean> {
+  const mine = ((await readRow(db, 'removed-people')) ?? []).find((x: any) => (login.includes('@') ? x.email?.toLowerCase() : x.username) === login);
+  return Boolean(mine) && verifyPassword(password, mine.password_hash);
 }
 
 export interface AccountInput {

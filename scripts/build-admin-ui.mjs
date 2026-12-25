@@ -256,6 +256,19 @@ swap('const fa=on("[data-fa-toggle]");', 'const dupGo=on("[data-fa-goto]");if(du
 swap('document.getElementById("discard").addEventListener("click",()=>location.reload());', 'document.getElementById("discard").addEventListener("click",()=>window.discardSettings());');
 swap('drop:()=>b.classList.remove("show")}', 'drop:()=>window.discardSettings()}');
 
+// Classroom: the examples go, the work is saved, and a Coordinator is told apart on the server.
+between('var CW=[', 'const CWST=', 'var CW=[];\nvar CW_GROUPS=[];\nSTORE("classwork",CW);\nSTORE("cw-groups",CW_GROUPS);\n');
+swap('function cwCan(){if(ME.isAdmin)return true;try{return accRoleOf(ME.name)==="Coordinator"}catch(_){return false}}', 'function cwCan(){return !!ME.isAdmin||ME.role==="Coordinator"}');
+swap('var CW_GROUPS=[{id:1,n:"Level 200",ids:[4,6,9,19]},{id:2,n:"3D team",ids:[5,8,12,17,24]}];\n', '');
+// Files for members are uploaded, and open when clicked.
+swap('[...e.target.files].forEach(x=>cwW.files.push(x.name));cwDraw()', 'const w=cwW;Promise.all([...e.target.files].map(async x=>{const url=await API.file(x);if(!url)return;w.files.push(x.name);(w.links||(w.links={}))[x.name]=url})).then(()=>{if(cwW===w)cwDraw()})');
+swap('// ---- Classroom discussion:', 'document.addEventListener("click",e=>{const chip=e.target.closest("#cw-detail .ac-file");if(!chip||e.target.closest("button,a"))return;const c=cwEdit||cwNew?cwW:CW.find(x=>x.id===cwSel),url=c&&c.links&&c.links[chip.textContent.trim()];if(url)window.open(url,"_blank","noopener")});\n// ---- Classroom discussion:');
+// Members see none of this until Crew is built, so nothing claims to reach them.
+swap('<button type="button" class="btn2 ghost" data-cw-remind><svg class="i"><use href="#bell"/></svg>Remind them</button>', '<small>Reminders start once Crew is built.</small>');
+swap('<input type="radio" name="fm-who" data-f="who" value="members"\x24{f.who==="members"?" checked":""}>', '<input type="radio" name="fm-who" data-f="who" value="members" disabled title="Needs Crew sign-in, which is not built yet">');
+// The intro is cleaned without ever being run.
+swap('const box=document.createElement("div");box.innerHTML=h||"";const KEEP=', 'const box=new DOMParser().parseFromString(h||"","text/html").body;const KEEP=');
+
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');
 const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);

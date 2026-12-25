@@ -31,7 +31,7 @@ const json = JSON.stringify({ form: shared, token: open ? token : '', robotKey: 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{form.title} · 24fps</title>
-  <meta name="description" content={form.intro || form.title} />
+  <meta name="description" content={String(form.intro || form.title).replace(/<[^>]*>/g, ' ')} />
   <meta name="robots" content="noindex" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />

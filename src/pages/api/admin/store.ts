@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../lib/admin-auth';
-import { gate, needsFor, readRow } from '../../../lib/admin/access';
-import { saveStore } from '../../../lib/admin/store';
+import { gate, needsFor, readRow, withDefaults } from '../../../lib/admin/access';
+import { CLASSROOM_KEYS, saveStore } from '../../../lib/admin/store';
 
 export const prerender = false;
 
@@ -17,7 +17,12 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   if (auth.admin.role === 'editor') {
     // Saving a whole list can delete, publish or close things: each needs the access for it.
     const key = String(body.key);
-    const [before, trash] = await Promise.all([readRow(auth.supabase, key), readRow(auth.supabase, 'trash')]);
+    const [before, trash, access] = await Promise.all([readRow(auth.supabase, key), readRow(auth.supabase, 'trash'), readRow(auth.supabase, 'access')]);
+    if (!withDefaults(access as any).coord.includes(auth.admin.id)) {
+      if (CLASSROOM_KEYS.includes(key)) return jsonError(403, 'Only admins and Coordinators can use Classroom.');
+      // They were never sent the deleted classwork, so saving Trash must not lose it.
+      if (key === 'trash' && Array.isArray(body.data)) body.data = [...body.data, ...((before as any[]) ?? []).filter((e) => e.kind === 'classwork')];
+    }
     const refused = await gate(auth.supabase, auth.admin, needsFor(key, before, body.data, trash));
     if (refused) return jsonError(403, refused);
   }

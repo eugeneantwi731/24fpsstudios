@@ -13,7 +13,7 @@ import { ADMIN_HOST, adminHref } from '../../lib/admin/routing';
 import { uiData } from '../../lib/admin/ui-data';
 import { ago } from '../../lib/admin/applications';
 import { accessView, withDefaults } from '../../lib/admin/access';
-import { STORE_KEYS } from '../../lib/admin/store';
+import { CLASSROOM_KEYS, STORE_KEYS, goLive } from '../../lib/admin/store';
 import { purgeDeleted } from '../../lib/admin/team';
 
 export const prerender = false;
@@ -149,6 +149,13 @@ window.API=(()=>{
   };
   // Phone photos are large: made smaller before they are sent.
   const shrink=src=>new Promise(done=>{const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.86))};img.onerror=()=>done('');img.src=src});
+  const file=async x=>{
+    const body=new FormData();body.append('file',x);
+    const res=await fetch('/api/admin/upload',{method:'POST',body}).catch(()=>null);
+    const out=res?await res.json().catch(()=>({})):{};
+    if(!res||!res.ok){alert(out.error||'That file did not upload.');return ''}
+    return out.url;
+  };
   const mail=async(to,subject,body,messageId)=>{
     const res=await fetch('/api/admin/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,subject,body,messageId})}).catch(()=>null);
     if(!res||!res.ok){alert((res&&(await res.json().catch(()=>({}))).error)||'That did not send. Please try again.');return false}
@@ -156,6 +163,7 @@ window.API=(()=>{
   };
   return {
     mail,
+    file,
     // Requests, answers and switches: saved, then the screens show what the server kept.
     access:async op=>{
       const res=await fetch('/api/admin/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)}).catch(()=>null);
@@ -260,7 +268,13 @@ export const GET: APIRoute = async ({ locals, url }) => {
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
-  const stored = Object.fromEntries(saved.filter((r: any) => STORE_KEYS.includes(r.key) && r.key !== 'form-answers').map((r: any) => [r.key, { data: r.data, version: r.version }]));
+  // Classroom is for admins and Coordinators: nobody else is sent any of it.
+  const classroom = admin || access.coord.includes(user.id);
+  for (const r of saved as any[]) {
+    if (r.key === 'classwork') r.data = goLive(r.data);
+    if (r.key === 'trash' && !classroom) r.data = r.data.filter((e: any) => e.kind !== 'classwork');
+  }
+  const stored = Object.fromEntries(saved.filter((r: any) => STORE_KEYS.includes(r.key) && r.key !== 'form-answers' && (classroom || !CLASSROOM_KEYS.includes(r.key))).map((r: any) => [r.key, { data: r.data, version: r.version }]));
   const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}`;
   // The open screens ask for this to update themselves.
   if (url.searchParams.has('data')) return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });

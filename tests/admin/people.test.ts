@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addPerson, removePerson, resetPerson, updateAccount, updatePerson, validatePerson } from '../../src/lib/admin/people';
+import { addPerson, removePerson, resetPerson, updateAccount, updatePerson, validatePerson, wasRemoved } from '../../src/lib/admin/people';
 import { undo } from '../../src/lib/admin/history';
 import { hashPassword } from '../../src/lib/auth';
 import { fakeDb } from './fakes';
@@ -20,6 +20,14 @@ describe('people and access', () => {
   it('asks for a name, a username and a sound email', () => {
     expect(validatePerson({ name: '', username: '', role: 'editor' })[0][1]).toBe('Add a full name and a username.');
     expect(validatePerson({ ...fresh, email: 'nope' })[0][1]).toBe('This email address does not look right.');
+  });
+  it('tells a removed person plainly, only if they know the old password', async () => {
+    const db = seed();
+    find(db, 'e').password_hash = await hashPassword('their-old-pass');
+    await removePerson(db, admin, 'e');
+    expect(await wasRemoved(db, 'u-e', 'their-old-pass')).toBe(true);
+    expect(await wasRemoved(db, 'u-e', 'a-guess')).toBe(false);
+    expect(await wasRemoved(db, 'nobody', 'their-old-pass')).toBe(false);
   });
   it('is closed to editors', async () => {
     const db = seed();

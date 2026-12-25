@@ -144,8 +144,8 @@ export function accessView(access: Access, user: Actor, people: Person[]) {
   };
 }
 
-const AREA: Record<string, string> = { projects: 'Projects', feed: 'Feed', forms: 'Forms', supporters: 'Supporters', bts: 'Behind the scenes', messages: 'Messages' };
-const LISTED: Record<string, string> = { project: 'projects', post: 'feed', form: 'forms', supporter: 'supporters', photo: 'bts', message: 'messages' };
+const AREA: Record<string, string> = { projects: 'Projects', feed: 'Feed', forms: 'Forms', supporters: 'Supporters', bts: 'Behind the scenes', messages: 'Messages', classwork: 'Classroom' };
+const LISTED: Record<string, string> = { project: 'projects', post: 'feed', form: 'forms', supporter: 'supporters', photo: 'bts', message: 'messages', classwork: 'classwork' };
 // The same name the screen puts above the item.
 const title = (x: any) => String((x?.type === 'post' || x?.type === 'notice' ? x.caption : '') || x?.title || x?.subject || x?.name || x?.caption || '');
 const idOf = (x: any) => String(x?.id ?? x?.tid ?? `${x?.title}|${x?.img ?? x?.src ?? ''}`);
@@ -175,6 +175,8 @@ export function needsFor(key: string, before: unknown, after: unknown, trash: un
     if (!was && restored.has(idOf(x))) continue;
     const item = title(was ?? x);
     if ((key === 'projects' || key === 'feed') && x.status === 'published' && was?.status !== 'published') out.push({ act: 'publish', area, item });
+    const posted = (s: unknown) => s === 'live' || s === 'scheduled' || s === 'closed';
+    if (key === 'classwork' && posted(x.state) && !posted(was?.state)) out.push({ act: 'publish', area, item });
     if (key !== 'forms') continue;
     if (!x.built && x.status === 'open' && (!was || was.status === 'draft')) out.push({ act: 'publish', area, item });
     else if (was && was.status !== 'draft') {

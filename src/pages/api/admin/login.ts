@@ -3,6 +3,7 @@ import { getAdminSupabase } from '../../../lib/supabase-admin';
 import { verifyPassword } from '../../../lib/auth';
 import { createSession, LONG_SESSION } from '../../../lib/admin/sessions';
 import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
+import { wasRemoved } from '../../../lib/admin/people';
 
 export const prerender = false;
 
@@ -40,6 +41,12 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const valid = user
     ? await verifyPassword(password, user.password_hash)
     : await verifyPassword(password, dummyHash).then(() => false);
+
+  if (!user && await wasRemoved(supabase, username, password)) {
+    return new Response(JSON.stringify({ error: 'You no longer have access to the admin. Ask an admin if this is a mistake.' }), {
+      status: 403, headers: { 'Content-Type': 'application/json' },
+    });
+  }
 
   if (!user || !valid) {
     return new Response(JSON.stringify({ error: 'Invalid credentials' }), {
