@@ -11,7 +11,7 @@ export async function saveStore(db: any, userId: string | null, key: string, dat
   if (!STORE_KEYS.includes(key) || !Array.isArray(data)) return { ok: false as const, error: 'That cannot be saved.' };
   const { data: row, error } = await db.from('admin_store').select('version, data').eq('key', key).maybeSingle();
   if (error) throw new Error(error.message);
-  if ((row?.version ?? 0) !== version) return { ok: false as const, error: 'Someone else changed this section. The page will reload with their changes.' };
+  if ((row?.version ?? 0) !== version) return { ok: false as const, error: 'Someone else changed this section. Their changes are now showing.' };
   const before = row?.data ?? null;
   const next = { key, data, version: version + 1, updated_by: userId, updated_at: new Date().toISOString() };
   const written = row ? await db.from('admin_store').update(next).eq('key', key) : await db.from('admin_store').insert(next);

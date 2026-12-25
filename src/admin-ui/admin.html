@@ -2285,7 +2285,7 @@ document.getElementById("pw-btn").addEventListener("click",()=>{const p=document
 const bar=document.getElementById("savebar");
 document.querySelector(".set").addEventListener("input",e=>{if(!e.target.closest("#acc-admin,#acc-mine"))bar.classList.add("show")});
 document.querySelector(".set").addEventListener("change",e=>{if(!e.target.closest("#acc-admin,#acc-mine"))bar.classList.add("show")});
-document.getElementById("discard").addEventListener("click",()=>location.reload());
+document.getElementById("discard").addEventListener("click",()=>window.discardSettings());
 
 // highlight the section in view
 const links=[...document.querySelectorAll(".subnav a")];
@@ -2486,12 +2486,18 @@ const APPS=DATA.apps;
 const ST={new:{t:"New",col:"#C41E4A",c:"c-pink"},reviewing:{t:"Reviewing",col:"#8A6000",c:"c-yellow"},accepted:{t:"Accepted",col:"#0A7E80",c:"c-teal"},declined:{t:"Not this time",col:"#6A35A8",c:"c-purple"}};
 let apTab="new",apSel=null,apConfirm=false;
 const apTabs=document.getElementById("ap-tabs"),apList=document.getElementById("ap-list"),apDet=document.getElementById("ap-detail"),apWrap=document.querySelector(".ap-wrap");
+function dupKey(name,email,phone){return {name:String(name||"").toLowerCase().replace(/[^a-z]+/g," ").trim(),email:String(email||"").trim().toLowerCase(),phone:String(phone||"").replace(/\D/g,"").slice(-9)}}
+function dupWhy(a,b){return ["email","phone number","name"].filter(k=>{const f=k==="phone number"?"phone":k;return a[f]&&a[f]===b[f]&&(f!=="phone"||a[f].length===9)})}
+function apTwin(a){const me=dupKey(a.name,a.email,a.phone);for(const o of APPS){if(o===a||o.id===a.id)continue;const why=dupWhy(me,dupKey(o.name,o.email,o.phone));if(why.length)return {app:o,why}}return null}
+function apMember(a){if(a.state==="accepted")return null;try{const me=dupKey(a.name,a.email);for(const m of MEMBERS){const why=dupWhy(me,dupKey([m.first,m.last].join(" "),m.email));if(why.length)return {member:m,why}}}catch(_){}return null}
+function apDupNote(a){const t=apTwin(a),m=apMember(a);let h="";if(t){const o=t.app;h+=`<div class="tm-note is-dup"><b>This may be a duplicate.</b> Same ${t.why.join(" and ")} as the application from ${esc(o.name)}, sent ${o.date} (${ST[o.state].t}). Keep one and delete the other.<div class="tm-note-act"><button class="btn2 ghost" data-ap-goto="${o.id}">Open the other one</button></div></div>`}if(m)h+=`<div class="tm-note is-dup"><b>They may already be on the team.</b> Same ${m.why.join(" and ")} as a team member. Check Team before accepting.</div>`;return h}
+function faTwin(o,r){const of=r=>{const f=t=>o.fields.find(q=>q.type===t),n=f("name")||o.fields.find(q=>q.type==="short"&&/name/i.test(q.label||"")),e=f("email"),p=f("phone");return dupKey(n?fmVal(r.a[n.id]):"",e?fmVal(r.a[e.id]):"",p?fmVal(r.a[p.id]):"")};const me=of(r);for(const x of o.responses){if(x===r||x.id===r.id)continue;const why=dupWhy(me,of(x));if(why.length)return {other:x,why}}return null}
 function apDraw(){
   const cnt=k=>APPS.filter(a=>k==="all"||a.state===k).length;
   apTabs.innerHTML=["new","reviewing","accepted","declined","all"].map(k=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===apTab}">${TI("ap",k)}${k==="all"?"All":ST[k].t} <b>${cnt(k)}</b></button>`).join("");
   const rows=APPS.filter(a=>apTab==="all"||a.state===apTab);
   if(!rows.some(a=>a.id===apSel))apSel=rows[0]?rows[0].id:null;
-  apList.innerHTML=rows.length?rows.map(a=>`<button class="ap-row ${ST[a.state].c}" data-id="${a.id}" aria-selected="${a.id===apSel}"><span class="ini">${a.ini}</span><span class="t"><b>${esc(a.name)}<time>${a.when}</time></b><small>${apTab==="all"?`<span class="rt" style="color:${ST[a.state].col}">${ST[a.state].t.toUpperCase()}</span>`:""}${esc(a.level)} · ${esc(a.skills.join(", "))}</small></span></button>`).join(""):`<p class="ap-empty">Nothing here.</p>`;
+  apList.innerHTML=rows.length?rows.map(a=>`<button class="ap-row ${ST[a.state].c}" data-id="${a.id}" aria-selected="${a.id===apSel}"><span class="ini">${a.ini}</span><span class="t"><b>${esc(a.name)}<time>${a.when}</time></b><small>${apTwin(a)||apMember(a)?`<span class="rt" style="color:#C41E4A">POSSIBLE DUPLICATE</span>`:""}${apTab==="all"?`<span class="rt" style="color:${ST[a.state].col}">${ST[a.state].t.toUpperCase()}</span>`:""}${esc(a.level)} · ${esc(a.skills.join(", "))}</small></span></button>`).join(""):`<p class="ap-empty">Nothing here.</p>`;
   const a=APPS.find(x=>x.id===apSel);
   apDet.hidden=!a; if(a)apDet.innerHTML=apDetail(a);
   // sidebar and dashboard counts follow the New tab
@@ -2513,6 +2519,7 @@ function apDetail(a){
   <div class="ad-top ${s.c}"><span class="ini">${a.ini}</span><div><i class="kick" style="color:${s.col}">${s.t.toUpperCase()}</i><h2>${esc(a.name)}</h2><p>Applied ${a.date}</p></div></div>
   <div class="ad-contact"><button data-compose="plain"><svg class="i"><use href="#mail"/></svg>${esc(a.email)}</button><a href="${wa}" target="_blank" rel="noopener"><svg class="i"><use href="#wa"/></svg>WhatsApp</a><a href="tel:${a.phone.replace(/\s/g,"")}" data-phone="${esc(a.phone)}"><svg class="i"><use href="#phone"/></svg><span>${esc(a.phone)}</span></a></div>
   <div class="ad-compose" id="ad-compose" hidden></div>
+  ${apDupNote(a)}
   <dl class="ad-facts">
     <div><dt>STUDENT STATUS</dt><dd>${esc(a.who)}</dd></div><div><dt>PROGRAM</dt><dd>${esc(a.program)}</dd></div><div><dt>GRADUATION</dt><dd>${esc(a.level)}</dd></div>
     <div><dt>EXPERIENCE</dt><dd>${esc(a.exp)}</dd></div><div><dt>HEARD ABOUT US</dt><dd>${esc(a.heard)}</dd></div>
@@ -2529,6 +2536,7 @@ apList.addEventListener("click",e=>{const r=e.target.closest(".ap-row");if(!r)re
 apDet.addEventListener("click",e=>{const a=APPS.find(x=>x.id===apSel);if(!a)return;
   const set=e.target.closest("[data-set]"),cp=e.target.closest("[data-copy]");
   if(e.target.closest("[data-back]")){apConfirm=false;apWrap.classList.remove("show-detail");return}
+  const apGo=e.target.closest("[data-ap-goto]");if(apGo){apTab="all";apSel=+apGo.dataset.apGoto;apConfirm=false;apDraw();return}
   if(e.target.closest("[data-ap-askdel]")){apConfirm=true;apDraw();return}
   if(e.target.closest("[data-ap-keep]")){apConfirm=false;apDraw();return}
   if(e.target.closest("[data-ap-delete]")){trPut("application",a,APPS);API.app(a.uid,{action:"delete"});apConfirm=false;apSel=null;apWrap.classList.remove("show-detail");apDraw();return}
@@ -4710,8 +4718,9 @@ function fmARows(o){const w=fmAQ.trim().toLowerCase(),A=o.responses.filter(r=>!w
   if(!A.length)return `<p class="ap-empty">Nothing matches that.</p>`;
   return A.map((r,n)=>{const {name,email}=fmWho(o,r),open=fmAOpen===r.id,ini=(name||"?").split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase(),c=["c-pink","c-teal","c-yellow","c-purple"][r.id%4];
     const others=o.fields.filter(q=>!["heading","short","name","email"].includes(q.type)),peek=others.map(q=>fmVal(r.a[q.id])).find(Boolean)||"";
-    return `<div class="fa${open?" open":""}${r.read?"":" is-new"}" data-aid="${r.id}"><button type="button" class="fa-h" data-fa-toggle aria-expanded="${open}"><span class="ini ${c}">${esc(ini)}</span><span class="fa-t"><b>${r.read?"":`<span class="rt up">NEW</span>`}${esc(name||"No name given")}</b><small>${esc(email||peek)}</small></span><span class="when">${esc(r.when)}</span><svg class="i fq-chev"><use href="#chev"/></svg></button>
+    return `<div class="fa${open?" open":""}${r.read?"":" is-new"}" data-aid="${r.id}"><button type="button" class="fa-h" data-fa-toggle aria-expanded="${open}"><span class="ini ${c}">${esc(ini)}</span><span class="fa-t"><b>${r.read?"":`<span class="rt up">NEW</span>`}${faTwin(o,r)?`<span class="rt" style="color:#C41E4A">POSSIBLE DUPLICATE</span> `:""}${esc(name||"No name given")}</b><small>${esc(email||peek)}</small></span><span class="when">${esc(r.when)}</span><svg class="i fq-chev"><use href="#chev"/></svg></button>
     ${open?`<div class="fa-b"><div class="fa-view"><span class="wb-seg" role="radiogroup">${[["list","As a list"],["form","As filled in"]].map(([v,t])=>`<label><input type="radio" name="fa-view-${r.id}" data-fa-view value="${v}"${fmAView===v?" checked":""} hidden><span>${t}</span></label>`).join("")}</span><span class="fa-sent">Sent ${esc(r.date)}</span></div>
+      ${(t=>t?`<div class="tm-note is-dup" style="margin:0 0 14px"><b>This may be a duplicate.</b> Same ${t.why.join(" and ")} as another answer, sent ${esc(t.other.date)}. Keep one and delete the other.<div class="tm-note-act"><button type="button" class="btn2 ghost" data-fa-goto="${t.other.id}">Open the other one</button></div></div>`:"")(faTwin(o,r))}
       ${fmAView==="form"?`<div class="fa-form">${fmFilled(o,r)}</div>`:`<dl class="fa-dl">${o.fields.filter(q=>q.type!=="heading"&&fsShown(o.fields,q,r.a)).map(q=>`<div><dt>${esc(q.label)}</dt><dd>${fmAnsHtml(q,r.a[q.id])}</dd></div>`).join("")}</dl>`}
       <div class="fa-acts">${fmADel===r.id?`<span class="lbl">Delete this answer? It stays in Trash for 30 days.</span><button type="button" class="btn2 ghost" data-fa-keep>Keep</button><button type="button" class="btn2 danger" data-fa-del>Delete</button>`
         :`<button type="button" class="btn2 ghost" data-fa-unread>Mark as unread</button><button type="button" class="btn2 dghost" data-fa-askdel>Delete answer</button>`}</div></div>`:""}</div>`}).join("")}
@@ -4985,6 +4994,7 @@ fmDet.addEventListener("click",e=>{const on=s=>e.target.closest(s),o=fmNew?null:
   if(on("[data-fm-csv]")){fmCSV(o);return}
   if(on("[data-fm-tofeed]")){fmGuard(()=>fmToFeed(o));return}
   const fg=on("[data-fd-goto]");if(fg){fmGuard(()=>fdOpen(+fg.dataset.fdGoto));return}
+  const dupGo=on("[data-fa-goto]");if(dupGo){const id=+dupGo.dataset.faGoto,x=o.responses.find(y=>y.id===id);fmAQ="";fmAOpen=id;fmADel=null;if(x)x.read=true;fmDraw();fmBadge();return}
   const fa=on("[data-fa-toggle]");if(fa){const id=+fa.closest("[data-aid]").dataset.aid,r=o.responses.find(x=>x.id===id);fmAOpen=fmAOpen===id?null:id;fmADel=null;if(fmAOpen)r.read=true;fmDraw();fmBadge();return}
   const am=on("[data-fm-amode]");if(am){fmASum=!!am.value;fmDraw();return}
   const fv=on("[data-fa-view]");if(fv){fmAView=fv.value;fmDraw();return}
@@ -5282,7 +5292,7 @@ addEventListener("hashchange",()=>{if(location.hash==="#trash"){trAsk=null;trDra
     if(k==="forms"){try{if(!fmHasChanges())return null;return {what:fmNew?"This new form is not saved yet.":"Your changes to this form are not saved.",saveLabel:fmNew?"Save as draft":"Save changes",dropLabel:fmNew?"Discard it":"Discard changes",
       save:()=>fmCommit(fmNew?"draft":null),drop:()=>{if(fmNew){fmNew=false;fmW=null}else fmLoad(fmBy(fmSel));fmDraw()}}}catch(_){return null}}
     if(k==="settings"){const b=document.getElementById("savebar");if(!b.classList.contains("show")||b.querySelector("p").textContent==="Saved.")return null;
-      return {what:"Your settings changes are not saved.",save:()=>{document.getElementById("save").click();return true},drop:()=>b.classList.remove("show")}}
+      return {what:"Your settings changes are not saved.",save:()=>{document.getElementById("save").click();return true},drop:()=>window.discardSettings()}}
     const det=v.querySelector(".ap-detail");if(!det)return null;
     const bar=[...det.querySelectorAll(".tm-savebar")].find(vis);
     if(bar){const sv=bar.querySelector(".btn2.pink"),dc=bar.querySelector(".btn2.ghost");if(!sv||!dc)return null;
@@ -5480,7 +5490,7 @@ function ntfItems(){const L=[],ini=n=>n.split(" ").map(w=>w[0]).slice(0,2).join(
   else accNotes().forEach(n=>L.push({k:"acc:"+n.id+":"+(n.id[0]==="p"?n.t:""),ic:`<span class="ntf-ic ${n.yes?"yes":"no"}"><svg class="i"><use href="#${n.yes?"t-check":"lock"}"/></svg></span>`,t:esc(n.t),when:"",go:"acc",id:n.id}));
   APPS.filter(a=>a.state==="new").forEach(a=>L.push({k:"app:"+a.id,ic:`<span class="ini ${a.c||"c-pink"}">${a.ini}</span>`,t:`<b>${esc(a.name)}</b> applied to join 24fps`,when:a.when,attr:`data-w-app="${a.id}"`}));
   PENDING.forEach(p=>{const d=tmDraft(p);L.push({k:"prof:"+p.id,ic:tmPic(d,"ini"),t:`<b>${esc(tmName(d))}</b> ${p.kind==="new"?"sent a profile for the Team page":"updated their Team profile"}`,when:p.when||"",attr:`data-w-tm="${p.id}"`})});
-  MSGS.filter(m=>!m.read).forEach(m=>L.push({k:"msg:"+m.id,ic:`<span class="ini ${MST[m.state].c}">${m.ini}</span>`,t:`<b>${esc(m.name)}</b> sent a message: ${esc(m.subject)}`,when:m.when,attr:`data-w-msg="${m.id}"`}));
+  MSGS.filter(m=>!m.read).forEach(m=>{const back=m.replies.length&&m.replies[m.replies.length-1][5];L.push({k:"msg:"+m.id+(back?":r"+m.replies.length:""),ic:`<span class="ini ${MST[m.state].c}">${m.ini}</span>`,t:back?`<b>${esc(m.name)}</b> replied to ${esc(m.subject)}`:`<b>${esc(m.name)}</b> sent a message: ${esc(m.subject)}`,when:m.when,attr:`data-w-msg="${m.id}"`})});
   fmAll().filter(f=>fmUnread(f)).forEach(f=>{const u=fmUnread(f),r=f.responses.find(x=>!x.read);L.push({k:`form:${f.id}:${f.responses.length}`,ic:fmTh(f),t:`<b>${u} new answer${u===1?"":"s"}</b> to ${esc(f.title)}`,when:r?r.when:"",attr:`data-w-form="${f.id}"`})});
   return L}
 // keep a log: a notification stays after it is opened or dealt with, is shown up to the latest 50, and is deleted after 90 days

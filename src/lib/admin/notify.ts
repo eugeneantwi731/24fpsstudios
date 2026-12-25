@@ -35,6 +35,7 @@ async function arrived(db: any, since: string): Promise<Item[]> {
     ...apps.map((a: any): Item => ({ kind: 'apps', text: `New application: ${line(a.full_name)}`, at: a.created_at })),
     ...profiles.map((p: any): Item => ({ kind: 'profiles', text: `New profile to approve: ${line(p.name)}`, at: p.created_at })),
     ...(store?.data ?? []).filter((m: any) => m.at > since).map((m: any): Item => ({ kind: 'messages', text: `New message from ${line(m.name)}`, at: m.at })),
+    ...(store?.data ?? []).flatMap((m: any) => (m.replies ?? []).filter((r: any) => r[5] && r[6] > since).map((r: any): Item => ({ kind: 'messages', text: `${line(m.name)} replied to ${line(m.subject)}`, at: r[6] }))),
     ...(answers?.data ?? []).filter((r: any) => r.at > since).map((r: any): Item => ({ kind: 'answers', text: `New answer to ${line(titleOf(r.form))}`, at: r.at })),
   ];
 }

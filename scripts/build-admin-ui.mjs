@@ -185,7 +185,7 @@ swap('if(ME.isAdmin){if(!/^(19|20)\\d\\d$/.test(v("f-year")))e.push(["#f-year","
 {const at=s.lastIndexOf('</body>');s=s.slice(0,at)+'<script>addEventListener("hashchange",()=>{if(location.hash==="#history")refresh()});</scr'+'ipt>\n'+s.slice(at);}
 
 // A copy that is not on the page loses its line breaks, so it is put there, unseen, to be read.
-swap('API.mail(m.email,"Re: "+m.subject,body.innerText)', 'API.mail(m.email,"Re: "+m.subject,msText(body))');
+swap('API.mail(m.email,"Re: "+m.subject,body.innerText)', 'API.mail(m.email,"Re: "+m.subject,msText(body),m.id)');
 // Replies are kept as drafts while they are typed, not only when moving to another message.
 swap('if(typed)m.draft={sub:box.querySelector("#ms-sub").value,html:body.innerHTML}}', 'const sub=box.querySelector("#ms-sub").value;m.draft=typed||sub!=="Re: "+m.subject?{sub,html:body.innerHTML}:null}');
 swap('function msOpen(id){', `function msText(node){const holder=document.createElement("div");holder.style.cssText="position:fixed;left:-9999px;top:0;width:600px";holder.append(node);document.body.append(holder);const text=node.innerText;holder.remove();return text}
@@ -236,6 +236,25 @@ swap('.acc-lk .sw{opacity:.45}', '.acc-lk .sw{opacity:.45;filter:grayscale(1)}')
 
 // Each permission switch sits right before its name, so it is clear which is which.
 swap('.acc-pi{display:flex;align-items:center;justify-content:space-between;', '.acc-pi .sw{order:-1;flex:none}.acc-pi{display:flex;align-items:center;justify-content:flex-start;');
+
+// Possible duplicates in Applications and in every form's answers: same email, phone or name.
+swap('function apDraw(){', 'function dupKey(name,email,phone){return {name:String(name||"").toLowerCase().replace(/[^a-z]+/g," ").trim(),email:String(email||"").trim().toLowerCase(),phone:String(phone||"").replace(/\\D/g,"").slice(-9)}}\n'
+  + 'function dupWhy(a,b){return ["email","phone number","name"].filter(k=>{const f=k==="phone number"?"phone":k;return a[f]&&a[f]===b[f]&&(f!=="phone"||a[f].length===9)})}\n'
+  + 'function apTwin(a){const me=dupKey(a.name,a.email,a.phone);for(const o of APPS){if(o===a||o.id===a.id)continue;const why=dupWhy(me,dupKey(o.name,o.email,o.phone));if(why.length)return {app:o,why}}return null}\n'
+  + 'function apMember(a){if(a.state==="accepted")return null;try{const me=dupKey(a.name,a.email);for(const m of MEMBERS){const why=dupWhy(me,dupKey([m.first,m.last].join(" "),m.email));if(why.length)return {member:m,why}}}catch(_){}return null}\n'
+  + 'function apDupNote(a){const t=apTwin(a),m=apMember(a);let h="";if(t){const o=t.app;h+=\x60<div class="tm-note is-dup"><b>This may be a duplicate.</b> Same \x24{t.why.join(" and ")} as the application from \x24{esc(o.name)}, sent \x24{o.date} (\x24{ST[o.state].t}). Keep one and delete the other.<div class="tm-note-act"><button class="btn2 ghost" data-ap-goto="\x24{o.id}">Open the other one</button></div></div>\x60}if(m)h+=\x60<div class="tm-note is-dup"><b>They may already be on the team.</b> Same \x24{m.why.join(" and ")} as a team member. Check Team before accepting.</div>\x60;return h}\n'
+  + 'function faTwin(o,r){const of=r=>{const f=t=>o.fields.find(q=>q.type===t),n=f("name")||o.fields.find(q=>q.type==="short"&&/name/i.test(q.label||"")),e=f("email"),p=f("phone");return dupKey(n?fmVal(r.a[n.id]):"",e?fmVal(r.a[e.id]):"",p?fmVal(r.a[p.id]):"")};const me=of(r);for(const x of o.responses){if(x===r||x.id===r.id)continue;const why=dupWhy(me,of(x));if(why.length)return {other:x,why}}return null}\n'
+  + 'function apDraw(){');
+swap('<small>\x24{apTab==="all"?', '<small>\x24{apTwin(a)||apMember(a)?\x60<span class="rt" style="color:#C41E4A">POSSIBLE DUPLICATE</span>\x60:""}\x24{apTab==="all"?');
+swap('<div class="ad-compose" id="ad-compose" hidden></div>\n  <dl class="ad-facts">', '<div class="ad-compose" id="ad-compose" hidden></div>\n  \x24{apDupNote(a)}\n  <dl class="ad-facts">');
+swap('if(e.target.closest("[data-ap-askdel]")){', 'const apGo=e.target.closest("[data-ap-goto]");if(apGo){apTab="all";apSel=+apGo.dataset.apGoto;apConfirm=false;apDraw();return}\n  if(e.target.closest("[data-ap-askdel]")){');
+swap('\x24{r.read?"":\x60<span class="rt up">NEW</span>\x60}\x24{esc(name||"No name given")}', '\x24{r.read?"":\x60<span class="rt up">NEW</span>\x60}\x24{faTwin(o,r)?\x60<span class="rt" style="color:#C41E4A">POSSIBLE DUPLICATE</span> \x60:""}\x24{esc(name||"No name given")}');
+swap('<span class="fa-sent">Sent \x24{esc(r.date)}</span></div>', '<span class="fa-sent">Sent \x24{esc(r.date)}</span></div>\n      \x24{(t=>t?\x60<div class="tm-note is-dup" style="margin:0 0 14px"><b>This may be a duplicate.</b> Same \x24{t.why.join(" and ")} as another answer, sent \x24{esc(t.other.date)}. Keep one and delete the other.<div class="tm-note-act"><button type="button" class="btn2 ghost" data-fa-goto="\x24{t.other.id}">Open the other one</button></div></div>\x60:"")(faTwin(o,r))}');
+swap('const fa=on("[data-fa-toggle]");', 'const dupGo=on("[data-fa-goto]");if(dupGo){const id=+dupGo.dataset.faGoto,x=o.responses.find(y=>y.id===id);fmAQ="";fmAOpen=id;fmADel=null;if(x)x.read=true;fmDraw();fmBadge();return}\n  const fa=on("[data-fa-toggle]");');
+
+// Discard never reloads the admin.
+swap('document.getElementById("discard").addEventListener("click",()=>location.reload());', 'document.getElementById("discard").addEventListener("click",()=>window.discardSettings());');
+swap('drop:()=>b.classList.remove("show")}', 'drop:()=>window.discardSettings()}');
 
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');

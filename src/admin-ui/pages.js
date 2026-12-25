@@ -119,6 +119,27 @@
     setTimeout(() => { bar.classList.remove('show'); text.textContent = 'You have unsaved changes.'; buttons.forEach((b) => { b.hidden = false; }); }, 1500);
   };
 
+  // Discard puts the saved values back where they are, without loading the page again.
+  window.discardSettings = () => {
+    const [first, last, mail, role, on, often] = JSON.parse(accountWas);
+    [$('f-name').value, $('f-last').value, $('f-mail').value, $('f-role').value] = [first, last, mail, role];
+    notices.forEach((n, i) => { n.checked = on[i]; });
+    when.selectedIndex = often;
+    photo = undefined; pick.value = ''; face(me.photo);
+    root.querySelectorAll('#pw input').forEach((i) => { i.value = ''; });
+    $('pw').hidden = true;
+    const site = JSON.parse(siteWas);
+    $('f-contact').value = site.contact; $('f-reel').value = site.reel; $('f-fwd').value = site.forward;
+    off.clear(); site.hidden.forEach((key) => off.add(key));
+    NETWORKS.forEach((key, i) => {
+      const box = socials[i].closest('.box'), input = box.parentElement.querySelector('.sw input');
+      socials[i].value = site[key]; input.checked = !off.has(key); box.style.opacity = input.checked ? '' : '.5';
+    });
+    root.querySelectorAll('.is-err').forEach((x) => x.classList.remove('is-err'));
+    root.querySelectorAll('.ferr').forEach((x) => x.remove());
+    $('savebar').classList.remove('show');
+  };
+
   $('save').addEventListener('click', async (e) => {
     const view = location.hash.slice(1);
     if (!['settings', 'account', 'site', 'join', 'messages-settings', 'people'].includes(view)) return;

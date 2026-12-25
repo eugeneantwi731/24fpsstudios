@@ -77,7 +77,7 @@ interface Mailbox { SMTP_PASSWORD?: string; SMTP_USER?: string; SMTP_HOST?: stri
 
 export async function sendEmail(
   env: Mailbox & { BREVO_API_KEY?: string },
-  message: { to: string; subject: string; html: string },
+  message: { to: string; subject: string; html: string; replyTo?: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!env.BREVO_API_KEY) return sendWithZoho(env, message);
   try {
@@ -89,6 +89,7 @@ export async function sendEmail(
         to: [{ email: message.to }],
         subject: message.subject,
         htmlContent: message.html,
+        ...(message.replyTo ? { replyTo: { email: message.replyTo } } : {}),
       }),
     });
     if (res.ok) return { ok: true };
@@ -100,7 +101,7 @@ export async function sendEmail(
 
 async function sendWithZoho(
   env: Mailbox,
-  message: { to: string; subject: string; html: string },
+  message: { to: string; subject: string; html: string; replyTo?: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!env.SMTP_PASSWORD) return { ok: false, error: 'Email is not set up yet: SMTP_PASSWORD is missing in Cloudflare.' };
   const user = env.SMTP_USER || 'info@24fpsstudios.com';
@@ -124,7 +125,7 @@ async function sendWithZoho(
       }
     }
     if (!mailer) return failed(refused);
-    await mailer.send({ from: { name: '24fps', email: user }, to: { email: message.to }, subject: message.subject, html: message.html });
+    await mailer.send({ from: { name: '24fps', email: user }, to: { email: message.to }, subject: message.subject, html: message.html, ...(message.replyTo ? { reply: { name: '24fps', email: message.replyTo } } : {}) });
     return { ok: true };
   } catch (err) {
     return failed(err);
