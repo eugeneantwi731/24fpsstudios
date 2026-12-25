@@ -18,8 +18,18 @@ export interface Access {
   coord: string[];
   log: [number, string, string?, boolean?][];
   seenP: Record<string, Partial<Record<Act, boolean>>>;
-  prefs: Record<string, { answers?: boolean; access?: boolean }>;
+  prefs: Record<string, { mail?: Partial<Record<Mail, boolean>> }>;
 }
+export const MAILS = ['apps', 'messages', 'profiles', 'answers', 'access'] as const;
+export type Mail = (typeof MAILS)[number];
+/** An editor hears about these only once they may act on them. */
+export const MAIL_NEEDS: Partial<Record<Mail, Act>> = { apps: 'decide', profiles: 'approve' };
+export function wantsMail(access: Access, user: { id: string; role: string }, kind: Mail): boolean {
+  const act = MAIL_NEEDS[kind];
+  if (act && user.role === 'editor' && !access.perm[user.id]?.[act]) return false;
+  return access.prefs[user.id]?.mail?.[kind] === true;
+}
+
 export interface Person { id: string; name: string; role: string }
 interface Actor { id: string; name: string; role: Role }
 

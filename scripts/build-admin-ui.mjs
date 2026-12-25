@@ -232,6 +232,8 @@ if (s.split('TRASH=TRASH.filter(x=>x!==e)').length !== 3) throw new Error('Expec
 s = s.replaceAll('TRASH=TRASH.filter(x=>x!==e)', 'TRASH.splice(TRASH.indexOf(e),1)');
 swap('TRASH=TRASH.filter(e=>e.kind!=="member"||e.item.deleting)', 'for(let i=TRASH.length-1;i>=0;i--)if(TRASH[i].kind==="member"&&!TRASH[i].item.deleting)TRASH.splice(i,1)');
 
+swap('.acc-lk .sw{opacity:.45}', '.acc-lk .sw{opacity:.45;filter:grayscale(1)}');
+
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');
 const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);

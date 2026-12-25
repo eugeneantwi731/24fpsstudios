@@ -3,6 +3,7 @@
 // What has already been told is kept in admin_store, so nothing is sent twice.
 
 import { getAdminSupabase } from '../supabase-admin';
+import { wantsMail, withDefaults } from './access';
 import { sendEmail } from './email';
 
 type Kind = 'apps' | 'messages' | 'profiles' | 'answers';
@@ -10,7 +11,6 @@ interface Item { kind: Kind; text: string; at: string }
 type Send = (m: { to: string; subject: string; html: string }) => Promise<{ ok: boolean; error?: string }>;
 
 const EVENING = 18; // Accra is on UTC.
-const WANTS = { apps: 'notify_apps', messages: 'notify_messages', profiles: 'notify_profiles' } as const; // form answers: kept with the access rules
 const PAGE = { apps: 'applications', messages: 'messages', profiles: 'team', answers: 'forms' } as const;
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -77,13 +77,12 @@ export async function notify(db: any, send: Send, now = new Date(), changes?: st
     if (!claimed?.length) continue;
     if (!fresh.length && !day.length) return;
 
-    const people = await must(db.from('admin_users').select('id, email, notify_apps, notify_messages, notify_profiles, notify_when'));
-    const prefs = (await must(db.from('admin_store').select('data').eq('key', 'access').maybeSingle()))?.data?.prefs ?? {};
-    const wants = (person: any, kind: Kind) => (kind === 'answers' ? prefs[person.id]?.answers === true : person[WANTS[kind]]);
+    const people = await must(db.from('admin_users').select('id, email, role, notify_when'));
+    const access = withDefaults((await must(db.from('admin_store').select('data').eq('key', 'access').maybeSingle()))?.data);
     const mails: { to: string; subject: string; html: string }[] = [];
     for (const person of people.filter((p: any) => p.email)) {
       const daily = person.notify_when === 'daily';
-      const items = (daily ? day : fresh).filter((i) => wants(person, i.kind));
+      const items = (daily ? day : fresh).filter((i) => wantsMail(access, person, i.kind));
       if (!items.length) continue;
       const many = `${items.length} new thing${items.length === 1 ? '' : 's'}`;
       if (daily) mails.push({ to: person.email, ...email(`Today on 24fps: ${many}`, items, base) });

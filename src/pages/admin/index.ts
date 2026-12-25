@@ -238,10 +238,10 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const extra = {
     access: accessView(access, user, staff),
     ntf: row(`ntf-${user.id}`) ?? { seen: {}, log: [] },
-    prefs: { answers: access.prefs[user.id]?.answers === true, access: access.prefs[user.id]?.access !== false },
+    prefs: access.prefs[user.id]?.mail ?? {},
     account: {
       isAdmin: admin, name: me?.name || me?.username || user.name, fullName: me?.name ?? '', username: me?.username ?? '', email: me?.email ?? '', roleLine: me?.role_line || (user.role === 'main_admin' ? 'Main admin' : admin ? 'Admin' : 'Editor'), photo: me?.photo_url ?? '',
-      notifyApps: me?.notify_apps ?? true, notifyMessages: me?.notify_messages ?? true, notifyProfiles: me?.notify_profiles ?? true, notifyWhen: me?.notify_when ?? 'now',
+      notifyWhen: me?.notify_when ?? 'now',
     },
     people: admin ? accounts.map((p: any) => ({
       id: p.id, name: p.name || p.username, username: p.username, email: p.email ?? '', role: access.coord.includes(p.id) && p.role === 'editor' ? 'coordinator' : p.role, seen: seen(p.last_sign_in), self: p.id === user.id,

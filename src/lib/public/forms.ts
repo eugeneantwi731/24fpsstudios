@@ -63,17 +63,24 @@ const flat = (q: any, v: any): string => (q.type === 'scale' ? `${v} out of ${sc
 
 /** The email someone gets with their own answers, grouped as the form was. */
 export function copyEmail(form: any, answers: Record<string, any>): string {
+  const cell = 'padding:9px 0;border-top:1px solid #EFEAEC;text-align:left;vertical-align:top;font-size:13.5px';
   let head: any = null, rows = '';
   for (const q of list(form.fields)) {
     if (q.type === 'heading') { head = q; continue; }
-    if (!(q.id in answers) || !shown(form.fields, q, answers)) continue;
-    if (head) rows += `<h3 style="margin:22px 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#E9295D">${escape(head.label)}</h3>`;
+    if (!(q.id in answers) || q.type === 'agree' || !shown(form.fields, q, answers)) continue;
+    if (head) rows += `<tr><td colspan="2" style="padding:16px 0 6px;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#E9295D">${escape(head.label)}</td></tr>`;
     head = null;
-    rows += `<p style="margin:10px 0"><span style="color:#77737f">${escape(q.label)}</span><br><b style="font-weight:600">${escape(flat(q, answers[q.id]))}</b></p>`;
+    rows += `<tr><th style="${cell};width:44%;padding-right:14px;font-weight:800;color:#1A1A1A">${escape(q.label)}</th><td style="${cell};color:#4a4752;word-break:break-word">${escape(flat(q, answers[q.id]))}</td></tr>`;
   }
   const first = list(form.fields).find((q) => q.type === 'name');
   const name = first ? answers[first.id]?.first : '';
-  return `<div style="font-family:Arial,sans-serif;color:#1A1A1A;line-height:1.6"><img src="https://24fpsstudios.com/images/email/24fps-mark.png" width="64" height="64" alt="24fps" style="display:block;margin-bottom:14px"><h2 style="margin:0 0 8px">${escape(form.thanksTitle || 'Thank you')}${name ? `, ${escape(name)}` : ''}</h2><p>${escape(form.thanks)}</p>${rows}</div>`;
+  return `<div style="max-width:560px;font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A;padding:22px 22px 18px">
+  <img src="https://24fpsstudios.com/images/email/24fps-mark.png" width="64" height="64" alt="24fps" style="display:block;margin-bottom:14px">
+  <h4 style="margin:0 0 6px;font-size:20px;font-weight:900">${escape(form.thanksTitle || 'Sent')}${name ? `, ${escape(name)}` : ''}</h4>
+  <p style="margin:0;font-size:14px;line-height:1.55;color:#4a4752">${escape(form.thanks)}</p>
+  <p style="margin:18px 0 6px;font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#a19dab">WHAT YOU SENT</p>
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rows}</table>
+  <p style="margin:16px 0 0;font-size:12px;color:#a19dab">You are getting this because you filled in a form on 24fpsstudios.com. Reply to this email if anything looks wrong.</p></div>`;
 }
 
 /** The answer in the shape its question expects, or nothing. */

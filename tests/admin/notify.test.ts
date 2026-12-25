@@ -3,10 +3,13 @@ import { notify } from '../../src/lib/admin/notify';
 import { fakeDb } from './fakes';
 
 const at = (t: string) => new Date(`2026-12-23T${t}:00Z`);
+const ALL = { apps: true, messages: true, profiles: true };
 const person = (email: string, more: object = {}) =>
-  ({ id: email, email, notify_apps: true, notify_messages: true, notify_profiles: true, notify_when: 'now', ...more });
+  ({ id: email, email, role: 'admin', mail: ALL, notify_when: 'now', ...more }) as any;
 function setup(people: any[], apps: any[] = [], state?: object) {
-  const db = fakeDb({ admin_users: people, join_submissions: apps, member_submissions: [], admin_store: state ? [{ key: 'notify', data: state, version: 1 }] : [] });
+  const prefs = Object.fromEntries(people.map((p) => [p.id, { mail: p.mail }]));
+  const perm = Object.fromEntries(people.filter((p) => p.perm).map((p) => [p.id, p.perm]));
+  const db = fakeDb({ admin_users: people, join_submissions: apps, member_submissions: [], admin_store: [{ key: 'access', data: { prefs, perm }, version: 1 }, ...(state ? [{ key: 'notify', data: state, version: 1 }] : [])] });
   const sent: any[] = [];
   return { db, sent, send: async (m: any) => { sent.push(m); return { ok: true as const }; } };
 }
@@ -14,13 +17,26 @@ const app = (name: string, t: string) => ({ full_name: name, created_at: at(t).t
 
 describe('email notifications', () => {
   it('tells each person who asked, once', async () => {
-    const { db, sent, send } = setup([person('a@x.test'), person('b@x.test', { notify_apps: false }), person('', { id: 'none' })], [app('Ama <Sample>', '09:58')]);
+    const { db, sent, send } = setup([person('a@x.test'), person('b@x.test', { mail: {} }), person('', { id: 'none' })], [app('Ama <Sample>', '09:58')]);
     await notify(db, send, at('10:00'));
     await notify(db, send, at('10:01'));
     expect(sent.map((m) => m.to)).toEqual(['a@x.test']);
     expect(sent[0].subject).toBe('New application: Ama <Sample>');
     expect(sent[0].html).toContain('Ama &lt;Sample&gt;');
     expect(sent[0].html).toContain('https://admin.24fpsstudios.com/#applications');
+  });
+
+  it('sends nothing until someone turns it on', async () => {
+    const { db, sent, send } = setup([person('a@x.test', { mail: undefined })], [app('Ama', '09:58')]);
+    await notify(db, send, at('10:00'));
+    expect(sent).toEqual([]);
+  });
+
+  it('tells an editor about applications and profiles only once they may act on them', async () => {
+    const { db, sent, send } = setup([person('e@x.test', { role: 'editor' }), person('c@x.test', { role: 'editor', perm: { decide: true } })], [app('Ama', '09:58')]);
+    db.tables.member_submissions.push({ name: 'Kofi', status: 'pending', created_at: at('09:59').toISOString() });
+    await notify(db, send, at('10:00'));
+    expect(sent.map((m) => [m.to, m.subject])).toEqual([['c@x.test', 'New application: Ama']]);
   });
 
   it('covers messages and profiles', async () => {

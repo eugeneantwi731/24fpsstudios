@@ -39,7 +39,20 @@
     test.disabled = false;
   });
   const notices = [...root.querySelectorAll('#account .swrow input')];
-  [me.notifyApps, me.notifyMessages, me.notifyProfiles, DATA.prefs.answers, DATA.prefs.access].forEach((on, i) => { notices[i].checked = on; });
+  const MAILS = ['apps', 'messages', 'profiles', 'answers', 'access'];
+  const needs = { apps: 'decide', profiles: 'approve' };
+  MAILS.forEach((kind, i) => {
+    const box = notices[i], act = needs[kind];
+    // Without the permission there is nothing to be told about yet.
+    const locked = act && !me.isAdmin && !DATA.access.perm[DATA.me.name]?.[act];
+    box.checked = !locked && DATA.prefs[kind] === true;
+    if (!locked) return;
+    box.disabled = true;
+    const row = box.closest('.swrow');
+    row.querySelector('.sw').style.cssText = 'filter:grayscale(1);opacity:.45';
+    row.style.color = '#a19dab';
+    row.insertAdjacentHTML('beforeend', '<small style="font-weight:700">Needs permission first</small>');
+  });
   const when = root.querySelector('#account select');
   when.selectedIndex = me.notifyWhen === 'daily' ? 1 : 0;
 
@@ -114,8 +127,7 @@
     if (window.accountChanged()) {
       const { ok, out } = await post('/api/admin/account', {
         name: full($('f-name').value, $('f-last').value), roleLine: $('f-role').value, email: $('f-mail').value, photo,
-        notifyApps: notices[0].checked ? 'on' : undefined, notifyMessages: notices[1].checked ? 'on' : undefined, notifyProfiles: notices[2].checked ? 'on' : undefined,
-        notifyAnswers: notices[3].checked ? 'on' : undefined, notifyAccess: notices[4].checked ? 'on' : undefined,
+        ...Object.fromEntries(MAILS.map((kind, i) => [`mail_${kind}`, notices[i].checked ? 'on' : undefined])),
         notifyWhen: when.selectedIndex ? 'daily' : 'now',
         currentPassword: $('pw-cur').value, newPassword, again: root.querySelectorAll('#pw input')[2].value,
       });

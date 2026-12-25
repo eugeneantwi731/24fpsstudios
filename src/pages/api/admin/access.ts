@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../lib/admin-auth';
-import { ACTS, applyOp, changeRow, withDefaults } from '../../../lib/admin/access';
+import { ACTS, applyOp, changeRow, wantsMail, withDefaults } from '../../../lib/admin/access';
 import { answerEmail, askEmail, switchEmail } from '../../../lib/admin/access-email';
 import { sendEmail } from '../../../lib/admin/email';
 import { isAdmin } from '../../../lib/admin/permissions';
@@ -40,14 +40,14 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const me = people.find((p: any) => p.id === admin.id);
   const sender = { name: admin.name, roleLine: me?.role_line || 'Admin' };
   const mails: { to: string; subject: string; html: string }[] = [];
-  const wanting = (p: any) => p.email && after.prefs[p.id]?.access !== false;
+  const wanting = (p: any) => p.email && wantsMail(after, p, 'access');
   if (op.op === 'ask') {
     const asked = after.reqs.find((r: any) => !before.reqs.some((x: any) => x.id === r.id));
     if (asked) people.filter((p: any) => isAdmin(p.role) && wanting(p)).forEach((p: any) => mails.push({ to: p.email, ...askEmail(admin.name, asked, base) }));
   } else if (op.op === 'decide') {
     const r = after.reqs.find((x: any) => x.id === op.id);
     const to = people.find((p: any) => p.id === r?.uid);
-    if (to && wanting(to)) mails.push({ to: to.email, ...answerEmail(to.name, r, sender, base) });
+    if (to && wanting(to)) mails.push({ to: to.email, ...answerEmail(to.name, { ...r, until: after.grants.find((g: any) => g.key === r.key && g.uid === r.uid && g.act === r.act)?.until }, sender, base) });
   } else if (op.op === 'perm') {
     for (const p of people.filter((x: any) => x.role === 'editor' && wanting(x))) {
       const on = ACTS.filter((a) => after.perm[p.id]?.[a] && !before.perm[p.id]?.[a]).map((a) => NAMES[a]);
