@@ -234,6 +234,9 @@ swap('TRASH=TRASH.filter(e=>e.kind!=="member"||e.item.deleting)', 'for(let i=TRA
 
 swap('.acc-lk .sw{opacity:.45}', '.acc-lk .sw{opacity:.45;filter:grayscale(1)}');
 
+// Each permission switch sits right before its name, so it is clear which is which.
+swap('.acc-pi{display:flex;align-items:center;justify-content:space-between;', '.acc-pi .sw{order:-1;flex:none}.acc-pi{display:flex;align-items:center;justify-content:flex-start;');
+
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');
 const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);
