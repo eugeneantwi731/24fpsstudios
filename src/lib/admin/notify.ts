@@ -4,7 +4,7 @@
 
 import { getAdminSupabase } from '../supabase-admin';
 import { wantsMail, withDefaults } from './access';
-import { sendEmail } from './email';
+import { NO_REPLY_FROM, sendEmail } from './email';
 
 type Kind = 'apps' | 'messages' | 'profiles' | 'answers';
 interface Item { kind: Kind; text: string; at: string }
@@ -42,7 +42,7 @@ async function arrived(db: any, since: string): Promise<Item[]> {
 
 function email(subject: string, items: Item[], base: string) {
   const list = items.map((i) => `<p style="margin:0 0 12px;font:600 15px/1.5 Arial,sans-serif;color:#1A1A1A">${esc(i.text)}<br><a href="${esc(base)}/#${PAGE[i.kind]}" style="color:#E9295D">Open it in the admin</a></p>`).join('');
-  return { subject, html: `${list}<p style="margin:24px 0 0;font:500 12px/1.5 Arial,sans-serif;color:#6B6B73">Change these emails in the admin, under Settings, Your account.</p>` };
+  return { subject, from: NO_REPLY_FROM, html: `${list}<p style="margin:24px 0 0;font:500 12px/1.5 Arial,sans-serif;color:#6B6B73">Change these emails in the admin, under Settings, Your account.</p>` };
 }
 
 /** `changes` is something that has no new row of its own: a profile sent back after we asked. */

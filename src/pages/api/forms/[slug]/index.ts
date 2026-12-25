@@ -4,7 +4,7 @@ import { changeAnswers, saved } from '../../../../lib/public/content';
 import { checkAnswers, copyEmail, formLive, linkOpens } from '../../../../lib/public/forms';
 import { passesBotCheck } from '../../../../lib/public/turnstile';
 import { notifySoon } from '../../../../lib/admin/notify';
-import { paragraphs, sendEmail } from '../../../../lib/admin/email';
+import { NO_REPLY_FROM, paragraphs, sendEmail } from '../../../../lib/admin/email';
 
 export const prerender = false;
 
@@ -48,13 +48,13 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   await notifySoon(locals);
   // The answer is saved: email trouble is only logged.
   const lines = form.fields.filter((q: any) => q.id in checked.answers).map((q: any) => `${q.label}: ${flat(checked.answers[q.id])}`).join('\n');
-  const mail = (to: string, subject: string, html: string) => sendEmail(env, { to, subject, html })
+  const mail = (to: string, subject: string, html: string, from?: string) => sendEmail(env, { to, subject, html, from })
     .then((r: any) => { if (!r.ok) console.error('[forms]', r.error); })
     .catch((e) => console.error('[forms]', e));
   const jobs = String(form.notify ?? '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5)
     .map((to) => mail(to, `New answer: ${form.title}`, paragraphs(lines)));
   const theirs = form.fields.find((q: any) => q.type === 'email' && checked.answers[q.id]);
-  if (form.copy && theirs) jobs.push(mail(checked.answers[theirs.id], `Your answers to ${form.title}`, copyEmail(form, checked.answers)));
+  if (form.copy && theirs) jobs.push(mail(checked.answers[theirs.id], `Your answers to ${form.title}`, copyEmail(form, checked.answers), NO_REPLY_FROM));
   const all = Promise.all(jobs);
   const wait = (locals as any).runtime?.ctx?.waitUntil;
   if (wait) (locals as any).runtime.ctx.waitUntil(all);

@@ -3,6 +3,11 @@
 
 import type { Role } from './permissions';
 
+// Who an email is from. Each is an alias on the info@ mailbox in Zoho; until one is
+// added there, its emails go from info@ as before.
+export const ACCOUNTS_FROM = 'accounts@24fpsstudios.com';
+export const NO_REPLY_FROM = 'no-reply@24fpsstudios.com';
+
 const LOGO = 'https://24fpsstudios.com/images/email/24fps-email-logo.png';
 
 const esc = (t: string) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -46,7 +51,7 @@ export interface AccountPerson {
   byAdmin?: boolean;
 }
 
-export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subject: string; html: string } {
+export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subject: string; html: string; from: string } {
   const invite = kind === 'invite';
   const subject = invite ? 'You have been added to the 24fps admin' : 'Reset your 24fps admin password';
   const access = p.role === 'coordinator'
@@ -70,14 +75,14 @@ export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subj
       + paragraph(p.byAdmin
         ? 'This link works for one hour. After that, use "Forgot it?" on the sign-in screen for a new one.'
         : 'This link works for one hour. If you did not ask for this, you can ignore this email and your password stays the same.', SMALL);
-  return { subject, html: layout(body, p.sender) };
+  return { subject, html: layout(body, p.sender), from: ACCOUNTS_FROM };
 }
 
 interface Mailbox { SMTP_PASSWORD?: string; SMTP_USER?: string; SMTP_HOST?: string }
 
 export async function sendEmail(
   env: Mailbox & { BREVO_API_KEY?: string },
-  message: { to: string; subject: string; html: string; replyTo?: string },
+  message: { to: string; subject: string; html: string; replyTo?: string; from?: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!env.BREVO_API_KEY) return sendWithZoho(env, message);
   try {
@@ -85,7 +90,7 @@ export async function sendEmail(
       method: 'POST',
       headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        sender: { name: '24fps', email: 'info@24fpsstudios.com' },
+        sender: { name: '24fps', email: message.from || 'info@24fpsstudios.com' },
         to: [{ email: message.to }],
         subject: message.subject,
         htmlContent: message.html,
@@ -101,7 +106,7 @@ export async function sendEmail(
 
 async function sendWithZoho(
   env: Mailbox,
-  message: { to: string; subject: string; html: string; replyTo?: string },
+  message: { to: string; subject: string; html: string; replyTo?: string; from?: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!env.SMTP_PASSWORD) return { ok: false, error: 'Email is not set up yet: SMTP_PASSWORD is missing in Cloudflare.' };
   const user = env.SMTP_USER || 'info@24fpsstudios.com';
@@ -125,9 +130,11 @@ async function sendWithZoho(
       }
     }
     if (!mailer) return failed(refused);
-    await mailer.send({ from: { name: '24fps', email: user }, to: { email: message.to }, subject: message.subject, html: message.html, ...(message.replyTo ? { reply: { name: '24fps', email: message.replyTo } } : {}) });
+    // Zoho turns away a sender that is not an alias of the mailbox yet.
+    await mailer.send({ from: { name: '24fps', email: message.from || user }, to: { email: message.to }, subject: message.subject, html: message.html, ...(message.replyTo ? { reply: { name: '24fps', email: message.replyTo } } : {}) });
     return { ok: true };
   } catch (err) {
+    if (message.from) return sendWithZoho(env, { ...message, from: undefined });
     return failed(err);
   }
 }
