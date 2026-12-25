@@ -5,13 +5,13 @@
 import { getAdminSupabase } from '../supabase-admin';
 import { sendEmail } from './email';
 
-type Kind = 'apps' | 'messages' | 'profiles';
+type Kind = 'apps' | 'messages' | 'profiles' | 'answers';
 interface Item { kind: Kind; text: string; at: string }
 type Send = (m: { to: string; subject: string; html: string }) => Promise<{ ok: boolean; error?: string }>;
 
 const EVENING = 18; // Accra is on UTC.
-const WANTS = { apps: 'notify_apps', messages: 'notify_messages', profiles: 'notify_profiles' } as const;
-const PAGE = { apps: 'applications', messages: 'messages', profiles: 'team' } as const;
+const WANTS = { apps: 'notify_apps', messages: 'notify_messages', profiles: 'notify_profiles' } as const; // form answers: kept with the access rules
+const PAGE = { apps: 'applications', messages: 'messages', profiles: 'team', answers: 'forms' } as const;
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const line = (v: unknown, max = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -23,15 +23,19 @@ async function must(query: PromiseLike<{ data: any; error: any }>) {
 }
 
 async function arrived(db: any, since: string): Promise<Item[]> {
-  const [apps, profiles, store] = await Promise.all([
+  const [apps, profiles, store, answers, forms] = await Promise.all([
     must(db.from('join_submissions').select('full_name, created_at').gt('created_at', since)),
     must(db.from('member_submissions').select('name, created_at').eq('status', 'pending').gt('created_at', since)),
     must(db.from('admin_store').select('data').eq('key', 'messages').maybeSingle()),
+    must(db.from('admin_store').select('data').eq('key', 'form-answers').maybeSingle()),
+    must(db.from('admin_store').select('data').eq('key', 'forms').maybeSingle()),
   ]);
+  const titleOf = (id: number) => (forms?.data ?? []).find((f: any) => f.id === id)?.title;
   return [
     ...apps.map((a: any): Item => ({ kind: 'apps', text: `New application: ${line(a.full_name)}`, at: a.created_at })),
     ...profiles.map((p: any): Item => ({ kind: 'profiles', text: `New profile to approve: ${line(p.name)}`, at: p.created_at })),
     ...(store?.data ?? []).filter((m: any) => m.at > since).map((m: any): Item => ({ kind: 'messages', text: `New message from ${line(m.name)}`, at: m.at })),
+    ...(answers?.data ?? []).filter((r: any) => r.at > since).map((r: any): Item => ({ kind: 'answers', text: `New answer to ${line(titleOf(r.form))}`, at: r.at })),
   ];
 }
 
@@ -73,11 +77,13 @@ export async function notify(db: any, send: Send, now = new Date(), changes?: st
     if (!claimed?.length) continue;
     if (!fresh.length && !day.length) return;
 
-    const people = await must(db.from('admin_users').select('email, notify_apps, notify_messages, notify_profiles, notify_when'));
+    const people = await must(db.from('admin_users').select('id, email, notify_apps, notify_messages, notify_profiles, notify_when'));
+    const prefs = (await must(db.from('admin_store').select('data').eq('key', 'access').maybeSingle()))?.data?.prefs ?? {};
+    const wants = (person: any, kind: Kind) => (kind === 'answers' ? prefs[person.id]?.answers === true : person[WANTS[kind]]);
     const mails: { to: string; subject: string; html: string }[] = [];
     for (const person of people.filter((p: any) => p.email)) {
       const daily = person.notify_when === 'daily';
-      const items = (daily ? day : fresh).filter((i) => person[WANTS[i.kind]]);
+      const items = (daily ? day : fresh).filter((i) => wants(person, i.kind));
       if (!items.length) continue;
       const many = `${items.length} new thing${items.length === 1 ? '' : 's'}`;
       if (daily) mails.push({ to: person.email, ...email(`Today on 24fps: ${many}`, items, base) });

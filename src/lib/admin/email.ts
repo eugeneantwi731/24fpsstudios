@@ -21,17 +21,24 @@ export function signature(u: Sender): string {
   </td></tr></table>`;
 }
 
-const paragraph = (t: string, style = '') =>
+export const paragraph = (t: string, style = '') =>
   `<p style="margin:14px 0 0;font-size:15px;line-height:1.6;font-weight:500;color:#1A1A1A;${style}">${t}</p>`;
-const heading = (t: string) => `<h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-.4px">${t}</h1>`;
-const button = (href: string, t: string) =>
+export const heading = (t: string) => `<h1 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-.4px">${t}</h1>`;
+export const button = (href: string, t: string) =>
   `<table cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0"><tr><td style="background:#E9295D;border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:800;color:#ffffff;text-decoration:none">${t}</a></td></tr></table>`;
 const SMALL = 'font-size:13px;color:#6B6B73;margin-top:22px';
+
+/** The white card every admin email sits on. */
+export const layout = (body: string, sender: Sender) => `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A"><tr><td align="center">
+  <table width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px"><tr><td style="padding:36px 36px 30px">
+    ${body}
+    <div style="margin-top:30px;padding-top:22px;border-top:1px solid #ECEAF0">${signature(sender)}</div>
+  </td></tr></table></td></tr></table>`;
 
 export interface AccountPerson {
   first: string;
   user: string;
-  role: Role;
+  role: Role | 'coordinator';
   by: string;
   link: string;
   sender: Sender;
@@ -42,7 +49,9 @@ export interface AccountPerson {
 export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subject: string; html: string } {
   const invite = kind === 'invite';
   const subject = invite ? 'You have been added to the 24fps admin' : 'Reset your 24fps admin password';
-  const access = p.role === 'editor'
+  const access = p.role === 'coordinator'
+    ? 'a <b>Coordinator</b>, so you can add and change content, publish it and handle join applications'
+    : p.role === 'editor'
     ? 'an <b>Editor</b>, so you can add and change content on the site'
     : 'an <b>Admin</b>, so you can manage everything, including people';
   const body = invite
@@ -61,12 +70,7 @@ export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subj
       + paragraph(p.byAdmin
         ? 'This link works for one hour. After that, use "Forgot it?" on the sign-in screen for a new one.'
         : 'This link works for one hour. If you did not ask for this, you can ignore this email and your password stays the same.', SMALL);
-  const html = `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A"><tr><td align="center">
-  <table width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px"><tr><td style="padding:36px 36px 30px">
-    ${body}
-    <div style="margin-top:30px;padding-top:22px;border-top:1px solid #ECEAF0">${signature(p.sender)}</div>
-  </td></tr></table></td></tr></table>`;
-  return { subject, html };
+  return { subject, html: layout(body, p.sender) };
 }
 
 interface Mailbox { SMTP_PASSWORD?: string; SMTP_USER?: string; SMTP_HOST?: string }

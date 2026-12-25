@@ -71,7 +71,10 @@ const entry = (actor: Actor, person: any, summary: string, changes: Change[], no
 
 export async function addPerson(db: any, env: Env, actor: Actor, input: NewPerson): Promise<Result<{ id: string; emailSent: boolean }>> {
   if (!isAdmin(actor.role)) return forbidden();
-  if (!assignable(input.role)) return fail(400, 'Choose Admin or Editor.');
+  // A Coordinator is stored as an editor; what they may do without asking is kept with the access rules.
+  const coordinator = input.role === 'coordinator';
+  if (coordinator) input = { ...input, role: 'editor' };
+  if (!assignable(input.role)) return fail(400, 'Choose a role.');
   const errors = validatePerson(input);
   if (errors.length) return invalid(errors);
   const username = clean(input.username).toLowerCase();
@@ -94,8 +97,8 @@ export async function addPerson(db: any, env: Env, actor: Actor, input: NewPerso
   }).select('*').single();
   if (error) throw new Error(error.message);
 
-  const emailSent = email ? await sendLink(db, env, actor.id, person, 'invite') : false;
-  await record(db, entry(actor, person, `added ${person.name} as ${input.role === 'admin' ? 'an admin' : 'an editor'}`, [], 'Remove the person instead.'));
+  const emailSent = email ? await sendLink(db, env, actor.id, coordinator ? { ...person, role: 'coordinator' } : person, 'invite') : false;
+  await record(db, entry(actor, person, `added ${person.name} as ${coordinator ? 'a coordinator' : input.role === 'admin' ? 'an admin' : 'an editor'}`, [], 'Remove the person instead.'));
   return { ok: true, id: person.id, emailSent };
 }
 

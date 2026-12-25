@@ -112,6 +112,24 @@
 .fsx-send{display:inline-flex;align-items:center;gap:10px;background:#E9295D;color:#fff;font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:15px 30px;border-radius:999px;box-shadow:0 4px 20px rgba(233,41,93,.4);transition:background .2s,transform .2s}
 .fsx-send:hover{background:#d4234f;transform:translateY(-2px)}
 .fsx-send svg{width:20px;height:20px}
+.fsx-got{margin-bottom:0}.fsx-got.ban{max-width:none}
+.fsx-got .fsx-stk,.fsx-got img.fsx-stk,.fsx-got .fsx-ban{opacity:1;filter:none}
+.fsx-ok{margin:34px 0 20px}
+.fsx-ok-card{max-width:640px;margin:0 auto;padding:48px 48px 52px;border-radius:28px;background:#fff;text-align:center;box-shadow:0 4px 28px rgba(0,0,0,.06)}
+.fsx-ok-chk{display:block;width:88px;height:88px;margin:0 auto 20px;overflow:visible;filter:drop-shadow(0 6px 16px rgba(63,211,213,.35))}
+.fsx-ok-bg{fill:#3FD3D5;transform-origin:42.53px 42.52px;transform:scale(0);animation:fsxPop .45s cubic-bezier(.34,1.56,.64,1) .3s forwards}
+.fsx-ok-tick{stroke-dasharray:80;stroke-dashoffset:80;animation:fsxTick .4s cubic-bezier(.4,0,.2,1) .75s forwards}
+.fsx-ok-tw{display:flex;flex-direction:column;align-items:center;margin-bottom:6px;opacity:0;transform:translateY(10px);animation:fsxUp .4s ease 1s forwards}
+.fsx-ok-t{font-size:clamp(1.9rem,5.5vw,2.8rem);font-weight:900;letter-spacing:-.01em;line-height:1.05;color:#E9295D;text-transform:uppercase}
+.fsx-ok-ul{display:block;width:clamp(140px,70%,340px);height:10px;margin:6px 0 0 20px}
+.fsx-ok-p{max-width:440px;margin:22px auto 32px;font-size:clamp(.87rem,2vw,.97rem);font-weight:500;line-height:1.75;color:#6B7280;white-space:pre-wrap;opacity:0;transform:translateY(10px);animation:fsxUp .4s ease 1.15s forwards}
+.fsx-ok-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 32px;border:2px solid #E9295D;border-radius:999px;background:transparent;color:#E9295D;font-size:.8rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;transition:background .2s,color .2s,transform .15s,box-shadow .2s;opacity:0;transform:translateY(10px);animation:fsxUp .4s ease 1.3s forwards}
+.fsx-ok-p+.fsx-ok-btn{margin-top:0}.fsx-ok-tw+.fsx-ok-btn{margin-top:28px}
+.fsx-ok-btn:hover{background:#E9295D;color:#fff;transform:translateY(-2px);box-shadow:0 6px 22px rgba(233,41,93,.35)}
+.fsx-ok-btn svg{width:16px;height:16px}
+@keyframes fsxPop{to{transform:scale(1)}}@keyframes fsxTick{to{stroke-dashoffset:0}}@keyframes fsxUp{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fsx-ok *{animation-duration:.01s!important;animation-delay:0s!important}}
+@media (max-width:680px){.fsx-ok-card{padding:32px 24px 40px;border-radius:22px}}
 .fsx-end{max-width:560px;margin:6px auto 20px;padding:46px 30px;border-radius:24px;background:#fff;text-align:center;border:1.5px solid rgba(233,41,93,.18);box-shadow:0 4px 32px rgba(233,41,93,.14)}
 .fsx-ban{aspect-ratio:4/1;border-radius:22px;overflow:hidden;background:#ECE9F0;margin:0 0 28px}
 .fsx-ban img{display:block;width:100%;height:100%;object-fit:cover}
@@ -141,3 +159,4 @@
 .fs-ask .btn2{height:40px;font-size:13.5px}
 .fs-cx{margin-left:auto;font-size:13.5px;font-weight:800;color:var(--muted)}.fs-cx:hover{color:var(--black)}
 .fsx-priv{margin:0 auto;padding:0 0 6px;max-width:460px;text-align:center;font-size:12.5px;line-height:1.5;color:#8d8a94;font-weight:600}
+.fsx-ok-btn{text-decoration:none}

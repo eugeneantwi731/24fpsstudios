@@ -12,6 +12,8 @@ import { withJoin } from '../../lib/public/forms';
 import { ADMIN_HOST, adminHref } from '../../lib/admin/routing';
 import { uiData } from '../../lib/admin/ui-data';
 import { ago } from '../../lib/admin/applications';
+import { accessView, withDefaults } from '../../lib/admin/access';
+import { STORE_KEYS } from '../../lib/admin/store';
 import { purgeDeleted } from '../../lib/admin/team';
 
 export const prerender = false;
@@ -76,6 +78,7 @@ const syncAnswers=async()=>{
   answersBusy=true;
   const res=await fetch('/api/admin/answers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({put,remove})}).catch(()=>null);
   if(res&&res.ok){remove.forEach(id=>KNOWN.delete(id));put.forEach(r=>KNOWN.set(r.id,JSON.stringify(r)))}
+  else if(res&&res.status===403){alert((await res.json().catch(()=>({}))).error);KNOWN.clear();window.formsReady(FORM_LIST);fmDraw();fmBadge()}
   answersBusy=false;
 };
 window.STORE=(key,list)=>{
@@ -125,6 +128,8 @@ const sync=async()=>{
     const out=res?await res.json().catch(()=>({})):{};
     if(res&&res.ok){x.version=out.version;x.last=now}
     else if(res&&res.status===409){alert(out.error);stale=true}
+    // Refused: what is saved is put back on screen.
+    else if(res&&res.status===403){alert(out.error);x.version=-1;stale=true}
     else if(!x.warned){x.warned=true;alert(out.error||'That did not save. Keep this page open and check your connection.')}
   }
   await syncAnswers();
@@ -151,6 +156,12 @@ window.API=(()=>{
   };
   return {
     mail,
+    // Requests, answers and switches: saved, then the screens show what the server kept.
+    access:async op=>{
+      const res=await fetch('/api/admin/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)}).catch(()=>null);
+      if(!res||!res.ok)alert((res&&(await res.json().catch(()=>({}))).error)||'That did not save. Please try again.');
+      await refresh();
+    },
     undo:async(id,sure)=>{
       const go=async force=>{const body=new FormData();if(force)body.append('force','yes');return fetch('/api/admin/history/'+id+'/undo',{method:'POST',body}).catch(()=>null)};
       let res=await go(sure);
@@ -183,6 +194,11 @@ window.API=(()=>{
     },
   };
 })();
+// Coming back to the tab brings in what arrived meanwhile, unless something is half done.
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||document.querySelector('.tm-savebar:not([hidden]),#savebar.show')||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))return;
+  refresh();
+});
 sessionStorage.setItem('fps-in','1');
 const hello=document.querySelector('.hello h1');
 if(hello){const h=new Date().getHours();hello.firstChild.textContent='Good '+(h<12?'morning':h<17?'afternoon':'evening')+', '+DATA.me.first;}
@@ -215,13 +231,20 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const admin = isAdmin(user.role);
   const seen = (at: string | null) => at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
   const pick = (row: any, keys: string) => Object.fromEntries(keys.split(' ').map((k) => [k, row[k] ?? '']));
+  const row = (key: string) => saved.find((r: any) => r.key === key)?.data;
+  const access = withDefaults(row('access'));
+  const staff = accounts.map((p: any) => ({ id: p.id, name: p.name || p.username, role: p.role }));
+  if (access.coord.includes(user.id) && user.role === 'editor') data.me.role = 'Coordinator';
   const extra = {
+    access: accessView(access, user, staff),
+    ntf: row(`ntf-${user.id}`) ?? { seen: {}, log: [] },
+    prefs: { answers: access.prefs[user.id]?.answers === true, access: access.prefs[user.id]?.access !== false },
     account: {
       isAdmin: admin, name: me?.name || me?.username || user.name, fullName: me?.name ?? '', username: me?.username ?? '', email: me?.email ?? '', roleLine: me?.role_line || (user.role === 'main_admin' ? 'Main admin' : admin ? 'Admin' : 'Editor'), photo: me?.photo_url ?? '',
       notifyApps: me?.notify_apps ?? true, notifyMessages: me?.notify_messages ?? true, notifyProfiles: me?.notify_profiles ?? true, notifyWhen: me?.notify_when ?? 'now',
     },
     people: admin ? accounts.map((p: any) => ({
-      id: p.id, name: p.name || p.username, username: p.username, email: p.email ?? '', role: p.role, seen: seen(p.last_sign_in), self: p.id === user.id,
+      id: p.id, name: p.name || p.username, username: p.username, email: p.email ?? '', role: access.coord.includes(p.id) && p.role === 'editor' ? 'coordinator' : p.role, seen: seen(p.last_sign_in), self: p.id === user.id,
       editable: p.id !== user.id && canManage(user, p), manage: p.id !== user.id && p.role !== 'main_admin' && canManage(user, p),
     })) : [],
     history: historyView(admin ? changes : [], data.me.name),
@@ -237,7 +260,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
-  const stored = Object.fromEntries(saved.filter((r: any) => r.key !== 'form-answers').map((r: any) => [r.key, { data: r.data, version: r.version }]));
+  const stored = Object.fromEntries(saved.filter((r: any) => STORE_KEYS.includes(r.key) && r.key !== 'form-answers').map((r: any) => [r.key, { data: r.data, version: r.version }]));
   const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}`;
   // The open screens ask for this to update themselves.
   if (url.searchParams.has('data')) return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });

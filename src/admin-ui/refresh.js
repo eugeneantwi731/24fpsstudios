@@ -28,7 +28,9 @@ function adopt(data,stored){
   if(answered||changed.has('forms')){KNOWN.clear();window.formsReady(FORM_LIST)}
   // Profiles in Trash are listed again from the new Team list.
   for(let i=TRASH.length-1;i>=0;i--)if(TRASH[i].kind==='member')TRASH.splice(i,1);
+  Object.assign(ACC,data.access);
   const draw=(...all)=>all.forEach(f=>{try{f()}catch(_){}});
+  draw(accDrawAll);
   draw(apDraw,hsDraw,trDraw,waitDraw,drawTotals,drawRecent);
   if(!tmDirty)draw(tmDraw);
   if(changed.has('projects'))draw(wkDraw,drDraw);

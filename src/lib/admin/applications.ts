@@ -2,6 +2,7 @@
 
 import { record, registerUndo } from './history';
 import { paragraphs, sendEmail, signature } from './email';
+import { changeRow, readRow } from './access';
 
 /** Stored status → what the admin calls it. */
 export const STATES = { pending: 'New', reviewing: 'Reviewing', approved: 'Accepted', rejected: 'Not this time' } as const;
@@ -71,6 +72,35 @@ export async function emailApplicant(db: any, env: { BREVO_API_KEY?: string }, a
   }));
   if (!sent.ok) return sent;
   await record(db, { ...entry(actor, id, `emailed ${application.full_name} "${subject.trim()}"`), changes: [], noUndoReason: 'A sent email cannot be taken back.' });
+  return { ok: true };
+}
+
+// A deleted application waits in the store for 30 days, with the emails sent about it.
+const KEPT = 30 * 86_400_000;
+const young = (rows: any[]) => (rows ?? []).filter((r) => Date.now() - Date.parse(r.at) < KEPT + 86_400_000);
+
+export async function deleteApplication(db: any, actor: Actor, id: string): Promise<Result> {
+  const { application } = await load(db, actor, id);
+  if (!application) return gone;
+  const emails = await must(db.from('join_submission_emails').select('*').eq('submission_id', id));
+  await changeRow(db, 'removed-applications', (rows) => [{ at: new Date().toISOString(), application, emails: emails ?? [] }, ...young(rows).filter((r: any) => r.application.id !== id)]);
+  await must(db.from('join_submissions').delete().eq('id', id));
+  await record(db, { ...entry(actor, id, `deleted ${application.full_name}'s application`), changes: [], noUndoReason: 'Restore it from Trash within 30 days.' });
+  return { ok: true };
+}
+
+export async function restoreApplication(db: any, actor: Actor, id: string): Promise<Result> {
+  const row = young(await readRow(db, 'removed-applications')).find((r: any) => r.application.id === id);
+  if (!row) return gone;
+  await must(db.from('join_submissions').insert(row.application));
+  if (row.emails.length) await must(db.from('join_submission_emails').insert(row.emails));
+  await changeRow(db, 'removed-applications', (rows) => young(rows).filter((r: any) => r.application.id !== id));
+  await record(db, { ...entry(actor, id, `restored ${row.application.full_name}'s application`), changes: [], noUndoReason: 'Delete it again from Applications.' });
+  return { ok: true };
+}
+
+export async function purgeApplication(db: any, id: string): Promise<Result> {
+  await changeRow(db, 'removed-applications', (rows) => young(rows).filter((r: any) => r.application.id !== id));
   return { ok: true };
 }
 

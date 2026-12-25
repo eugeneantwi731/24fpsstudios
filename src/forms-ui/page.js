@@ -4,7 +4,7 @@ import { wire, robotCheck } from './fields.js';
 import { pageErrors } from '../lib/public/forms';
 
 const { form, token, robotKey } = JSON.parse(document.getElementById('data').textContent);
-const { fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font, FS_STAMP, fmBan } = setup();
+const { fsThanks, fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font, FS_STAMP, fmBan } = setup();
 const box = document.getElementById('form'), note = document.getElementById('note');
 let done = false, busy = false, page = 0;
 const ARROW = '<svg viewBox="0 0 20 20" fill="none"><path d="M3 10h14M10 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -20,13 +20,9 @@ function paged(all) {
 }
 const robot = robotCheck(robotKey);
 
-const end = (cls, icon, heading, text) => `<div class="fsx-end ${cls}"><span class="fsx-big"><svg class="i"><use href="#${icon}"/></svg></span><h2>${heading}</h2><p>${esc(text)}</p></div>`;
-
 function draw() {
   const at = document.activeElement?.id;
-  const words = (form.thanksTitle || 'Sent').trim().split(' ');
-  const thanks = words.length > 1 ? `${esc(words.slice(0, -1).join(' '))} <span>${esc(words.at(-1))}</span>` : `<span>${esc(words[0])}</span>`;
-  if (done) box.innerHTML = end('', 't-check', thanks, form.thanks);
+  if (done) box.innerHTML = fsThanks(form);
   else if (form.status === 'closed') box.innerHTML = `<div class="fsx-end closed${fmBan(form) ? ' ban' : ''}"><div class="fsx-shut">${stkSvg(form) || `<h2>${esc(form.title)}</h2>`}${FS_STAMP}</div>${fmBan(form) ? `<h2>${esc(form.title)}</h2>` : ''}<p>${esc(form.closedMsg)}</p></div>`;
   else if (pages().length > 1) box.innerHTML = paged(pages());
   else box.innerHTML = `${top()}${fsSections(form)}<div class="fsx-strip">${sendButton()}</div><p class="fsx-priv">${fmPrivacy(form)}</p>`;

@@ -100,5 +100,10 @@ function stkSvg(f){const st=f.sticker||{mode:"auto"};
   const p=pic?`<image href="${pic}" x="${W-226}" y="${Math.max(6,H/2-108)}" width="200" height="200" transform="rotate(6 ${W-126} ${H/2})"/>`:"";
   const vw=pic?W:Math.min(W,lineEnd+70);
   return `<svg class="fsx-stk" viewBox="0 0 ${vw.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc((sm+" "+bg).trim())}">${deco}${letters}${p}</svg>`}
-return { fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font: STK_FONT, FS_STAMP, fmBan };
+function fsThanks(f){let body;const st=stkSvg(f);body=`${st?`<div class="fsx-shut fsx-got${fmBan(f)?" ban":""}">${st}</div>`:""}<div class="fsx-ok"><div class="fsx-ok-card">
+      <svg class="fsx-ok-chk" viewBox="0 0 85.06 85.04" aria-hidden="true"><ellipse class="fsx-ok-bg" cx="42.53" cy="42.52" rx="42.53" ry="42.52"/><polyline class="fsx-ok-tick" fill="none" stroke="#fff" stroke-width="10.63" stroke-linecap="round" stroke-linejoin="round" points="20.39,42.84 34.94,57.39 64.67,27.66"/></svg>
+      <div class="fsx-ok-tw"><h2 class="fsx-ok-t">${esc(f.thanksTitle||"Submitted!")}</h2><svg class="fsx-ok-ul" viewBox="0 0 172 6" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5.2c-0.9 0.08 -1.9,-1.6 0.4,-1.85 13.5,-1.32 70,-2.1 155,-1.1 0.69 0.05 5.45 0.23 5.4 0.96 -0.04 0.68 -4.46 0.41 -5.12 0.41 -6.47,-0.06 -11.2,-0.2 -17.87,-0.09 -10.25 0.19 -21.68 0.57 -31.9 1.64z" fill="#9F6ACD"/></svg></div>
+      ${f.thanks?`<p class="fsx-ok-p">${esc(f.thanks)}</p>`:""}
+      <a class="fsx-ok-btn" href="https://24fpsstudios.com"><svg viewBox="0 0 20 20" fill="none"><path d="M16 10H4.5M9.5 4.5L4 10l5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to Home</a></div></div>`;return body}
+return { fsThanks, fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font: STK_FONT, FS_STAMP, fmBan };
 }

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../lib/admin-auth';
 import { updateAccount } from '../../../lib/admin/people';
+import { changeRow, withDefaults } from '../../../lib/admin/access';
 import { createSession } from '../../../lib/admin/sessions';
 
 export const prerender = false;
@@ -18,6 +19,10 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     currentPassword: text('currentPassword'), newPassword: text('newPassword'), again: text('again'),
   });
   if (!result.ok) return jsonOk({ error: result.error, fields: result.fields }, result.status);
+  await changeRow(auth.supabase, 'access', (data) => {
+    const access = withDefaults(data);
+    return { ...access, prefs: { ...access.prefs, [auth.admin.id]: { answers: form.has('notifyAnswers'), access: form.has('notifyAccess') } } };
+  });
   // A new password ends every session, so this one is replaced.
   if (result.session) {
     const env = (locals as any).runtime?.env;

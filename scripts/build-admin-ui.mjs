@@ -206,6 +206,32 @@ swap('({poster:"As the poster",ticket:"As a ticket"}[ev&&ev.spot]||"Yes, automat
 // The header above the editor follows what is being typed, as the preview does.
 swap('if(c)c.innerHTML=fdPrev(', 'const top=fdDet.querySelector(".tm-top");if(top&&!fdNew){const k=top.querySelector(".kick");k.textContent=(base.status==="draft"?"DRAFT · ":"")+FT[d.type][1];k.style.color=FT[d.type][2];top.querySelector("h2").textContent=fdShort(fdName(Object.assign({},base,d)))}\n  if(c)c.innerHTML=fdPrev(');
 
+// ── Ask for access: the design keeps it in the browser with made-up people; here the server keeps it. ──
+between('let ACC=(()=>{', 'const accSave=', 'let ACC=DATA.access;\n');
+between('const accSave=', 'const accAgo=', 'const accSave=()=>{};\n');
+swap('const ME_ED=/[?&]as=editor\\b/.test(location.search);', 'const ME_ED=false;');
+between('const accRoleOf=', 'const accHas=', 'const accRoleOf=n=>({editor:"Editor",coordinator:"Coordinator"})[(DATA.people.find(p=>p.name===n)||{}).role]||"Admin";\nconst accEditors=()=>DATA.people.filter(p=>p.role==="editor"||p.role==="coordinator").map(p=>p.name);\n');
+between('document.addEventListener("change",e=>{if(!(e.target.closest&&e.target.closest("#people .prow")', 'function accNotes()', '');
+swap('state:"wait"});accSave();', 'state:"wait"});API.access({op:"ask",act:c.act,area:c.area,item:c.item,key:c.key,why:ACC.reqs[0].why});');
+swap('ACC.reqs=ACC.reqs.filter(r=>r!==w);accSave();', 'ACC.reqs=ACC.reqs.filter(r=>r!==w);if(w)API.access({op:"unask",act:w.act,key:w.key});');
+swap('ACC.log=ACC.log.slice(0,200);accSave();', 'ACC.log=ACC.log.slice(0,200);API.access({op:"perm",who,act,on});');
+swap('accSave();accDrawAll();return}', 'API.access({op:"decide",id:r.id,state:r.state,scope:p.scope,days:p.for,note:r.note||""});accDrawAll();return}');
+swap('g.until=Date.now()-1;accSave();', 'g.until=Date.now()-1;API.access({op:"takeback",id:g.id});');
+if (s.split('if(r)r.seen=true}accSave();').length !== 3) throw new Error('Expected two places that mark an answer seen');
+s = s.replaceAll('if(r)r.seen=true}accSave();', 'if(r)r.seen=true}API.access({op:"seen",id});');
+// What each person has opened follows them to any browser.
+between('const NTF=(()=>{', 'const ntfSave=', 'const NTF=DATA.ntf;\n');
+swap('const ntfSave=()=>{try{localStorage.setItem("fps-ntf",JSON.stringify(NTF))}catch(e){}};', 'let ntfWas=JSON.stringify(NTF),ntfT=0;const ntfSave=()=>{const now=JSON.stringify(NTF);if(now===ntfWas)return;ntfWas=now;clearTimeout(ntfT);ntfT=setTimeout(()=>fetch("/api/admin/access",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"ntf",data:NTF})}).catch(()=>{}),800)};');
+// Deleted applications go to Trash and really leave the list.
+swap('trPut("application",a,APPS);', 'trPut("application",a,APPS);API.app(a.uid,{action:"delete"});');
+swap('if(e.kind==="member"){API.team(e.item.uid,"restore");return;', 'if(e.kind==="application")API.app(e.item.uid,{action:"restore"});\n  if(e.kind==="member"){API.team(e.item.uid,"restore");return;');
+swap('function trPurge(e){', 'function trPurge(e){if(e.kind==="application")API.app(e.item.uid,{action:"purge"});');
+
+// The Trash list is the one that gets saved, so it is changed where it is, never replaced.
+if (s.split('TRASH=TRASH.filter(x=>x!==e)').length !== 3) throw new Error('Expected two places that take an entry out of Trash');
+s = s.replaceAll('TRASH=TRASH.filter(x=>x!==e)', 'TRASH.splice(TRASH.indexOf(e),1)');
+swap('TRASH=TRASH.filter(e=>e.kind!=="member"||e.item.deleting)', 'for(let i=TRASH.length-1;i>=0;i--)if(TRASH[i].kind==="member"&&!TRASH[i].item.deleting)TRASH.splice(i,1)');
+
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');
 const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);

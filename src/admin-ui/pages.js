@@ -39,7 +39,7 @@
     test.disabled = false;
   });
   const notices = [...root.querySelectorAll('#account .swrow input')];
-  [me.notifyApps, me.notifyMessages, me.notifyProfiles].forEach((on, i) => { notices[i].checked = on; });
+  [me.notifyApps, me.notifyMessages, me.notifyProfiles, DATA.prefs.answers, DATA.prefs.access].forEach((on, i) => { notices[i].checked = on; });
   const when = root.querySelector('#account select');
   when.selectedIndex = me.notifyWhen === 'daily' ? 1 : 0;
 
@@ -115,6 +115,7 @@
       const { ok, out } = await post('/api/admin/account', {
         name: full($('f-name').value, $('f-last').value), roleLine: $('f-role').value, email: $('f-mail').value, photo,
         notifyApps: notices[0].checked ? 'on' : undefined, notifyMessages: notices[1].checked ? 'on' : undefined, notifyProfiles: notices[2].checked ? 'on' : undefined,
+        notifyAnswers: notices[3].checked ? 'on' : undefined, notifyAccess: notices[4].checked ? 'on' : undefined,
         notifyWhen: when.selectedIndex ? 'daily' : 'now',
         currentPassword: $('pw-cur').value, newPassword, again: root.querySelectorAll('#pw input')[2].value,
       });
@@ -200,7 +201,7 @@
   if (!me.isAdmin) return;
   const list = root.querySelector('.plist');
   const tones = ['c-pink', 'c-teal', 'c-purple', 'c-yellow'];
-  const roles = { main_admin: 'Main admin', admin: 'Admin', editor: 'Editor' };
+  const roles = { main_admin: 'Main admin', admin: 'Admin', coordinator: 'Coordinator', editor: 'Editor' };
   // The list is redrawn after every change, so the page never has to load again.
   const drawPeople = () => {
   list.querySelectorAll('.prow').forEach((r) => r.remove());
@@ -210,7 +211,7 @@
     const button = (does, text, cls = 'rp') => `<button type="button" class="${cls}" data-do="${does}">${text}</button>`;
     row.innerHTML = `<div class="who ${tones[i % 4]}"><span class="ini">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b><small>@${esc(p.username)} · ${p.email ? esc(p.email) : '<i>no email</i>'}</small></div></div>
       <div class="p-role">${p.manage
-        ? `<div class="rolebox"><select aria-label="Role for ${esc(p.name)}"><option value="admin"${p.role === 'admin' ? ' selected' : ''} data-desc="Everything, including people and deleting">Admin</option><option value="editor"${p.role === 'editor' ? ' selected' : ''} data-desc="Adds and changes content">Editor</option></select></div>`
+        ? `<div class="rolebox"><select aria-label="Role for ${esc(p.name)}"><option value="admin"${p.role === 'admin' ? ' selected' : ''} data-desc="Everything, including people and deleting">Admin</option><option value="coordinator"${p.role === 'coordinator' ? ' selected' : ''} data-desc="Publishes and handles join applications">Coordinator</option><option value="editor"${p.role === 'editor' ? ' selected' : ''} data-desc="Adds and changes content">Editor</option></select></div>`
         : `<span class="rolebox fixed">${roles[p.role]}</span>`}</div>
       <div class="p-last"><span class="lbl">Last signed in</span>${esc(p.seen)}</div>
       <div class="p-act">${p.self ? '<a class="rp" href="#account">Edit</a>' : ''}${p.editable ? button('edit', 'Edit') : ''}${p.manage ? button('reset', 'Reset password') : ''}${p.manage && p.email && p.seen === 'Never' ? button('resend', 'Resend invite') : ''}${p.manage ? button('remove', 'Remove') : ''}</div>
@@ -223,7 +224,7 @@
       if (!ok) alert(out.error || 'That did not work.');
       return ok && out;
     };
-    row.querySelector('select')?.addEventListener('change', async (e) => { e.stopPropagation(); if (await act({ action: 'update', role: e.target.value })) p.role = e.target.value; drawPeople(); });
+    row.querySelector('select')?.addEventListener('change', async (e) => { e.stopPropagation(); if (await act({ action: 'update', role: e.target.value })) p.role = e.target.value; drawPeople(); await refresh(); });
     row.querySelector('.p-role').addEventListener('input', (e) => e.stopPropagation());
     row.addEventListener('click', async (e) => {
       const does = e.target.closest('[data-do]')?.dataset.do;
@@ -252,7 +253,7 @@
   const addNote = $('ap-note');
   $('ap-add').addEventListener('click', async () => {
     const name = full($('ap-name').value, $('ap-last').value), username = $('ap-user').value.trim(), email = $('ap-mail').value.trim();
-    const role = root.querySelector('.addp select').selectedIndex ? 'admin' : 'editor';
+    const role = root.querySelector('.addp select').selectedOptions[0].textContent.trim().toLowerCase();
     const first = email ? undefined : password();
     const { ok, out } = await post('/api/admin/people', { name, username, email, role, firstPassword: first });
     if (!ok) { addNote.innerHTML = `<span>${esc((out.fields || []).map((f) => f[1]).join(' ') || out.error)}</span>`; addNote.hidden = false; return; }
@@ -262,6 +263,7 @@
     addNote.hidden = false;
     people.push({ id: out.id, name, username: username.toLowerCase(), email: email.toLowerCase(), role, seen: 'Never', self: false, editable: true, manage: true });
     drawPeople();
+    await refresh();
     ['ap-name', 'ap-last', 'ap-user', 'ap-mail'].forEach((id) => { $(id).value = ''; });
   });
 })();

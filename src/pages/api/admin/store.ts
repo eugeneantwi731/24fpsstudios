@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../lib/admin-auth';
+import { gate, needsFor, readRow } from '../../../lib/admin/access';
 import { saveStore } from '../../../lib/admin/store';
 
 export const prerender = false;
@@ -13,10 +14,12 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   try { body = JSON.parse(text); } catch { return jsonError(400, 'That did not save.'); }
   if (body.key === 'settings' && auth.admin.role === 'editor') return jsonError(403, 'Only admins can change the site details.');
   if (body.key === 'form-answers') return jsonError(400, 'That cannot be saved.');
-  if (body.key === 'forms' && auth.admin.role === 'editor') {
-    const { data: row } = await auth.supabase.from('admin_store').select('data').eq('key', 'forms').maybeSingle();
-    const join = (list: any) => JSON.stringify((Array.isArray(list) ? list : []).filter((f: any) => f?.built === 'join').map((f: any) => [f.status, f.closeOn, f.closedMsg]));
-    if (row && join(row.data) !== join(body.data)) return jsonError(403, 'Only admins can open or close applications.');
+  if (auth.admin.role === 'editor') {
+    // Saving a whole list can delete, publish or close things: each needs the access for it.
+    const key = String(body.key);
+    const [before, trash] = await Promise.all([readRow(auth.supabase, key), readRow(auth.supabase, 'trash')]);
+    const refused = await gate(auth.supabase, auth.admin, needsFor(key, before, body.data, trash));
+    if (refused) return jsonError(403, refused);
   }
   const result = await saveStore(auth.supabase, auth.admin.id, String(body.key), body.data, Number(body.version));
   return result.ok ? jsonOk({ version: result.version }) : jsonError(409, result.error);

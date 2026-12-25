@@ -3,6 +3,7 @@ import { getAdminSupabase } from '../../../../lib/supabase-admin';
 import { changeAnswers, saved } from '../../../../lib/public/content';
 import { checkAnswers, copyEmail, formLive, linkOpens } from '../../../../lib/public/forms';
 import { passesBotCheck } from '../../../../lib/public/turnstile';
+import { notifySoon } from '../../../../lib/admin/notify';
 import { paragraphs, sendEmail } from '../../../../lib/admin/email';
 
 export const prerender = false;
@@ -43,6 +44,8 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   if (!done) return reply(403, { error: form.closedMsg || 'This form is closed.' });
   await kv?.put(key, String(count + 1), { expirationTtl: 3600 });
 
+  // The team hears the same way as for applications and messages.
+  await notifySoon(locals);
   // The answer is saved: email trouble is only logged.
   const lines = form.fields.filter((q: any) => q.id in checked.answers).map((q: any) => `${q.label}: ${flat(checked.answers[q.id])}`).join('\n');
   const mail = (to: string, subject: string, html: string) => sendEmail(env, { to, subject, html })
