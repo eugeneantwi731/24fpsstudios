@@ -33,10 +33,12 @@ window.sendingNote = function (job) {
   if (button) { button.disabled = true; button.textContent = 'Sending…'; }
   clearTimeout(note.timer);
   note.textContent = 'Sending…';
-  note.hidden = false;
+  // A button that already says it is enough: one "Sending…" on screen, not two.
+  note.hidden = [].some.call(document.querySelectorAll('button'), function (b) { return b.textContent.trim() === 'Sending…'; });
   return job.then(function (ok) {
     if (button) { button.disabled = false; button.textContent = label; }
     note.textContent = 'Sent';
+    note.hidden = false;
     if (ok) note.timer = setTimeout(function () { note.hidden = true; }, 3000);
     else note.hidden = true;
     return ok;

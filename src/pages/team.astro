@@ -108,7 +108,7 @@ const SOCIAL_ICONS: Record<string, string> = {
                     {(sec.id === 'founders' || sec.id === 'coordinators') && <span class="tm-kind">{kindLabel[m.category] || ''}</span>}
                     {m.photo_url
                       ? <img src={m.photo_url} alt={m.name} loading="lazy" decoding="async" />
-                      : <i>{initialsFor(m)}</i>}
+                      : <img src="/images/profile-avatar.svg" alt="" loading="lazy" decoding="async" />}
                   </div>
                   <div class="tm-body">
                     <a href={`/team/${m.slug}`} class="tm-name">{lead ? `${lead} ` : ''}<span>{last || lead}</span></a>

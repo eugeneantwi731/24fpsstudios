@@ -120,3 +120,20 @@ window.greeting = (function () {
     return words;
   };
 })();
+
+// Anyone without a photo, and any group without one, gets the same drawing until a photo is added.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.pic-default{background:url(/images/profile-avatar.svg) center/cover no-repeat!important;color:transparent!important}.pic-default>svg{visibility:hidden}';
+  document.head.append(css);
+  // People who write in, or apply, are not members, so they keep their initials.
+  var outsiders = '[data-view="messages"], [data-view="applications"]';
+  function mark() {
+    document.querySelectorAll('.ini, .tm-photo, .av, .ph-ini').forEach(function (el) {
+      var bare = !el.querySelector('img') && !el.closest(outsiders) && !el.closest('.ph-thumb');
+      if (el.classList.contains('pic-default') !== bare) el.classList.toggle('pic-default', bare);
+    });
+  }
+  new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
+  mark();
+})();

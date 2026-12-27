@@ -85,7 +85,7 @@ const SOCIAL_ICONS: Record<string, string> = {
       <div class="profile-photo-col">
         {member.photo_url
           ? <img src={member.photo_url} alt={member.name} class="profile-photo" />
-          : <div class="profile-photo-fallback">{initialsFor(member)}</div>
+          : <img src="/images/profile-avatar.svg" alt="" class="profile-photo" />
         }
       </div>
       <div class="profile-info">
