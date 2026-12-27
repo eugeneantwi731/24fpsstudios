@@ -1,3 +1,4 @@
+import { cardTouches } from './card-touches.mjs';
 import { chatHeader } from './chat-header.mjs';
 // Turns the Crew design into the page the site serves: sample data out, real accounts in.
 // Run again whenever the design changes: node scripts/build-crew-ui.mjs "<path to 24fps-crew.html>"
@@ -184,5 +185,6 @@ page = chatHeader(page);
 // The hello changes from visit to visit (src/admin-ui/more.js).
 page = page.replace('const hmGreet=()=>{const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"};', 'const hmGreet=()=>window.greeting();');
 
+page = cardTouches(page);
 writeFileSync('src/crew-ui/crew.html', page);
 console.log('written', page.length);

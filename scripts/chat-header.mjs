@@ -29,5 +29,9 @@ export function chatHeader(page) {
   // Share also offers people you have not written to yet.
   swap(";let pickC=L[0]?L[0].id:null;", ";LIVE().filter(p=>p.k!==ME_K&&!blocked.has(p.k)&&!L.some(c=>c.kind===\"dm\"&&other(c)===p.k)).forEach((p,i)=>L.push({id:-1-i,kind:\"dm\",members:[ME_K,p.k],msgs:[],ts:0,fresh:true}));let pickC=L[0]?L[0].id:null;");
   swap("const cv=C.find(x=>x.id===pickC);if(!cv)return;", "let cv=L.find(x=>x.id===pickC);if(!cv)return;if(cv.fresh){cv={id:now(),kind:\"dm\",members:cv.members,msgs:[],ts:now()};C.push(cv)}");
+  // The Everyone group is marked so it can wear the logo, and the viewer shows the picture it has.
+  swap("<span class=\"ini c-purple ch-gi\"><svg", "<span class=\"ini c-purple ch-gi${c.all?\" ch-all\":\"\"}\"><svg");
+  swap("(c.photo?'<img alt=\"Group photo\">':'<p>No photo yet.</p>')", "'<img alt=\"Group photo\" style=\"width:min(320px,80vw);border-radius:14px\">'");
+  swap("if(c.photo)o.querySelector(\"img\").src=c.photo;", "o.querySelector(\"img\").src=c.photo||(c.all?\"/images/everyone-\"+(/Crew/.test(document.title)?\"crew\":\"admin\")+\".svg\":\"/images/profile-avatar.svg\");");
   return page;
 }

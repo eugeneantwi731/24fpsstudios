@@ -3343,6 +3343,8 @@ function msKeepDraft(){const m=MSGS.find(x=>x.id===msSel),box=document.getElemen
 function msText(node){const copy=node.cloneNode(true);
   copy.querySelectorAll("p,div").forEach(b=>{if(!b.textContent.trim()&&b.children.length===1&&b.firstElementChild.tagName==="BR")b.firstElementChild.remove()});
   copy.querySelectorAll("li").forEach(li=>li.prepend(li.parentElement.tagName==="OL"?[...li.parentElement.children].indexOf(li)+1+". ":"• "));
+  // A line that is not in its own block still ends where the next block starts.
+  copy.querySelectorAll("p,div,ul,ol").forEach(b=>{const s=b.previousSibling;if(s&&s.textContent.trim()&&!/^(P|DIV|UL|OL)$/.test(s.nodeName))b.before("\n")});
   copy.querySelectorAll("br").forEach(br=>br.replaceWith("\n"));
   copy.querySelectorAll("p,div,li").forEach(b=>b.append("\n"));
   return copy.textContent.replace(/\u00a0/g," ").replace(/\n{3,}/g,"\n\n").trim()}
@@ -6662,7 +6664,7 @@ function chatMount(cfg){
     return mi<60?`Active ${Math.max(1,mi)}m ago`:h<24?`Active ${h}h ago`:h<48?"Active yesterday":""};
   const dot=k=>onl(k)?`<i class="ch-dot" aria-label="Online"></i>`:"";
   const pw=(k,html)=>`<span class="ch-pw">${html}${dot(k)}</span>`;
-  const gpic=c=>c.photo?`<span class="ini ch-gi ch-gimg"><img src="${c.photo}" alt=""></span>`:`<span class="ini c-purple ch-gi"><svg class="i"><use href="#team"/></svg></span>`;
+  const gpic=c=>c.photo?`<span class="ini ch-gi ch-gimg"><img src="${c.photo}" alt=""></span>`:`<span class="ini c-purple ch-gi${c.all?" ch-all":""}"><svg class="i"><use href="#team"/></svg></span>`;
   const pic=c=>c.kind==="dm"?pw(other(c),P(other(c)).pic):gpic(c);
   const txt=h=>{const d=document.createElement("div");d.innerHTML=h||"";return d.textContent.trim()};
   // people who left (for example lost admin access) stay for their old messages but cannot be messaged or added
@@ -6986,8 +6988,8 @@ function chatMount(cfg){
     if(old&&(t===old||t.closest("[data-gv-x],[data-ch-gphx]"))){old.remove();return}
     if(!t.closest("[data-ch-gview]"))return;const c=cur();if(!c)return;
     const o=document.createElement("div");o.className="pv-ov ch-gov";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Group photo");
-    o.innerHTML='<div class="pv">'+(c.photo?'<img alt="Group photo">':'<p>No photo yet.</p>')+'<div class="pv-act">'+(isMgr(c)?'<label class="btn2 ghost">'+(c.photo?"Change photo":"Add a photo")+'<input type="file" accept="image/*" data-ch-gphoto hidden></label>'+(c.photo?'<button type="button" class="btn2 ghost" data-ch-gphx>Remove</button>':""):"")+'<button type="button" class="btn2 pink" data-gv-x>Close</button></div></div>';
-    if(c.photo)o.querySelector("img").src=c.photo;root.append(o)});
+    o.innerHTML='<div class="pv">'+'<img alt="Group photo" style="width:min(320px,80vw);border-radius:14px">'+'<div class="pv-act">'+(isMgr(c)?'<label class="btn2 ghost">'+(c.photo?"Change photo":"Add a photo")+'<input type="file" accept="image/*" data-ch-gphoto hidden></label>'+(c.photo?'<button type="button" class="btn2 ghost" data-ch-gphx>Remove</button>':""):"")+'<button type="button" class="btn2 pink" data-gv-x>Close</button></div></div>';
+    o.querySelector("img").src=c.photo||(c.all?"/images/everyone-"+(/Crew/.test(document.title)?"crew":"admin")+".svg":"/images/profile-avatar.svg");root.append(o)});
   root.addEventListener("change",e=>{if(e.target.closest(".ch-gov"))setTimeout(()=>root.querySelector(".ch-gov")?.remove())});
   root.addEventListener("change",e=>{const gp=e.target.closest("[data-ch-gphoto]");if(gp&&gp.files[0]){const c=cur(),f=gp.files[0];gp.value="";
       const set=d=>{if(c&&d){c.photo=d;draw("keep")}};

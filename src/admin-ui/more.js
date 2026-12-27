@@ -125,6 +125,8 @@ window.greeting = (function () {
 (function () {
   var css = document.createElement('style');
   css.textContent = '.pic-default{background:url(/images/profile-avatar.svg) center/cover no-repeat!important;color:transparent!important}.pic-default>svg{visibility:hidden}';
+  // The Everyone group wears the logo, saying which of the two it is.
+  css.textContent += '.pic-default.ch-all{background-image:url(/images/everyone-' + (/Crew/.test(document.title) ? 'crew' : 'admin') + '.svg)!important}';
   document.head.append(css);
   // People who write in, or apply, are not members, so they keep their initials.
   var outsiders = '[data-view="messages"], [data-view="applications"]';

@@ -4092,7 +4092,7 @@ function chatMount(cfg){
     return mi<60?`Active ${Math.max(1,mi)}m ago`:h<24?`Active ${h}h ago`:h<48?"Active yesterday":""};
   const dot=k=>onl(k)?`<i class="ch-dot" aria-label="Online"></i>`:"";
   const pw=(k,html)=>`<span class="ch-pw">${html}${dot(k)}</span>`;
-  const gpic=c=>c.photo?`<span class="ini ch-gi ch-gimg"><img src="${c.photo}" alt=""></span>`:`<span class="ini c-purple ch-gi"><svg class="i"><use href="#team"/></svg></span>`;
+  const gpic=c=>c.photo?`<span class="ini ch-gi ch-gimg"><img src="${c.photo}" alt=""></span>`:`<span class="ini c-purple ch-gi${c.all?" ch-all":""}"><svg class="i"><use href="#team"/></svg></span>`;
   const pic=c=>c.kind==="dm"?pw(other(c),P(other(c)).pic):gpic(c);
   const txt=h=>{const d=document.createElement("div");d.innerHTML=h||"";return d.textContent.trim()};
   // people who left (for example lost admin access) stay for their old messages but cannot be messaged or added
@@ -4416,8 +4416,8 @@ function chatMount(cfg){
     if(old&&(t===old||t.closest("[data-gv-x],[data-ch-gphx]"))){old.remove();return}
     if(!t.closest("[data-ch-gview]"))return;const c=cur();if(!c)return;
     const o=document.createElement("div");o.className="pv-ov ch-gov";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Group photo");
-    o.innerHTML='<div class="pv">'+(c.photo?'<img alt="Group photo">':'<p>No photo yet.</p>')+'<div class="pv-act">'+(isMgr(c)?'<label class="btn2 ghost">'+(c.photo?"Change photo":"Add a photo")+'<input type="file" accept="image/*" data-ch-gphoto hidden></label>'+(c.photo?'<button type="button" class="btn2 ghost" data-ch-gphx>Remove</button>':""):"")+'<button type="button" class="btn2 pink" data-gv-x>Close</button></div></div>';
-    if(c.photo)o.querySelector("img").src=c.photo;root.append(o)});
+    o.innerHTML='<div class="pv">'+'<img alt="Group photo" style="width:min(320px,80vw);border-radius:14px">'+'<div class="pv-act">'+(isMgr(c)?'<label class="btn2 ghost">'+(c.photo?"Change photo":"Add a photo")+'<input type="file" accept="image/*" data-ch-gphoto hidden></label>'+(c.photo?'<button type="button" class="btn2 ghost" data-ch-gphx>Remove</button>':""):"")+'<button type="button" class="btn2 pink" data-gv-x>Close</button></div></div>';
+    o.querySelector("img").src=c.photo||(c.all?"/images/everyone-"+(/Crew/.test(document.title)?"crew":"admin")+".svg":"/images/profile-avatar.svg");root.append(o)});
   root.addEventListener("change",e=>{if(e.target.closest(".ch-gov"))setTimeout(()=>root.querySelector(".ch-gov")?.remove())});
   root.addEventListener("change",e=>{const gp=e.target.closest("[data-ch-gphoto]");if(gp&&gp.files[0]){const c=cur(),f=gp.files[0];gp.value="";
       const set=d=>{if(c&&d){c.photo=d;draw("keep")}};
@@ -6207,6 +6207,7 @@ async function bkDrawId(cv,m,side,photo){const x=cv.getContext("2d");cv.width=BK
     x.fillStyle="#1A1A1A";x.font="900 34px Raleway, Arial, sans-serif";x.fillText("24fps",64,290);
     x.fillStyle="#55525C";x.font="700 24px Raleway, Arial, sans-serif";
     ["Faculty of Arts","Department of Communication Design","KNUST, Kumasi","info@24fpsstudios.com"].forEach((t,i)=>x.fillText(t,64,334+i*36));
+    x.font="900 30px Raleway, Arial, sans-serif";let dx=64;[["Decode.","#8A4FBF"],["Create.","#12897C"],["Inspire.","#D92C62"]].forEach(([t,c])=>{x.fillStyle=c;x.fillText(t,dx,516);dx+=x.measureText(t).width+12});
     const url=m.slug&&m.shown!==false?`https://24fpsstudios.com/team/${m.slug}`:"https://crew.24fpsstudios.com";
     const q=qrcode(0,"M");q.addData(url);q.make();const n=q.getModuleCount(),S=250,cs=S/n,qx=BK_IDW-64-S,qy=96;
     x.fillStyle="#fff";bkRR(x,qx-18,qy-18,S+36,S+36,22);x.fill();x.fillStyle="#1A1A1A";
@@ -6222,11 +6223,11 @@ async function bkDrawId(cv,m,side,photo){const x=cv.getContext("2d");cv.width=BK
   const PX=56,PY=196,PW=284,PH=284;x.fillStyle=mc;bkRR(x,PX-8,PY-8,PW+16,PH+16,36);x.fill();await bkPhoto(x,m,photo,PX,PY,PW,PH,28);
   const tx=PX+PW+48,tw=BK_IDW-tx-56;x.fillStyle="#fff";const nm=tmName(m);
   let fs=bkFit(x,nm,"900 $px Raleway, Arial, sans-serif",58,tw,40);let ln=[nm];if(fs<=40){x.font="900 46px Raleway, Arial, sans-serif";ln=bkWrap(x,nm,tw).slice(0,2);fs=46}
-  let y=PY+50;ln.forEach(l=>{x.fillText(l,tx,y);y+=fs*1.12});
+  let y=PY+50;ln.forEach((l,i)=>{x.fillText(l,tx,y);const at=l.lastIndexOf(" ");if(i===ln.length-1&&at>0){x.fillStyle=mc;x.fillText(l.slice(at+1),tx+x.measureText(l.slice(0,at+1)).width,y);x.fillStyle="#fff"}y+=fs*1.12});
   x.fillStyle="#C9C5CF";bkFit(x,m.role||"",`700 $px Raleway, Arial, sans-serif`,28,tw,18);x.fillText(m.role||"",tx,y+12);
   x.fillStyle=mc;x.font="800 22px Raleway, Arial, sans-serif";const st=[(CAT[m.cat]||"Member").toUpperCase(),typeof lvlTxt==="function"?lvlTxt(m).toUpperCase():""].filter(Boolean).join("  ·  ");bkTrack(x,st,tx,y+62,2.5);
   x.strokeStyle=mc;x.lineWidth=6;x.lineCap="round";x.beginPath();x.moveTo(tx,y+92);x.quadraticCurveTo(tx+tw*.4,y+84,tx+Math.min(tw,360),y+88);x.stroke();
-  x.fillStyle=mc;x.fillRect(0,BK_IDH-74,BK_IDW,74);x.fillStyle="#1A1A1A";x.font="800 22px Raleway, Arial, sans-serif";x.fillText("24fpsstudios.com",56,BK_IDH-29);
+  x.fillStyle=mc;x.beginPath();x.moveTo(0,BK_IDH);for(let i=0,s=m.id*91+17;i<=BK_IDW+14;i+=14){s=s*48271%2147483647;x.lineTo(i,BK_IDH-74-(s%9)-Math.sin(i/150)*4)}x.lineTo(BK_IDW,BK_IDH);x.fill();x.fillStyle="#1A1A1A";x.font="800 22px Raleway, Arial, sans-serif";x.fillText("24fpsstudios.com",56,BK_IDH-29);
   x.textAlign="right";x.font="700 22px 'DM Mono', monospace";x.fillText(bkCardNo(m),BK_IDW-56,BK_IDH-29);x.textAlign="left"}
 
 // ── email signature (same table as the Zoho ones, so it pastes cleanly into Zoho Mail and Gmail) ──
