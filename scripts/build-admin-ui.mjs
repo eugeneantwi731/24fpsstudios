@@ -1,3 +1,4 @@
+import { chatHeader } from './chat-header.mjs';
 // Makes src/admin-ui/admin.html from the designer's prototype, unchanged except
 // where made-up data becomes real data and actions are saved.
 //   node scripts/build-admin-ui.mjs path/to/24fps-admin.html
@@ -359,6 +360,99 @@ swap('onSend:()=>fbaDraw()})', 'onSend:()=>{fbaDraw();API.feedbackSend(FBA[FBA.l
 swap('fbaTab=fbaSt;fbaSt=null;fbaDraw();return}', 'API.feedback({op:"status",id:x.id,st:fbaSt,note});fbaTab=fbaSt;fbaSt=null;fbaDraw();return}');
 swap('<a href="#feedback" data-route="feedback">', '<a href="#feedback" data-route="feedback" data-admin>');
 // END CREW-LATER
+
+// The Crew account card carries the Crew sticker, and Invite to Crew emails the invite at once.
+const crewHead = (word) => '<h3><span class="crc-stk" aria-hidden="true">${stkSvg({title:"CREW"}).replaceAll("#ec2a5a","#1dbfa9")}</span><span class="vh">CREW </span>' + word + '</h3>';
+for (const word of ['ACCOUNT', 'INVITE']) {
+  const from = '<h3>${secIc("identity")}CREW ' + word + '</h3>';
+  if (!s.includes(from)) throw new Error('Not found: ' + from);
+  s = s.replaceAll(from, () => crewHead(word));
+}
+swap('data-iv-open="invite">${c?', 'data-iv-send="invite">${c?');
+swap('data-iv-open="reset">Send password reset', 'data-iv-send="reset">Send password reset');
+swap('if(m&&m.crew&&on("[data-cr-delno]")){', 'const go=on("[data-iv-send]");if(m&&go){crSend(m,go);return}\n    if(m&&m.crew&&on("[data-cr-delno]")){');
+swap('let tmIv=null,tmCrOff=false;', `let tmIv=null,tmCrOff=false;
+async function crSend(m,btn){const kind=btn.dataset.ivSend;btn.disabled=true;btn.textContent="Sending…";
+  if(!await API.crew({op:kind,uid:m.uid,secret:ivTok(),via:"email"})){tmDraw();return}
+  const now=MEMBERS.find(x=>x.uid===m.uid)||m;
+  hsAdd("Team",kind==="reset"?\`sent *\${tmName(now)}* a password reset by email\`:\`sent *\${tmName(now)}* a Crew invite by email\`,"tm-"+now.id,{open:hsOpenMember(now.first),no:kind==="reset"?"A sent reset link cannot be taken back. It works once and for 24 hours.":"A sent invite cannot be taken back. It stops working after 7 days."});
+  tmDraw()}`);
+// No WhatsApp on Crew invites.
+s = s.replace(/<a class="btn2 ghost iv-wa" data-iv-wa [^\n]*?WhatsApp<\/a>/, '');
+swap('</style>', '.tm-form .wk-sec>h3 .crc-stk{display:block;width:76px;line-height:0;transform:rotate(-4deg)}.crc-stk svg{display:block;width:100%;height:auto}\n</style>');
+
+// The chat's small "shared" heading used the Share box's class name, which broke the box.
+for (const [from, to] of [['.ch-sh{display:flex;gap:8px;', '.ch-sh:not(.ch-pc){display:flex;gap:8px;'], ['.ch-sh b{', '.ch-sh:not(.ch-pc) b{']]) {
+  if (!s.includes(from)) throw new Error('Not found: ' + from);
+  s = s.replace(from, to);
+}
+// Opening someone's chat does not add them to the list until a message is there.
+for (const [from, to] of [['const list=()=>C.filter(mine).filter(c=>inTab(c,tab))', 'const used=c=>c.kind!=="dm"||c.msgs.length>0||c.id===sel;\n  const list=()=>C.filter(mine).filter(used).filter(c=>inTab(c,tab))'], ['cnt=k=>C.filter(mine).filter(c=>inTab(c,k))', 'cnt=k=>C.filter(mine).filter(used).filter(c=>inTab(c,k))']]) {
+  if (!s.includes(from)) throw new Error('Not found: ' + from);
+  s = s.replace(from, to);
+}
+// Mail reads and sends like email.
+between('  <div class="ms-thread">', '\n  <div class="ad-compose" id="ms-compose"', '  <div class="ms-thread">${mmThread(m)}</div>');
+between('function msText(node){', '\n', fs.readFileSync('scripts/admin-mail-text.js', 'utf8').replace(/\r\n/g, '\n').trim());
+swap('function msDetail(m){', fs.readFileSync('scripts/admin-mail-thread.js', 'utf8').replace(/\r\n/g, '\n') + 'function msDetail(m){');
+swap('</style>', `.ms-thread{margin-top:18px;padding-top:0}.mm{padding:20px 0;border-bottom:1px solid var(--line)}
+.mm header{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:start}
+.mm header .ini{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#C4F1F1;color:#0A5658}.mm.is-us header .ini{background:#FFD6E2;color:#8C1238}
+.mm header p{margin:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.mm header p span,.mm .mm-to,.mm time{font-size:12.5px;font-weight:600;color:var(--muted)}.mm time{white-space:nowrap}
+.mm-body{margin:14px 0 0 52px;max-width:68ch;font-size:15px;font-weight:500;line-height:1.65;color:#1f1d24;overflow-wrap:anywhere}
+.mm-body p,.mm-body div,#ms-msg p,#ms-new-msg p{margin:0;min-height:1.65em}.mm-body ul,.mm-body ol{margin:8px 0;padding-left:22px}.mm-plain{white-space:pre-wrap}
+.mm .ac-files{margin:12px 0 0 52px}@media (max-width:600px){.mm-body,.mm .ac-files{margin-left:0}}
+</style>`);
+
+// A mail row says how many new messages are waiting, as a chat row does.
+swap('<small>${msTag(m)}${esc(m.subject)}</small></span></button>`).join', '<small>${msTag(m)}${esc(m.subject)}</small></span>${m.read?"":`<span class="n">${msUnread(m)}</span>`}</button>`).join');
+swap('function msDraw(){', 'function msUnread(m){let n=0,i=m.replies.length;while(i&&m.replies[i-1][5]){i--;n++}return Math.max(1,n+(i===0&&m.body?1:0))}\nfunction msDraw(){');
+// The buttons on a profile sit in one row under the name.
+swap('</style>', `.ap-row>.n{flex:none;margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--pink);color:#fff;font-size:11.5px;font-weight:900;line-height:22px;text-align:center}
+.tm-top>.tm-acts{flex:1 0 100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;margin:2px 0 0;gap:8px}
+.tm-top>.tm-acts>*{order:2;margin:0;height:40px;align-self:center}.tm-top>.tm-acts>.tm-edit{order:1}
+.tm-top>.tm-acts>.tm-view{padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--black)}.tm-top>.tm-acts>.tm-view:hover{background:#F4F2F6}
+</style>`);
+
+// The profile preview shows the card and the page only: no site menu, no "Back to Team".
+swap('return svNav("Team")+`<main class="tp">', 'return `<main class="tp">');
+swap('return svNav("Team")+`<main class="mp ${P.col}"><a class="mp-back" data-go="team">${svIc("back")}Back to Team</a>', 'return `<main class="mp ${P.col}">');
+// The phone preview is a phone: one screen high, scrolled and tapped inside.
+between('  const W=svDev==="phone"?390:1040;', '\ndocument.addEventListener("click",e=>{if(e.target.closest("[data-sp-close]")', `  const ph=svDev==="phone",W=ph?390:1040,small=innerWidth<700,doc=f.contentDocument.documentElement;f.style.width=W+"px";
+  let sc=Math.min(1,(st.clientWidth-(small?16:48))/W),h;
+  if(ph){const room=st.clientHeight-(small?16:48);if(!small)sc=Math.min(sc,room/844);h=small?room/sc:844;doc.style.scrollbarWidth="none"}
+  else{f.style.height="10px";h=Math.max(doc.scrollHeight,500)}
+  f.style.height=h+"px";f.style.transform=\`scale(\${sc})\`;fr.style.width=W*sc+"px";fr.style.height=h*sc+"px";fr.classList.toggle("is-ph",ph)}`);
+
+// The Team page preview is that member's card and nothing else.
+between('function tpTeamHtml(m,dev){', '\nfunction tpMemberHtml(m){', 'function tpTeamHtml(m){const P=tpPlace(m);return `<main class="tp" style="max-width:360px">${tpCard(m,P.col,P.sec,"")}</main>`}');
+
+// Clicking the picture opens it, with Download there: no separate links under the name.
+between('${!editing&&m.photo?`<span class="tm-phl">', '</div>\n', '');
+swap('${tmPic(m)}<div><i class="kick"', '${!editing&&m.photo?`<button type="button" class="tm-phb" data-tm-preview="${esc((m.slug||"photo")+".jpg")}" aria-label="Open photo">${tmPic(m)}</button>`:tmPic(m)}<div><i class="kick"');
+swap('const img=tmDet.querySelector(".ph-thumb img");', 'const img=tmDet.querySelector(".tm-phb img");');
+swap('o.querySelector("a").href=img.src;', 'o.querySelector("a").href=img.src;o.querySelector("a").download=tmDet.querySelector(".tm-phb").dataset.tmPreview;');
+swap('</style>', `.tm-phb{flex:none;padding:0;border:0;background:none;cursor:zoom-in;border-radius:18px}.tm-phb>*{display:grid}
+</style>`);
+
+// Plain wording, as companies write it.
+swap('Report a problem or suggest something</a>', 'Send feedback</a>');
+
+// Share has the usual share icon (three linked dots), not a speech bubble.
+swap('<use href="#chat"/></svg>Share</button>`}', '<use href="#i-share"/></svg>Share</button>`}');
+swap('<symbol id="eye-o"', '<symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></g></symbol>\n  <symbol id="eye-o"');
+
+s = chatHeader(s);
+
+// A member's photo is changed or removed from the view that opens when it is tapped.
+swap('<button class="btn2 ghost" data-lb-close>Close</button>', '<button class="btn2 ghost" data-lb-change>Change photo</button><button class="btn2 ghost" data-lb-remove>Remove</button><button class="btn2 ghost" data-lb-close>Close</button>');
+
+// Mail can be ticked, several at once or all of them.
+swap('function msDraw(){', fs.readFileSync('scripts/admin-mail-select.js', 'utf8').replace(/\r\n/g, '\n') + 'function msDraw(){');
+swap('const n=cnt("new");document.querySelectorAll(\'aside a[data-route="messages"] .n\')', 'msPick();const n=cnt("new");document.querySelectorAll(\'aside a[data-route="messages"] .n\')');
+swap('</style>', `.ms-row{display:flex;align-items:center;gap:8px}.ms-row>.ap-row{flex:1;min-width:0}.ms-row>input,.ms-bulk input{flex:none;width:17px;height:17px;margin:0 0 0 6px;accent-color:var(--pink);cursor:pointer}
+.ms-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:4px 6px 8px;font-size:13.5px;font-weight:800}.ms-bulk label{display:flex;align-items:center;gap:8px;cursor:pointer}.ms-bulk label input{margin:0}.ms-bulk button{font-size:13px;font-weight:800;color:var(--pink)}
+</style>`);
 
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');

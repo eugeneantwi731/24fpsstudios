@@ -1,3 +1,4 @@
+import { chatHeader } from './chat-header.mjs';
 // Turns the Crew design into the page the site serves: sample data out, real accounts in.
 // Run again whenever the design changes: node scripts/build-crew-ui.mjs "<path to 24fps-crew.html>"
 import { chatSwaps } from './chat-swaps.mjs';
@@ -167,5 +168,21 @@ for (const private_ of ['@eugeneantwi.com', 'abena.kusi@', 'Amenyo']) {
 mkdirSync('src/crew-ui', { recursive: true });
 // Installable as an app.
 page = page.replace('<link rel="apple-touch-icon"', '<link rel="manifest" href="/crew.webmanifest"><link rel="apple-touch-icon"');
+// The chat's small "shared" heading used the Share box's class name, which broke the box.
+for (const [from, to] of [['.ch-sh{display:flex;gap:8px;', '.ch-sh:not(.ch-pc){display:flex;gap:8px;'], ['.ch-sh b{', '.ch-sh:not(.ch-pc) b{']]) {
+  if (!page.includes(from)) throw new Error('Not found: ' + from);
+  page = page.replace(from, to);
+}
+// Opening someone's chat does not add them to the list until a message is there.
+for (const [from, to] of [['const list=()=>C.filter(mine).filter(c=>inTab(c,tab))', 'const used=c=>c.kind!=="dm"||c.msgs.length>0||c.id===sel;\n  const list=()=>C.filter(mine).filter(used).filter(c=>inTab(c,tab))'], ['cnt=k=>C.filter(mine).filter(c=>inTab(c,k))', 'cnt=k=>C.filter(mine).filter(used).filter(c=>inTab(c,k))']]) {
+  if (!page.includes(from)) throw new Error('Not found: ' + from);
+  page = page.replace(from, to);
+}
+// Plain wording, as companies write it.
+page = page.replace('Report a problem or suggest something</a>', 'Send feedback</a>');
+page = chatHeader(page);
+// The hello changes from visit to visit (src/admin-ui/more.js).
+page = page.replace('const hmGreet=()=>{const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"};', 'const hmGreet=()=>window.greeting();');
+
 writeFileSync('src/crew-ui/crew.html', page);
 console.log('written', page.length);

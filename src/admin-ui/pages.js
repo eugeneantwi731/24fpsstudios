@@ -78,7 +78,9 @@
   $('f-contact').value = s.contact; $('f-reel').value = s.reel;
   [s.instagram, s.tiktok, s.youtube, s.linkedin].forEach((v, i) => { socials[i].value = v; });
   $('f-fwd').value = s.forward;
-  if (DATA.emailReady) root.querySelector('#messages-settings .state b').textContent = 'Connected.';
+  const mailState = root.querySelectorAll('#messages-settings .state b');
+  if (DATA.emailReady) mailState[0].textContent = 'Connected.';
+  if (DATA.replyReady) mailState[1].textContent = 'Connected.';
   // The switch beside each social link: off, it stays here but leaves the site.
   const NETWORKS = ['instagram', 'tiktok', 'youtube', 'linkedin'];
   const off = new Set(s.hidden || []);
@@ -222,8 +224,9 @@
         if (!top.classList.contains('ad-contact')) b.className = 'btn2 ghost';
         b.dataset.seeForm = '';
         b.textContent = 'See their form';
+        if (b.className) b.insertAdjacentHTML('afterbegin', '<svg class="i" aria-hidden="true"><use href="#apply"/></svg>');
         b.addEventListener('click', (e) => { e.stopPropagation(); showForm(DATA.forms[uid()]); });
-        top.append(b);
+        (top.querySelector('.tm-acts') ?? top).append(b);
       };
       new MutationObserver(add).observe(section, { childList: true, subtree: true });
       add();
@@ -269,7 +272,7 @@
         const name = full(first, last);
         if (await act({ action: 'update', name, username, email })) { Object.assign(p, { name, username: username.toLowerCase(), email: email.toLowerCase() }); drawPeople(); }
       } else if (does === 'reset') {
-        if (!confirm(p.email ? `Send ${p.name} a link to choose a new password? They will be signed out.` : `Make a new first password for ${p.name}? They will be signed out.`)) return;
+        if (!await ask(p.email ? `Send ${p.name} a link to choose a new password? They will be signed out.` : `Make a new first password for ${p.name}? They will be signed out.`)) return;
         const first = p.email ? undefined : password();
         const out = await act({ action: 'reset', firstPassword: first });
         if (out) say(first ? `<span>New password for ${esc(p.name)}:</span><code>${first}</code><span>Send it to them privately.</span>` : `<span>${out.emailSent === false ? 'The email could not be sent. Email is not connected yet.' : 'Reset link sent. It works for one hour.'}</span>`);
@@ -277,7 +280,7 @@
         const out = await act({ action: 'resend' });
         if (out) say(`<span>${out.emailSent === false ? 'The invite could not be sent. Email is not connected yet.' : 'Invite sent again.'}</span>`);
       } else if (does === 'remove') {
-        if (confirm(`Remove ${p.name}? They will no longer be able to sign in.`) && await act({ action: 'remove' })) { people.splice(people.indexOf(p), 1); drawPeople(); }
+        if (await ask(`Remove ${p.name}? They will no longer be able to sign in.`, 'Remove') && await act({ action: 'remove' })) { people.splice(people.indexOf(p), 1); drawPeople(); }
       }
     });
   });
@@ -306,6 +309,32 @@
     document.head.append(css);
     window.acDraw();
   }
+  // Someone already on the team can be chosen instead of typed. The fields stay editable.
+  const teamPick = document.createElement('label');
+  teamPick.className = 'box';
+  teamPick.style.gridColumn = '1 / -1';
+  teamPick.innerHTML = '<select aria-label="Choose from the team" style="width:100%;border:0;background:none;font:inherit;outline:0"></select>';
+  $('ap-grid').prepend(teamPick);
+  const choose = teamPick.firstChild;
+  const fillChoices = () => {
+    const taken = new Set(people.flatMap((p) => [p.name, p.email].filter(Boolean).map((v) => v.toLowerCase())));
+    choose.replaceChildren(new Option('Choose someone from the team, or type below', ''), ...MEMBERS
+      .filter((m) => !m.deleting && !taken.has(tmName(m).toLowerCase()) && !(m.email && taken.has(m.email.toLowerCase())))
+      .map((m) => new Option(tmName(m) + (m.email ? ' · ' + m.email : ''), m.id)));
+  };
+  // The team list is made further down the page, so it is read once everything has loaded.
+  choose.append(new Option('Choose someone from the team, or type below', ''));
+  addEventListener('load', fillChoices);
+  choose.addEventListener('focus', fillChoices);
+  choose.addEventListener('change', () => {
+    const m = MEMBERS.find((x) => String(x.id) === choose.value);
+    if (!m) return;
+    $('ap-name').value = m.first || '';
+    $('ap-last').value = m.last || '';
+    $('ap-mail').value = m.email || '';
+    $('ap-user').value = tmName(m).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
+    ['ap-name', 'ap-last', 'ap-mail', 'ap-user'].forEach((id) => $(id).dispatchEvent(new Event('input', { bubbles: true })));
+  });
   const addNote = $('ap-note');
   $('ap-add').addEventListener('click', async () => {
     const name = full($('ap-name').value, $('ap-last').value), username = $('ap-user').value.trim(), email = $('ap-mail').value.trim();
@@ -329,4 +358,13 @@ document.addEventListener('click', (e) => {
   const link = e.target.closest?.('[data-ms-zoho]');
   if (!link) return;
   navigator.clipboard?.writeText(link.dataset.msZoho).then(() => { link.textContent = 'Address copied'; }).catch(() => {});
+});
+
+// Change or Remove in the photo view opens the profile for editing and does it there; Save keeps it.
+document.addEventListener('click', (e) => {
+  const change = e.target.closest('[data-lb-change]');
+  if (!change && !e.target.closest('[data-lb-remove]')) return;
+  document.getElementById('tm-lb').hidden = true;
+  document.querySelector('[data-tm-edit]')?.click();
+  document.querySelector(change ? '#tm-form [data-ph-file]' : '#tm-form [data-ph-del]')?.click();
 });

@@ -35,15 +35,21 @@ function mail(env: any, person: Person, kind: 'invite' | 'reset', send: Send) {
 
 /** Remembers the link the coordinator is sharing and, when they chose email, sends it. */
 export async function share(db: any, env: any, kind: 'invite' | 'reset', person: Person, send: Send): Promise<Result> {
+  const byEmail = send.via === 'email';
+  let made: Account | null = null;
   if (kind === 'invite') {
-    const made = await invite(db, person, new Date(), { secret: send.secret, via: send.via });
-    if (!made.ok) return made;
+    // An emailed invite is only marked as sent once the email has gone.
+    const res = await invite(db, person, new Date(), { secret: send.secret, via: byEmail ? undefined : send.via });
+    if (!res.ok) return res;
+    made = res.account;
   } else if (!await requestReset(db, person.email, new Date(), send.secret)) {
     return { ok: false, error: 'They do not have a Crew account to reset.' };
   }
-  if (send.via !== 'email') return { ok: true };
+  if (!byEmail) return { ok: true };
   const sent = await mail(env, person, kind, send);
-  return sent.ok ? { ok: true } : { ok: false, error: sent.error };
+  if (!sent.ok) return { ok: false, error: 'The email could not be sent. Please try again in a minute.' };
+  if (made?.invite) await updateAccount(db, made.id, { invite: { ...made.invite, via: 'email' } });
+  return { ok: true };
 }
 
 /** People invited from Team who have no profile yet. */

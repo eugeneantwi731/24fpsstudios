@@ -1,0 +1,122 @@
+// A page header keeps one main button. The other actions sit behind the three dots.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.tm-more{position:relative}.tm-more>summary{list-style:none;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line);font-size:20px;font-weight:900;line-height:1}.tm-more>summary::-webkit-details-marker{display:none}.tm-more>summary:hover,.tm-more[open]>summary{background:#F4F2F6}'
+    + '.tm-menu{position:absolute;z-index:30;left:0;top:46px;min-width:220px;padding:6px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--line),0 18px 40px -18px rgba(26,26,26,.35);display:flex;flex-direction:column}'
+    + '.tm-menu>*{display:flex!important;align-items:center;gap:10px;width:100%;margin:0!important;height:auto!important;padding:10px 12px!important;border:0!important;border-radius:10px!important;background:none!important;box-shadow:none!important;justify-content:flex-start!important;text-align:left;font-size:14px;font-weight:700;color:var(--black)!important;white-space:nowrap}.tm-menu>*:hover{background:#F4F2F6!important}'
+    + '.tm-acts:not(.tm-top>.tm-acts) .tm-menu{left:auto;right:0}';
+  document.head.append(css);
+
+  function tidy() {
+    document.querySelectorAll('.tm-acts').forEach(function (bar) {
+      var extras = [].filter.call(bar.children, function (c) { return !c.matches('.tm-edit,.tm-more'); });
+      var more = bar.querySelector(':scope > .tm-more');
+      if (!extras.length || (!more && extras.length < 2)) return;
+      if (!more) {
+        more = document.createElement('details');
+        more.className = 'tm-more';
+        more.innerHTML = '<summary aria-label="More actions" title="More actions">\u22EF</summary><div class="tm-menu"></div>';
+        bar.append(more);
+      }
+      extras.forEach(function (e) { more.lastElementChild.append(e); });
+    });
+  }
+  new MutationObserver(tidy).observe(document.documentElement, { childList: true, subtree: true });
+  tidy();
+  // Choosing something, clicking elsewhere or pressing Escape shuts the menu.
+  function shut(keep) { document.querySelectorAll('.tm-more[open]').forEach(function (m) { if (m !== keep) m.open = false; }); }
+  document.addEventListener('click', function (e) {
+    var at = e.target.closest && e.target.closest('.tm-more');
+    shut(e.target.closest && e.target.closest('.tm-menu') ? null : at);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(null); });
+})();
+
+// Changed your mind about adding a link: a cross closes the box, and so does Escape. Nothing typed is kept.
+(function () {
+  var bars = '.ac-linkbar, .cw-lbar';
+  function shut(bar) {
+    var input = bar.querySelector('input');
+    if (input) input.value = '';
+    bar.hidden = true;
+  }
+  function add() {
+    document.querySelectorAll(bars).forEach(function (bar) {
+      if (bar.querySelector('[data-link-x]')) return;
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.setAttribute('data-link-x', '');
+      x.setAttribute('aria-label', 'Close without adding a link');
+      x.title = 'Cancel';
+      x.textContent = '\u2715';
+      x.style.cssText = 'flex:none;align-self:center;width:36px;height:36px;border:0;border-radius:50%;background:none;font-size:15px;font-weight:800;cursor:pointer';
+      bar.append(x);
+    });
+  }
+  new MutationObserver(add).observe(document.documentElement, { childList: true, subtree: true });
+  add();
+  document.addEventListener('click', function (e) {
+    var x = e.target.closest && e.target.closest('[data-link-x]');
+    if (x) shut(x.closest(bars));
+  });
+  document.addEventListener('keydown', function (e) {
+    var bar = e.key === 'Escape' && e.target.closest && e.target.closest(bars);
+    if (bar) { e.stopPropagation(); shut(bar); }
+  }, true);
+})();
+
+// A numbered list beside the bulleted one, wherever there is one.
+(function () {
+  var keys = ['data-fmt', 'data-ch-fmt', 'data-wb-fmt'];
+  var find = keys.map(function (k) { return 'button[' + k + '="insertUnorderedList"]'; }).join(',');
+  function add() {
+    document.querySelectorAll(find).forEach(function (bullets) {
+      var next = bullets.nextElementSibling;
+      // Some writing boxes already have one.
+      if (next && next.hasAttribute('data-numbered') || bullets.parentElement.querySelector('[' + keys.join('="insertOrderedList"], [') + '="insertOrderedList"]')) return;
+      var b = bullets.cloneNode(false);
+      keys.forEach(function (k) { if (b.hasAttribute(k)) b.setAttribute(k, 'insertOrderedList'); });
+      b.setAttribute('data-numbered', '');
+      b.setAttribute('aria-label', 'Numbered list');
+      b.title = 'Numbered list';
+      b.innerHTML = '<span aria-hidden="true" style="font-size:14px;font-weight:900">1.</span>';
+      bullets.after(b);
+    });
+  }
+  new MutationObserver(add).observe(document.documentElement, { childList: true, subtree: true });
+  add();
+})();
+
+// Something waiting is shown as the same pink tag as in the side menu, not a bare number.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.ap-tab b[data-waiting]{display:inline-block;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--pink);color:#fff;font-size:11.5px;font-weight:900;line-height:20px;text-align:center}';
+  document.head.append(css);
+  function mark() {
+    document.querySelectorAll('.ap-tab[data-k="new"] b, .ap-tab[data-k="pending"] b').forEach(function (b) {
+      b.toggleAttribute('data-waiting', Number(b.textContent) > 0);
+    });
+  }
+  new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
+  mark();
+})();
+
+// The hello on the home screen changes: by time of day, by the day, and from one visit to the next.
+window.greeting = (function () {
+  var picked;
+  return function (now) {
+    if (picked && !now) return picked;
+    var at = now || new Date(), h = at.getHours(), day = at.getDay();
+    var list = h < 5 ? ['Still up', 'Burning the midnight oil', 'Late night', 'Hello, night owl']
+      : h < 12 ? ['Good morning', 'Rise and animate', 'Morning', 'Fresh start']
+      : h < 17 ? ['Good afternoon', 'Keep it rolling', 'Hope your day is going well', 'Afternoon']
+      : ['Good evening', 'Evening', 'Nice to see you tonight', 'Winding down'];
+    list = list.concat(['Akwaaba', 'Welcome back', 'Hello', 'Good to see you']);
+    if (day === 1) list.push('Happy Monday', 'New week, new frames');
+    if (day === 5) list.push('Happy Friday');
+    if (day === 0 || day === 6) list.push('Happy weekend');
+    var words = list[Math.floor(Math.random() * list.length)];
+    if (!now) picked = words;
+    return words;
+  };
+})();

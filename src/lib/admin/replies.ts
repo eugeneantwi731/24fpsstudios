@@ -41,10 +41,11 @@ export function stripQuoted(text: string): string {
 }
 
 /** Puts their answer into the conversation. False when there is no such message. */
-export async function addIncoming(db: any, ref: Ref, input: { name: string; text: string }, now = new Date()): Promise<boolean> {
+export async function addIncoming(db: any, ref: Ref, input: { name: string; text: string; files?: { n: string; key: string }[] }, now = new Date()): Promise<boolean> {
   const clean = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max).replace(/</g, '‹').replace(/>/g, '›');
   const text = clean(input.text, 8000);
-  if (!text) return false;
+  const files = input.files ?? [];
+  if (!text && !files.length) return false;
   const when = now.toLocaleString('en-GB', { timeZone: 'Africa/Accra', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data: row, error } = await db.from('admin_store').select('data, version').eq('key', 'messages').maybeSingle();
@@ -52,7 +53,7 @@ export async function addIncoming(db: any, ref: Ref, input: { name: string; text
     const list: any[] = row?.data ?? [];
     const m = list.find((x) => x.id === ref.id && stampOf(x) === ref.stamp);
     if (!m) return false;
-    const reply = [clean(input.name, 80) || m.name, text, when, false, [], true, now.toISOString()];
+    const reply = [clean(input.name, 80) || m.name, text, when, false, files, true, now.toISOString()];
     const next = { ...m, replies: [...(m.replies ?? []), reply], state: 'new', read: false };
     const result = await saveStore(db, null, 'messages', [next, ...list.filter((x) => x !== m)], row.version);
     if (result.ok) return true;

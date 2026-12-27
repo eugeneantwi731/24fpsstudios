@@ -7,6 +7,8 @@ import page from '../../admin-ui/admin.html?raw';
 import screens from '../../admin-ui/pages.js?raw';
 import cropper from '../../admin-ui/crop.js?raw';
 import updater from '../../admin-ui/refresh.js?raw';
+import notice from '../../admin-ui/notice.js?raw';
+import more from '../../admin-ui/more.js?raw';
 import { historyView } from '../../lib/admin/history-view';
 import { canManage, isAdmin } from '../../lib/admin/permissions';
 import { site as siteDetails } from '../../lib/public/site';
@@ -124,7 +126,7 @@ const snap=(l,key)=>{
 let busy=false;
 const sync=async()=>{
   if(busy)return;busy=true;
-  let stale=false;
+  let stale=false,again=false;
   for(const [key,x] of Object.entries(LISTS)){
     if(DATA.filesReady&&x.last!==undefined&&snap(x.list,key)!==x.last)await moveFiles([...x.list]);
     const now=snap(x.list,key);
@@ -133,7 +135,13 @@ const sync=async()=>{
     const res=await fetch('/api/admin/store',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"key":'+JSON.stringify(key)+',"version":'+x.version+',"data":'+now+'}'}).catch(()=>null);
     const out=res?await res.json().catch(()=>({})):{};
     if(res&&res.ok){x.version=out.version;x.last=now}
-    else if(res&&res.status===409){alert(out.error);stale=true}
+    else if(res&&res.status===409){
+      // Someone else saved first: put both together and save again. Only a real clash is reported.
+      const fresh=await fetch(location.pathname+'?data',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+      const theirs=fresh&&fresh.stored[key],merged=theirs&&mergeLists(JSON.parse(x.last),JSON.parse(now),theirs.data);
+      if(merged){replaceItems(x.list,merged);x.version=theirs.version;x.last=JSON.stringify(theirs.data);again=true}
+      else{alert(out.error);stale=true}
+    }
     // Refused: what is saved is put back on screen.
     else if(res&&res.status===403){alert(out.error);x.version=-1;stale=true}
     else if(!x.warned){x.warned=true;alert(out.error||'That did not save. Keep this page open and check your connection.')}
@@ -141,8 +149,10 @@ const sync=async()=>{
   await syncAnswers();
   busy=false;
   if(stale)await refresh();
+  // The merged list goes up now, and the screens are redrawn from what was saved.
+  if(again){await sync();for(const x of Object.values(LISTS))x.version=-1;await refresh()}
 };
-addEventListener('load',()=>{sync();setInterval(sync,1500)});
+addEventListener('load',()=>{sync();setInterval(sync,1500);setInterval(watchMail,10000)});
 addEventListener('beforeunload',e=>{if(Object.entries(LISTS).some(([key,x])=>x.last!==undefined&&snap(x.list,key)!==x.last)){sync();e.preventDefault()}});
 window.API=(()=>{
   const send=async(url,fields,redraw)=>{
@@ -174,11 +184,11 @@ window.API=(()=>{
     return out.item;
   };
   return {
-    mail,
+    mail:(...a)=>window.sendingNote(mail(...a)),
     file,
     feedback,
     // Crew invites, resets and access.
-    crew:op=>send('/api/admin/crew',op,true),
+    crew:op=>op.via==='email'?window.sendingNote(send('/api/admin/crew',op,true)):send('/api/admin/crew',op,true),
     // The screenshot is made smaller first; the report takes the number the server gave it.
     feedbackSend:async item=>{const saved=await feedback({op:'add',item:{...item,shot:item.shot?await shrink(item.shot):null}});if(saved)item.id=saved.id},
     // Requests, answers and switches: saved, then the screens show what the server kept.
@@ -191,7 +201,7 @@ window.API=(()=>{
       const go=async force=>{const body=new FormData();if(force)body.append('force','yes');return fetch('/api/admin/history/'+id+'/undo',{method:'POST',body}).catch(()=>null)};
       let res=await go(sure);
       let out=res?await res.json().catch(()=>({})):{};
-      if(out.reason==='newer_change'){if(!confirm(out.error+' Undo anyway?'))return;res=await go(true);out=res?await res.json().catch(()=>({})):{}}
+      if(out.reason==='newer_change'){if(!await ask(out.error+' Undo anyway?','Undo'))return;res=await go(true);out=res?await res.json().catch(()=>({})):{}}
       if(!res||!res.ok)alert(out.error||'That could not be undone.');
       await refresh();
     },
@@ -200,7 +210,7 @@ window.API=(()=>{
       if(body&&!(await mail(p.draft?p.draft.email:p.data.email,subject,body)))alert('Their link is open. Use Copy message to send it another way.');
       if(body){await refresh();window.saved()}
     },
-    app:(uid,fields,reload)=>send('/api/admin/applications/'+uid,fields,reload),
+    app:(uid,fields,reload)=>{const job=send('/api/admin/applications/'+uid,fields,reload);return fields.action==='email'?window.sendingNote(job):job},
     team:async(uid,action,p,extra)=>{
       const f={action,...extra};
       // Saving someone already listed changes nothing the screen does not show, so it stays put.
@@ -226,7 +236,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 sessionStorage.setItem('fps-in','1');
 const hello=document.querySelector('.hello h1');
-if(hello){const h=new Date().getHours();hello.firstChild.textContent='Good '+(h<12?'morning':h<17?'afternoon':'evening')+', '+DATA.me.first;}
+if(hello)hello.firstChild.textContent=window.greeting()+', '+DATA.me.first;
 const initials=DATA.me.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
 document.querySelector('.me .av').textContent=initials;
 document.querySelector('.me b').textContent=DATA.me.name;
@@ -238,6 +248,13 @@ document.querySelector('.mm-head span').textContent=DATA.me.email;
 export const GET: APIRoute = async ({ locals, url }) => {
   const user = locals.adminUser!;
   const db = getAdminSupabase((locals as any).runtime?.env);
+  // The open page asks only whether new mail has arrived, so the rest is not loaded.
+  if (url.searchParams.has('mail')) {
+    const { data: box } = await db.from('admin_store').select('data, version').eq('key', 'messages').maybeSingle();
+    const moved = box && box.version !== Number(url.searchParams.get('mail'));
+    if (moved) box.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
+    return new Response(JSON.stringify(moved ? box : {}), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
   const results = await Promise.all([
     db.from('join_submissions').select('*').order('created_at', { ascending: false }),
     db.from('member_submissions').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
@@ -313,6 +330,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     ]),
     filesReady: Boolean((locals as any).runtime?.env?.FILES),
     emailReady: Boolean((locals as any).runtime?.env?.BREVO_API_KEY || (locals as any).runtime?.env?.SMTP_PASSWORD),
+    replyReady: Boolean((locals as any).runtime?.env?.REPLY_DOMAIN && (locals as any).runtime?.env?.INBOUND_SECRET),
   };
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   saved.find((r: any) => r.key === 'messages')?.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
@@ -326,7 +344,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}`;
   // The open screens ask for this to update themselves.
   if (url.searchParams.has('data')) return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-  return new Response(page.replace('/*DATA*/', () => script), {
+  return new Response(page.replace('</head>', () => `<script>${notice}</script><script>${more}</script></head>`).replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 };

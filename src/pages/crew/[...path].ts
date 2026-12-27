@@ -2,6 +2,8 @@ import { readRow } from '../../lib/admin/access';
 // Crew: one page for signing in, the welcome link, new passwords and My profile.
 import type { APIRoute } from 'astro';
 import page from '../../crew-ui/crew.html?raw';
+import notice from '../../admin-ui/notice.js?raw';
+import more from '../../admin-ui/more.js?raw';
 import { openInvite, openReset } from '../../lib/crew/accounts';
 import { myProfile } from '../../lib/crew/profile';
 import { classroomFor, screenFor } from '../../lib/crew/roster';
@@ -90,5 +92,5 @@ export const GET: APIRoute = async (ctx) => {
     }
   }
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  return new Response(page.replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  return new Response(page.replace('</head>', () => `<script>${notice}</script><script>${more}</script></head>`).replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 };
