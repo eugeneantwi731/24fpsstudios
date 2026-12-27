@@ -54,7 +54,9 @@ export function cleanHtml(html: unknown): string {
     }
     if (name === 'span') {
       const at = /\sdata-at\s*=\s*"([^"<>&]{1,60})"/i.exec(part)?.[1];
-      return at ? `<span class="cw-at" data-at="${at}">` : '<span>';
+      // Only the sizes the editor's own buttons give.
+      const size = /\sstyle\s*=\s*"[^"<>]*?(?<![-\w])font-size:\s*(13|15|18|22|28)px/i.exec(part)?.[1];
+      return at ? `<span class="cw-at" data-at="${at}">` : size ? `<span style="font-size:${size}px">` : '<span>';
     }
     return `<${name}>`;
   }).join('');

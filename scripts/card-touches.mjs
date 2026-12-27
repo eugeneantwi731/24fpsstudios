@@ -55,5 +55,19 @@ export function cardTouches(page) {
   swap("bkTrack(x,(\"of \"+BK_CERT[o.t]).toUpperCase(),W/2,640,10,\"center\");", "bkTrack(x,(\"of \"+BK_CERT[o.t]).toUpperCase(),W/2,664,10,\"center\");");
   swap("x.fillText(\"This is presented to\",W/2,760);", "x.fillText(\"This is presented to\",W/2,772);");
   swap("  if(sig.length===2){}x.textAlign=\"left\"}", "  x.strokeStyle=\"#1A1A1A\";x.lineWidth=3;x.beginPath();x.moveTo(dx-(sig.length===2?190:260),sy);x.lineTo(dx+(sig.length===2?190:260),sy);x.stroke();x.textAlign=\"left\"}");
+  // Dues with no treasurer says so, and the count button has room.
+  swap("const duIsTreas=()=>CH_ME===DUES.treasurer;", "const duIsTreas=()=>CH_ME===DUES.treasurer;\n// nobody chosen yet, or the one chosen is no longer here\nconst duTr=()=>CH_PEOPLE.find(x=>x.k===DUES.treasurer);");
+  swap("<div class=\"du-treas\">${duP(DUES.treasurer).pic}<div><b>${esc(duP(DUES.treasurer).name)}</b><small>Treasurer</small></div></div>", "${duTr()?`<div class=\"du-treas\">${duTr().pic}<div><b>${esc(duTr().name)}</b><small>Treasurer</small></div></div>`:`<p class=\"mb-line\">No treasurer yet.</p>`}");
+  swap("<p><b>Handing over to a new treasurer.</b> This is what they take over today:</p>", "<p><b>${duTr()?\"Handing over to a new treasurer.\":\"Choosing a treasurer.\"}</b> This is what they take over today:</p>");
+  swap("data-du-hgo>Hand over</button>", "data-du-hgo>${duTr()?\"Hand over\":\"Make treasurer\"}</button>");
+  swap("data-du-hask>Hand over to a new treasurer</button>", "data-du-hask>${duTr()?\"Hand over to a new treasurer\":\"Choose a treasurer\"}</button>");
+  swap("<li>${esc(duP(h.from).name)} handed over to ${esc(duP(h.to).name)} on", "<li>${h.from?`${esc(duP(h.from).name)} handed over to ${esc(duP(h.to).name)}`:`${esc(duP(h.to).name)} became treasurer`} on");
+  swap("say(`${esc(duP(k).name)} is the treasurer now. The handover summary went to both of you by email.`)", "say(`${esc(duP(k).name)} is the treasurer now.${DUES.hand[DUES.hand.length-1].from?\" The handover summary went to both of you by email.\":\"\"}`)");
+  swap("<p>Kept by ${esc(duP(DUES.treasurer).name)}, the treasurer</p>", "<p>${duTr()?`Kept by ${esc(duTr().name)}, the treasurer`:\"No treasurer yet\"}</p>");
+  swap("<h3>Tell ${esc(duP(DUES.treasurer).name.split(\" \")[0])} you paid</h3>", "<h3>Tell ${duTr()?esc(duTr().name.split(\" \")[0]):\"the treasurer\"} you paid</h3>");
+  swap(".du-treas b{display:block;font-weight:800}", ".du-rl+.btn2{margin-top:10px}\n.du-treas b{display:block;font-weight:800}");
+  swap("if(tag&&/^(left|center|right|justify)$/.test(n.style.textAlign))out.style.textAlign=n.style.textAlign;", "if(tag&&/^(left|center|right|justify)$/.test(n.style.textAlign))out.style.textAlign=n.style.textAlign;if(n.tagName===\"SPAN\"&&/^(13|15|18|22|28)px$/.test(n.style.fontSize)){const z=document.createElement(\"span\");z.style.fontSize=n.style.fontSize;n.childNodes.forEach(c=>{const k=walk(c);if(k)z.appendChild(k)});return z}");
+  // The at-risk list's menus are no longer cut off.
+  swap(".mb-rule{display:flex;", "#mb-list:has(.mb-rule){position:static;max-height:none;overflow:visible;min-height:360px}\n.mb-rule{display:flex;");
   return page;
 }

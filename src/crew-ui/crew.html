@@ -2370,7 +2370,8 @@ aside .side-tg{flex:none}
 .du-fixf{flex:1 1 100%}.du-row{display:flex;gap:12px;flex-wrap:wrap}.du-row>.field{flex:1 1 200px;min-width:0}.du-grow{flex:2 1 260px}
 .du-form{border:1px solid var(--line,#E6E3EA);border-radius:18px;padding:18px;margin:0 0 16px;background:#fff}.du-form h3{margin:0 0 12px;font-size:17px;font-weight:900}
 .du-msg{margin:0 0 14px}
-.du-treas{display:flex;align-items:center;gap:12px;margin-bottom:12px}.du-treas b{display:block;font-weight:800}.du-treas small{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+.du-treas{display:flex;align-items:center;gap:12px;margin-bottom:12px}.du-rl+.btn2{margin-top:10px}
+.du-treas b{display:block;font-weight:800}.du-treas small{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
 .du-hand{border:1px solid var(--line,#E6E3EA);border-radius:16px;padding:14px;margin-top:6px}.du-hand p{margin:0 0 10px;font-size:14px;font-weight:600}
 .du-mine{display:grid;gap:14px}.du-mp{padding:18px}.du-mph{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:8px}.du-mph h2{margin:0;font-size:18px;font-weight:900}.du-mph p{margin:2px 0 0;font-size:13px;font-weight:600;color:var(--muted)}.du-mps{text-align:right}.du-mps b{display:block;font-weight:900}.du-mps small{font-size:12.5px;font-weight:700;color:var(--muted)}
 .du-rcpt{position:fixed;inset:0;z-index:3000;background:rgba(20,16,24,.45);display:grid;place-items:center;padding:16px}
@@ -2455,6 +2456,7 @@ img.du-rlogo{height:56px;width:56px;display:block}.du-rtop{align-items:center}
 body.side-min aside nav{padding-bottom:26px;flex:none}
 .cw-ext2{display:grid;gap:10px}.cw-extr{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.cw-ext2 .cw-why{max-width:none}
 .mb-risk{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:#FFF0F4;margin:0 0 16px}.mb-risk .i{width:18px;height:18px;color:#A8173F;flex:none;margin-top:2px}.mb-risk b{display:block;font-weight:900;color:#A8173F}.mb-risk span{font-size:14px;font-weight:600}
+#mb-list:has(.mb-rule){position:static;max-height:none;overflow:visible;min-height:360px}
 .mb-rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:4px 4px 14px;border-bottom:1px solid var(--line,#EEE);margin-bottom:6px}.mb-rf{display:flex;align-items:center;gap:8px}.mb-or{font-weight:800;color:var(--muted)}
 body.nav-measure aside,body.nav-measure aside *{transition:none!important}
 body.side-min aside nav a,body.side-min aside .nav-off{padding-top:11px;padding-bottom:11px}
@@ -5349,6 +5351,8 @@ var DUES=CREW.DUES||{treasurer:null,pay:{net:"",num:"",name:"",bank:"",acct:"",a
 let duDeny=null,duDupAsk=null,duWa=null,duPayEd=false,duClaim=null,duDecl=null,duPick="",duView=null,duProof=null,duTab="members",duPid=null,duSel=null,duForm=null,duFix=null,duExpNew=null,duPerNew=null,duRcpt=null,duAsk=null,duHand="",duMsg="";
 const duP=k=>CH_PEOPLE.find(x=>x.k===k)||{name:"Someone",pic:`<span class="ini">?</span>`};
 const duIsTreas=()=>CH_ME===DUES.treasurer;
+// nobody chosen yet, or the one chosen is no longer here
+const duTr=()=>CH_PEOPLE.find(x=>x.k===DUES.treasurer);
 const duCan=()=>coCan()||duIsTreas();// who keeps the books
 // who owes a period: every student, students and alumni, one saved group, or people picked by hand (for one-off collections)
 const duPayers=()=>MEMBERS.filter(m=>m.cat==="student");
@@ -5504,17 +5508,17 @@ function duSetHtml(){const co=coCan(),r=DUES.remind;
       :`<button type="button" class="btn2 ghost" data-du-cnt>Count the money now</button>`}`})()}</section>
   ${co?`<section class="wk-sec"><h3 class="wk-h">APPROVALS</h3><div class="du-fields"><div class="field du-lim"><label for="du-lim">Expenses above this need a coordinator's approval (GH₵)</label><label class="box"><input id="du-lim" data-du-lim inputmode="decimal" value="${DUES.limit}"></label></div></div></section>`:""}
   <section class="wk-sec"><h3 class="wk-h">WHAT MEMBERS SEE</h3><label class="swrow"><span class="sw"><input type="checkbox" data-du-sum${DUES.summary?" checked":""}><span></span></span>Show members what was collected, what was spent and what is in hand</label></section>
-  <section class="wk-sec"><h3 class="wk-h">TREASURER</h3><div class="du-treas">${duP(DUES.treasurer).pic}<div><b>${esc(duP(DUES.treasurer).name)}</b><small>Treasurer</small></div></div>
+  <section class="wk-sec"><h3 class="wk-h">TREASURER</h3>${duTr()?`<div class="du-treas">${duTr().pic}<div><b>${esc(duTr().name)}</b><small>Treasurer</small></div></div>`:`<p class="mb-line">No treasurer yet.</p>`}
     <div class="du-pi">${duPayEd&&co?`<div class="du-fields"><div class="du-row"><div class="field"><span class="lab">Network</span><div class="du-dd">${duSel_("data-du-pnet",[["MTN","MTN"],["Telecel","Telecel"],["AirtelTigo","AirtelTigo"]],DUES.pay.net,"Network")}</div></div><div class="field"><label for="dpy-n">Mobile money number</label><label class="box"><input id="dpy-n" inputmode="tel" value="${esc(DUES.pay.num)}" maxlength="20"></label></div><div class="field"><label for="dpy-m">Name on the account</label><label class="box"><input id="dpy-m" value="${esc(DUES.pay.name)}" maxlength="60"></label></div></div>
         <div class="du-row"><div class="field"><label for="dpy-b">Bank (optional)</label><label class="box"><input id="dpy-b" value="${esc(DUES.pay.bank)}" maxlength="40"></label></div><div class="field"><label for="dpy-a">Account number</label><label class="box"><input id="dpy-a" value="${esc(DUES.pay.acct)}" maxlength="30"></label></div><div class="field"><label for="dpy-an">Name on the account</label><label class="box"><input id="dpy-an" value="${esc(DUES.pay.acctName)}" maxlength="60"></label></div></div></div>
         <div class="pj-tnact"><button type="button" class="btn2 ghost" data-du-pix>Cancel</button><button type="button" class="btn2 pink" data-du-pisave>Save and tell members</button></div>`
       :`<p class="mb-line"><b>How to pay</b> ${duPayStr()?esc(duPayStr()).replace(/\n/g,"<br>"):`<span class="late">Not set yet</span>`}</p>${co?`<button type="button" class="tm-add" data-du-pied>${duPayStr()?"Change how to pay":"Add how to pay"}</button>`:""}
       ${DUES.payHist.length?`<p class="du-rl">Last changed by ${esc(duP(DUES.payHist[DUES.payHist.length-1].by).name)} on ${new Date(DUES.payHist[DUES.payHist.length-1].ts).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</p>`:""}`}</div>
-    ${co?(duAsk==="hand"?`<div class="du-hand"><p><b>Handing over to a new treasurer.</b> This is what they take over today:</p><div class="mb-tiles du-tiles">${[["collected, all time",GHS(a.got)],["spent, all time",GHS(a.spent)],["in hand now",GHS(a.bal)],["still owed",GHS(owed)]].map(([t,n])=>`<div class="mb-tile"><b>${n}</b><span>${t}</span></div>`).join("")}</div>
+    ${co?(duAsk==="hand"?`<div class="du-hand"><p><b>${duTr()?"Handing over to a new treasurer.":"Choosing a treasurer."}</b> This is what they take over today:</p><div class="mb-tiles du-tiles">${[["collected, all time",GHS(a.got)],["spent, all time",GHS(a.spent)],["in hand now",GHS(a.bal)],["still owed",GHS(owed)]].map(([t,n])=>`<div class="mb-tile"><b>${n}</b><span>${t}</span></div>`).join("")}</div>
       <div class="du-fields"><div class="du-row"><div class="field du-grow"><span class="lab">New treasurer</span><div class="du-dd">${duSel_("data-du-hp",[["","Pick someone"]].concat(ppl.map(x=>[x.k,x.name])),duHand,"New treasurer")}</div></div></div>
       <div class="du-row"><div class="field"><span class="lab">Their network</span><div class="du-dd">${duSel_("data-du-hnet",[["MTN","MTN"],["Telecel","Telecel"],["AirtelTigo","AirtelTigo"]],"MTN","Network")}</div></div><div class="field"><label for="du-hpn">Their mobile money number</label><label class="box"><input id="du-hpn" inputmode="tel" maxlength="20"></label></div><div class="field"><label for="du-hpm">Name on the account</label><label class="box"><input id="du-hpm" maxlength="60"></label></div></div></div>
-      <div class="pj-tnact"><button type="button" class="btn2 ghost" data-du-hx>Cancel</button><button type="button" class="btn2 pink" data-du-hgo>Hand over</button></div></div>`:`<button type="button" class="btn2 ghost" data-du-hask>Hand over to a new treasurer</button>`):""}
-    ${DUES.hand.length?`<ul class="du-hist">${DUES.hand.slice().reverse().map(h=>`<li>${esc(duP(h.from).name)} handed over to ${esc(duP(h.to).name)} on ${new Date(h.ts).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})} with ${GHS(h.bal)} in hand and ${GHS(h.owed)} still owed.</li>`).join("")}</ul>`:""}</section>`}
+      <div class="pj-tnact"><button type="button" class="btn2 ghost" data-du-hx>Cancel</button><button type="button" class="btn2 pink" data-du-hgo>${duTr()?"Hand over":"Make treasurer"}</button></div></div>`:`<button type="button" class="btn2 ghost" data-du-hask>${duTr()?"Hand over to a new treasurer":"Choose a treasurer"}</button>`):""}
+    ${DUES.hand.length?`<ul class="du-hist">${DUES.hand.slice().reverse().map(h=>`<li>${h.from?`${esc(duP(h.from).name)} handed over to ${esc(duP(h.to).name)}`:`${esc(duP(h.to).name)} became treasurer`} on ${new Date(h.ts).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})} with ${GHS(h.bal)} in hand and ${GHS(h.owed)} still owed.</li>`).join("")}</ul>`:""}</section>`}
 // a member sees only their own dues and receipts
 // messages to paste into WhatsApp: one for the group (no names, nobody is singled out) and one for a person
 const DU_LINK="https://crew.24fpsstudios.com/dues";
@@ -5526,7 +5530,7 @@ const duWaOne=(p,m,s)=>`Hi ${tmName(m).split(" ")[0]}, a quick reminder from 24f
 const duWaBox=()=>`<div class="du-wabox"><label class="box du-wata"><textarea data-du-wat rows="7" aria-label="Message to copy">${esc(duWa.text)}</textarea></label><div class="pj-tnact"><button type="button" class="btn2 ghost" data-du-wax>Close</button><button type="button" class="btn2 pink" data-du-wacopy><svg class="i"><use href="#copy"/></svg>Copy</button></div></div>`;
 const duAgo=ts=>{const d=Math.round((Date.now()-ts)/DU_DAY);return d<1?"today":d===1?"yesterday":d+" days ago"};
 function duSumHtml(){const a=duAll(),E=DUES.exp.filter(x=>x.amount>0).slice().sort((x,y)=>y.date.localeCompare(x.date)).slice(0,5);
-  return `<section class="panel du-mp du-sum"><div class="du-mph"><div><h2>24fps money</h2><p>Kept by ${esc(duP(DUES.treasurer).name)}, the treasurer</p></div></div>
+  return `<section class="panel du-mp du-sum"><div class="du-mph"><div><h2>24fps money</h2><p>${duTr()?`Kept by ${esc(duTr().name)}, the treasurer`:"No treasurer yet"}</p></div></div>
     <div class="mb-tiles du-tiles">${[[GHS(a.got),"collected, all time"],[GHS(a.spent),"spent, all time"],[GHS(a.bal),"in hand now"]].map(([n,t])=>`<div class="mb-tile"><b>${n}</b><span>${t}</span></div>`).join("")}</div>
     ${E.length?`<h3 class="wk-h">RECENT SPENDING</h3>${E.map(x=>`<div class="du-pay"><span>${duDate(x.date)} · ${esc(x.what)}</span><b>${GHS(x.amount)}</b>${x.proof&&x.proof.url?`<button type="button" class="tl" data-du-proof="${x.id}">Receipt photo</button>`:""}</div>`).join("")}`:""}</section>`}
 // one square per week: paid, not paid yet, or a week off; the next few weeks show too, so paying ahead can be seen
@@ -5536,7 +5540,7 @@ function duStrip(p,mid){const r=duRate(p,mid);if(!r)return "";const pd=duPaid(p,
     return `<span role="listitem" class="du-wk${paid?" paid":future?" next":" owed"}" title="${duDate(iso)}, ${paid?"paid":future?"coming up":"not paid"}"></span>`}).join("")}</div>
     <p class="du-sleg"><span class="du-li"><span class="du-wk paid"></span>Paid</span><span class="du-li"><span class="du-wk owed"></span>Not paid</span><span class="du-li"><span class="du-wk next"></span>Coming up</span><span class="du-li"><span class="du-wk off"></span>No meeting</span></p>`}
 function duClaimForm(p,s){const f=duClaim;
-  return `<div class="du-form du-claimf"><h3>Tell ${esc(duP(DUES.treasurer).name.split(" ")[0])} you paid</h3>${duPayStr()?`<p class="du-payi">${esc(duPayStr()).replace(/\n/g,"<br>")}</p>`:""}<div class="du-fields">
+  return `<div class="du-form du-claimf"><h3>Tell ${duTr()?esc(duTr().name.split(" ")[0]):"the treasurer"} you paid</h3>${duPayStr()?`<p class="du-payi">${esc(duPayStr()).replace(/\n/g,"<br>")}</p>`:""}<div class="du-fields">
     <div class="du-row"><div class="field"><label for="dc-a">Amount (GH₵)</label><label class="box"><input id="dc-a" inputmode="decimal" value="${esc(f.amount)}"></label><p class="pj-err" data-du-err="ca" hidden>Type an amount above 0.</p></div><div class="field"><label for="dc-d">Paid on</label><label class="box"><input id="dc-d" type="date" value="${esc(f.date)}"></label></div></div>
     <div class="du-row"><div class="field"><span class="lab">How</span><div class="du-dd">${duSel_("data-dc-h",[["MoMo","Mobile money"],["Cash","Cash"],["Bank transfer","Bank transfer"]],f.method,"How you paid")}</div></div><div class="field"><label for="dc-r">Reference</label><label class="box"><input id="dc-r" value="${esc(f.ref)}" placeholder="Mobile money or bank reference" maxlength="60"></label></div></div></div>
     <div class="pj-tnact"><button type="button" class="btn2 ghost" data-du-cx>Cancel</button><button type="button" class="btn2 pink" data-du-csend="${p.id}">Send</button></div></div>`}
@@ -5710,7 +5714,7 @@ document.addEventListener("click",e=>{const M=document.getElementById("du-expm")
     if(on("[data-du-hx]")){duAsk=null;duDraw();return}
     if(on("[data-du-hgo]")&&coCan()){const k=(B.querySelector("[data-du-hp]")||{}).value;if(!k){B.querySelector("[data-du-hp]").closest(".dd")?.querySelector(".dd-btn")?.focus();return}
       const a=duAll();DUES.hand.push({from:DUES.treasurer,to:k,ts:Date.now(),bal:a.bal,owed:DUES.periods.reduce((s,p)=>s+duTot(p).owed,0)});const old=duPayStr();DUES.treasurer=k;Object.assign(DUES.pay,{net:(B.querySelector("[data-du-hnet]")||{value:"MTN"}).value,num:B.querySelector("#du-hpn").value.trim(),name:B.querySelector("#du-hpm").value.trim(),bank:"",acct:"",acctName:""});
-      if(duPayStr()!==old)DUES.payHist.push({by:CH_ME,ts:Date.now(),old,nw:duPayStr()});duLog(`handed the books to ${duP(k).name}`,null,true);duAsk=null;say(`${esc(duP(k).name)} is the treasurer now. The handover summary went to both of you by email.`);duDraw();return}
+      if(duPayStr()!==old)DUES.payHist.push({by:CH_ME,ts:Date.now(),old,nw:duPayStr()});duLog(`handed the books to ${duP(k).name}`,null,true);duAsk=null;say(`${esc(duP(k).name)} is the treasurer now.${DUES.hand[DUES.hand.length-1].from?" The handover summary went to both of you by email.":""}`);duDraw();return}
   });
   V.addEventListener("change",e=>{const t=e.target;
     if(t.matches("[data-du-per]")){duPid=+t.value;duSel=null;duDraw();return}
@@ -6414,7 +6418,7 @@ const bkEd=(id,t,v,ph)=>`<div class="bk-f bk-fmt"><span class="lab" id="${id}-l"
 // only words, lists and alignment survive: what is pasted in brings nothing else
 function bkClean(html){const box=document.createElement("div");box.innerHTML=html;const KEEP={B:"b",STRONG:"b",I:"i",EM:"i",U:"u",UL:"ul",OL:"ol",LI:"li",DIV:"div",P:"div",BR:"br"};
   const walk=n=>{if(n.nodeType===3)return document.createTextNode(n.textContent);if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.tagName))return null;const tag=KEEP[n.tagName],out=tag?document.createElement(tag):document.createDocumentFragment();
-    if(tag&&/^(left|center|right|justify)$/.test(n.style.textAlign))out.style.textAlign=n.style.textAlign;n.childNodes.forEach(c=>{const k=walk(c);if(k)out.appendChild(k)});return out};
+    if(tag&&/^(left|center|right|justify)$/.test(n.style.textAlign))out.style.textAlign=n.style.textAlign;if(n.tagName==="SPAN"&&/^(13|15|18|22|28)px$/.test(n.style.fontSize)){const z=document.createElement("span");z.style.fontSize=n.style.fontSize;n.childNodes.forEach(c=>{const k=walk(c);if(k)z.appendChild(k)});return z}n.childNodes.forEach(c=>{const k=walk(c);if(k)out.appendChild(k)});return out};
   const done=document.createElement("div");box.childNodes.forEach(c=>{const k=walk(c);if(k)done.appendChild(k)});return done.textContent.trim()?done.innerHTML:""}
 const bkSel=(id,t,opts,v)=>bkField(id,t,`<div class="box"><select id="${id}" aria-label="${esc(t)}">${opts.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(v)?" selected":""}>${esc(l)}</option>`).join("")}</select></div>`);
 const bkPeople=()=>MEMBERS.filter(m=>m.shown!==false).slice().sort((a,b)=>tmName(a).localeCompare(tmName(b))).map(m=>[m.id,tmName(m)]);

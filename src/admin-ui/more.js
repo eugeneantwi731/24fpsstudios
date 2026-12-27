@@ -129,13 +129,88 @@ window.greeting = (function () {
   css.textContent += '.pic-default.ch-all{background-image:url(/images/everyone-' + (/Crew/.test(document.title) ? 'crew' : 'admin') + '.svg)!important}';
   document.head.append(css);
   // People who write in, or apply, are not members, so they keep their initials.
-  var outsiders = '[data-view="messages"], [data-view="applications"]';
+  // In the admin "messages" is the website's inbox; in Crew it is the chat, where everyone is a member.
+  var outsiders = /Crew/.test(document.title) ? '[data-view="applications"]' : '[data-view="messages"], [data-view="applications"]';
   function mark() {
     document.querySelectorAll('.ini, .tm-photo, .av, .ph-ini').forEach(function (el) {
-      var bare = !el.querySelector('img') && !el.closest(outsiders) && !el.closest('.ph-thumb');
+      // A spot holding an icon is not a person: a classwork star or a dues wallet stays itself. Only a group's icon counts.
+      var svg = el.querySelector('svg'), use = svg && svg.querySelector('use');
+      var icon = !!svg && !(use && use.getAttribute('href') === '#team');
+      var bare = !el.querySelector('img') && !icon && !el.closest(outsiders) && !el.closest('.ph-thumb');
       if (el.classList.contains('pic-default') !== bare) el.classList.toggle('pic-default', bare);
     });
   }
   new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
   mark();
+})();
+
+// Smaller and larger text, on every editor that did not have it yet.
+(function () {
+  if (!/Crew/.test(document.title)) return;
+  var SIZES = [13, 15, 18, 22, 28];
+  function add() {
+    document.querySelectorAll('.cw-tools, .pj-rtb, .bk-rtb, .an-comp .cw-ctools').forEach(function (bar) {
+      if (bar.querySelector('.wb-szg')) return;
+      var group = document.createElement('span');
+      group.className = 'wb-szg tsz';
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', 'Text size');
+      group.innerHTML = [[-1, 'Smaller text', 'A\u2212'], [1, 'Larger text', 'A+']].map(function (b) {
+        return '<button type="button" data-tsize="' + b[0] + '" aria-label="' + b[1] + '" title="' + b[1] + '">' + b[2] + '</button>';
+      }).join('');
+      bar.append(group);
+    });
+  }
+  var css = document.createElement('style');
+  css.textContent = '.tsz{display:inline-flex;align-items:center;margin:0 2px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(26,26,26,.14);overflow:hidden}.tsz button{width:34px!important;height:32px!important;margin:0!important;border:0!important;border-radius:0!important;background:none;cursor:pointer;font:800 13px "Raleway",sans-serif!important;color:#4a4752}.tsz button:hover{background:#F4F2F6}';
+  document.head.append(css);
+  // Pressing the button must not lose the words that are selected.
+  document.addEventListener('mousedown', function (e) { if (e.target.closest('[data-tsize]')) e.preventDefault(); }, true);
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-tsize]');
+    if (!button) return;
+    e.preventDefault();
+    var box = button.closest('.cw-rt, .cw-comp, .pj-rtw, .bk-rt');
+    var editor = box && box.querySelector('[contenteditable="true"]');
+    if (!editor) return;
+    var picked = getSelection();
+    if (!picked.rangeCount || !editor.contains(picked.anchorNode)) editor.focus();
+    // With nothing selected, the line the cursor is on is resized.
+    if (picked.isCollapsed) {
+      var line = picked.anchorNode;
+      while (line && line !== editor && line.parentNode !== editor) line = line.parentNode;
+      if (!line || line === editor) return;
+      var all = document.createRange();
+      all.selectNodeContents(line);
+      picked.removeAllRanges();
+      picked.addRange(all);
+    }
+    if (picked.isCollapsed) return;
+    var at = picked.anchorNode;
+    if (at.nodeType === 1) at = at.childNodes[picked.anchorOffset] || at;
+    while (at.nodeType === 1 && at.firstChild) at = at.firstChild;
+    var now = parseFloat(getComputedStyle(at.nodeType === 1 ? at : at.parentElement).fontSize);
+    var near = SIZES.reduce(function (best, size, i) { return Math.abs(size - now) < Math.abs(SIZES[best] - now) ? i : best; }, 0);
+    var next = SIZES[Math.max(0, Math.min(SIZES.length - 1, near + Number(button.dataset.tsize)))];
+    document.execCommand('styleWithCSS', false, false);
+    document.execCommand('fontSize', false, '7');
+    var made = [...editor.querySelectorAll('font[size="7"]')].map(function (font) {
+      var span = document.createElement('span');
+      span.style.fontSize = next + 'px';
+      span.append(...font.childNodes);
+      span.querySelectorAll('[style]').forEach(function (inner) { inner.style.fontSize = ''; });
+      font.replaceWith(span);
+      return span;
+    });
+    if (made.length) {
+      var again = document.createRange();
+      again.setStartBefore(made[0]);
+      again.setEndAfter(made[made.length - 1]);
+      picked.removeAllRanges();
+      picked.addRange(again);
+    }
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  new MutationObserver(add).observe(document.documentElement, { childList: true, subtree: true });
+  add();
 })();
