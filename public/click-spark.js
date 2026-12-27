@@ -71,11 +71,11 @@ class ClickSpark {
     for (const sel of this.config.excludeSelectors) {
       if (e.target.closest(sel)) return;
     }
-    // Join our crew: the burst comes out of the star icon, not from the cursor,
+    // Pink buttons: the burst comes out of their icon (Join's star, Send's plane),
     // and uses colours that stay visible on the pink button.
     let ox = e.clientX, oy = e.clientY, palette = null;
-    const cta = e.target.closest('.nav-cta, .mobile-cta');
-    const star = cta && cta.querySelector('.cta-arrow');
+    const cta = e.target.closest('.nav-cta, .mobile-cta, .ab-send');
+    const star = cta && cta.querySelector('.cta-arrow, .ab-plane');
     if (star) {
       const r = star.getBoundingClientRect();
       ox = r.left + r.width / 2;
@@ -392,4 +392,4 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => {
     window.clickSpark = new ClickSpark();
   }, 300);
-});
+});

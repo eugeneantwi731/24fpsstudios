@@ -77,10 +77,22 @@ const SOCIAL_ICONS: Record<string, string> = {
       <p class="team-empty">No published members yet.</p>
     )}
 
+    {!error && allMembers.length > 0 && (
+      <div class="find">
+        <label class="find__box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <input id="find" type="search" placeholder="Search by name, role or skill" aria-label="Search the team" autocomplete="off" />
+          <button type="button" id="findClear" aria-label="Clear the search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        </label>
+        <p class="find__none" id="findNone" role="status" hidden>Nobody matches “<span></span>”.</p>
+      </div>
+    )}
+
     {!error && sections.map((sec) => (
       <section class="tm-section" id={sec.id}>
         <h2 class="tm-title" data-dof>
           {sec.title}
+          {(sec.id === 'student' || sec.id === 'alumni') && <small class="tm-count">{sec.list.length} {sec.list.length === 1 ? 'person' : 'people'}</small>}
           <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 C30 2.5 66 3.5 98 6" vector-effect="non-scaling-stroke"/></svg>
         </h2>
         <div class="tm-grid">
@@ -90,7 +102,7 @@ const SOCIAL_ICONS: Record<string, string> = {
             const socialEntries = m.socials && typeof m.socials === 'object' ? Object.entries(m.socials).map(([p, u]) => [p, cleanLink(u)]).filter(([, u]) => u) : [];
             const tags: string[] = Array.isArray(m.expertise) ? m.expertise.map(tame) : [];
             return (
-              <article class={`tm-card tm-${accent}`} id={m.slug} data-dof>
+              <article class={`tm-card tm-${accent}`} id={m.slug} data-q={[m.name, m.role, ...tags].filter(Boolean).join(' ')} data-dof>
                 <div class="tm-soft">
                   <div class="tm-ph">
                     {(sec.id === 'founders' || sec.id === 'coordinators') && <span class="tm-kind">{kindLabel[m.category] || ''}</span>}
@@ -136,12 +148,58 @@ const SOCIAL_ICONS: Record<string, string> = {
 
 <script>
   import '../scripts/depth-of-field';
+
+  // Search: every section is filtered as people type.
+  const box = document.getElementById('find') as HTMLInputElement | null;
+  if (box) {
+    const clear = document.getElementById('findClear')!;
+    const none = document.getElementById('findNone')!;
+    const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    const run = () => {
+      const words = plain(box.value).trim().split(/\s+/).filter(Boolean);
+      let total = 0;
+      clear.hidden = !box.value;
+      document.querySelectorAll<HTMLElement>('.tm-section').forEach((section) => {
+        let shown = 0;
+        section.querySelectorAll<HTMLElement>('.tm-card').forEach((card) => {
+          const hit = words.every((w) => plain(card.dataset.q ?? '').includes(w));
+          card.classList.toggle('hidden-by-find', !hit);
+          if (hit) shown++;
+        });
+        section.classList.toggle('hidden-by-find', !shown);
+        const count = section.querySelector('.tm-count');
+        if (count) count.textContent = `${shown} ${shown === 1 ? 'person' : 'people'}`;
+        total += shown;
+      });
+      none.hidden = !!total || !words.length;
+      none.querySelector('span')!.textContent = box.value.trim();
+    };
+    box.addEventListener('input', run);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { box.value = ''; run(); } });
+    clear.addEventListener('click', () => { box.value = ''; run(); box.focus(); });
+  }
 </script>
 
 <style>
   :root { --purple: #9F6ACD; }
 
   .team-page { max-width: 1180px; margin: 0 auto; padding: 8rem 1.5rem 6rem; font-family: 'Raleway', sans-serif; }
+
+  .find { margin: -30px 0 54px; }
+  .find__box { position: relative; display: flex; align-items: center; max-width: 460px; background: #F8F5F5; border: 1.5px solid rgba(26,26,26,.12); border-radius: 12px; transition: border-color .2s, box-shadow .2s, background .2s; }
+  .find__box:focus-within { border-color: #E8386D; box-shadow: 0 0 0 3px rgba(232,56,109,.15); background: #fff; }
+  .find__box > svg { position: absolute; left: 14px; width: 18px; height: 18px; color: #8a8790; pointer-events: none; }
+  .find__box input { flex: 1; min-width: 0; font: 500 15px 'Raleway', sans-serif; color: #1A1A1A; background: none; border: 0; outline: none; padding: 12px 40px 12px 42px; }
+  .find__box input::placeholder { color: #9a9aa3; }
+  .find__box input::-webkit-search-cancel-button { display: none; }
+  .find__box button { position: absolute; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; border-radius: 8px; color: #6b6873; cursor: pointer; }
+  .find__box button[hidden] { display: none; }
+  .find__box button:hover { background: #ECE8EB; }
+  .find__box button svg { width: 14px; height: 14px; }
+  .find__none { margin-top: 16px; font-size: 16px; font-weight: 700; color: #6b6873; }
+  .tm-count { font-size: .85rem; font-weight: 700; color: #6b6873; margin-left: .7rem; }
+  :global(.hidden-by-find) { display: none !important; }
+  @media (max-width: 700px) { .find { margin: -20px 0 40px; } .find__box { max-width: none; } }
 
   .team-hero { text-align: center; margin-bottom: 4rem; }
   .team-hero__title {

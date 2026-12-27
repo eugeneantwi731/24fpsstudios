@@ -1,3 +1,4 @@
+import { gradProblem } from '../lib/public/grad';
 import { nameParts } from './name-parts';
 import { formView } from './form-view';
 nameParts();
@@ -85,9 +86,14 @@ nameParts();
     const programInput = document.getElementById('student-program') as HTMLInputElement;
     const yearInput = document.getElementById('student-year') as HTMLInputElement;
     if (!studentInfoField) return;
-    if (val === 'student') {
+    // Students give when they expect to finish; alumni give when they did.
+    const program = document.getElementById('field-program');
+    const word = studentInfoField.querySelector('[data-grad-label]');
+    if (word) word.textContent = val === 'alumni' ? 'Graduated' : 'Expected graduation';
+    if (program) program.style.display = val === 'alumni' ? 'none' : '';
+    if (val === 'student' || val === 'alumni') {
       studentInfoField.style.display = '';
-      programInput?.setAttribute('required', 'required');
+      programInput?.toggleAttribute('required', val === 'student');
       yearInput?.setAttribute('required', 'required');
     } else {
       studentInfoField.style.display = 'none';
@@ -163,6 +169,7 @@ nameParts();
     ['email', 'phone', 'portfolio'].forEach((id) => type(id, row[id]));
     type('student-program', row.student_program);
     type('student-year', row.student_year);
+    document.getElementById('student-year')?.dispatchEvent(new Event('grad:set'));
     type('why-join', row.why_join);
     pick('experience', row.experience);
     heardChips.find((c) => c.dataset.value === row.heard_about)?.click();
@@ -222,8 +229,8 @@ nameParts();
       setError('student-program', 'err-student-program', '');
     }
 
-    if (v('status') === 'student' && !/^20\d\d$/.test(v('student-year').trim())) {
-      setError('student-year', 'err-student-year', 'Enter the year you graduate, like 2027.'); ok = false;
+    if (['student', 'alumni'].includes(v('status')) && gradProblem(v('student-year'))) {
+      setError('student-year', 'err-student-year', gradProblem(v('student-year'))); ok = false;
     } else {
       setError('student-year', 'err-student-year', '');
     }
@@ -258,7 +265,7 @@ nameParts();
       phone: v('phone'),
       status_type: v('status'),
       student_program: v('status') === 'student' ? v('student-program') : null,
-      student_year: v('status') === 'student' ? v('student-year') : null,
+      student_year: ['student', 'alumni'].includes(v('status')) ? v('student-year') : null,
       why_join: v('why-join'),
       heard_about: v('heard-about'),
       skills,

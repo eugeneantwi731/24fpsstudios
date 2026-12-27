@@ -1,0 +1,120 @@
+import type { APIRoute } from 'astro';
+import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
+import { profileInput } from '../../../lib/admin/team-input';
+import { acceptInvite, changeUsername, getAccount, requestReset, signIn, useReset } from '../../../lib/crew/accounts';
+import { sendProfile, takeBack } from '../../../lib/crew/profile';
+import { crewEmail } from '../../../lib/crew/email';
+import { later } from '../../../lib/crew/later';
+import { mail } from '../../../lib/crew/mail';
+import { dropSubscription, saveSubscription, validSubscription } from '../../../lib/crew/push';
+import { openReset } from '../../../lib/crew/accounts';
+import { listDevices, signOutDevice, signOutOthers } from '../../../lib/crew/devices';
+import { askDelete, changePassword, downloadData, savePrefs } from '../../../lib/crew/settings';
+import { crewUrl, COOKIE, keepSignedIn, about, refuse, reply, setup, sidOf, signOut, signedIn } from '../../../lib/crew/web';
+
+export const prerender = false;
+
+export const POST: APIRoute = async (ctx) => {
+  const { params, request, url } = ctx;
+  const { locals } = ctx;
+  const form = await request.formData();
+  const field = (n: string) => String(form.get(n) ?? '');
+  const { env, db } = setup(locals);
+  const action = params.action;
+  const tooMany = () => !rateLimit(`crew:${action}:${clientIp(request)}`, 20, 15 * 60_000);
+
+  if (action === 'signin') {
+    if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    const res = await signIn(db, env.SESSIONS, field('email'), field('password'));
+    if (!res.ok) {
+      if (res.reason === 'removed') return reply({ removed: true }, 403);
+      return res.reason === 'wait' ? refuse('Too many wrong passwords. Wait 15 minutes, then try again.', 429) : refuse('That email and password do not match.', 401);
+    }
+    await keepSignedIn(ctx, res.account, field('keep') === 'on');
+    return reply({ ok: true });
+  }
+  if (action === 'signout') {
+    await signOut(ctx);
+    return reply({ ok: true });
+  }
+  if (action === 'welcome') {
+    if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    const res = await acceptInvite(db, field('token'), { username: field('username'), password: field('password') });
+    if (!res.ok) return refuse(res.error);
+    await keepSignedIn(ctx, res.account, false);
+    await later(locals, mail(env, 'pw-changed', { email: res.account.email, first: res.account.first }, { user: res.account.username, ...about(request) }));
+    return reply({ ok: true });
+  }
+  if (action === 'forgot') {
+    if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    const asked = await requestReset(db, field('email'));
+    if (asked) {
+      const sent = await crewEmail(env, 'reset', asked.account, crewUrl(url, `/reset?token=${asked.token}`));
+      if (!sent.ok) console.error('[crew reset]', sent.error);
+    }
+    // The same answer either way, so this never reveals who has an account.
+    return reply({ ok: true });
+  }
+  if (action === 'reset') {
+    if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    const who: any = await openReset(db, field('token'));
+    const res = await useReset(db, field('token'), field('password'));
+    const account = who?.account ?? who;
+    if (res.ok && account?.email) await later(locals, mail(env, 'pw-changed', { email: account.email, first: account.first }, { user: account.username, ...about(request) }));
+    return res.ok ? reply({ ok: true }) : refuse(res.error);
+  }
+
+  const me = await signedIn(ctx);
+  if (!me) return refuse('Sign in again.', 401);
+  if (action === 'profile') {
+    const res = await sendProfile(db, me.id, profileInput(form), field('grad'));
+    return res.ok ? reply({ ok: true }) : refuse(res.error);
+  }
+  if (action === 'profile-undo') {
+    await takeBack(db, me.id);
+    return reply({ ok: true });
+  }
+  if (action === 'username') {
+    const res = await changeUsername(db, me.id, field('username'));
+    if (!res.ok) return refuse(res.error);
+    const username = (await getAccount(db, me.id))!.username;
+    if (username !== me.username) await later(locals, mail(env, 'username', { email: me.email, first: me.first }, { was: me.username, user: username }));
+    return reply({ username });
+  }
+  if (action === 'prefs') {
+    let patch: unknown;
+    try { patch = JSON.parse(field('patch')); } catch { return refuse('That did not work.'); }
+    await savePrefs(db, me.id, patch);
+    return reply({ ok: true });
+  }
+  if (action === 'password') {
+    if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    const res = await changePassword(db, me.id, field('current'), field('password'));
+    if (!res.ok) return refuse(res.error);
+    // Every other session ends; this device gets a new one.
+    await signOutOthers(db, me.id, '');
+    await keepSignedIn(ctx, res.account, true);
+    await later(locals, mail(env, 'pw-changed', { email: me.email, first: me.first }, { user: me.username, ...about(request) }));
+    return reply({ ok: true });
+  }
+  if (action === 'device-out' || action === 'devices-out') {
+    const sid = await sidOf(ctx.cookies.get(COOKIE)!.value);
+    if (action === 'device-out') await signOutDevice(db, me.id, Number(field('id')));
+    else await signOutOthers(db, me.id, sid);
+    return reply({ sessions: await listDevices(db, me.id, sid) });
+  }
+  if (action === 'push-on' || action === 'push-off') {
+    let sub: any;
+    try { sub = JSON.parse(field('subscription')); } catch { return refuse('That did not work.'); }
+    if (action === 'push-off') await dropSubscription(db, me.id, String(sub?.endpoint ?? ''));
+    else if (!validSubscription(sub)) return refuse('This browser cannot take notifications.');
+    else await saveSubscription(db, me.id, sub);
+    return reply({ ok: true });
+  }
+  if (action === 'my-data') return reply(await downloadData(db, me));
+  if (action === 'delete-ask' || action === 'delete-undo') {
+    await askDelete(db, me.id, action === 'delete-ask');
+    return reply({ ok: true });
+  }
+  return refuse('Unknown action.', 404);
+};

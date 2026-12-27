@@ -4,6 +4,7 @@ import { jsonOk, jsonError } from '../../../../lib/admin-auth';
 import { rateLimit, clientIp, tooManyRequests } from '../../../../lib/rate-limit';
 import { useToken } from '../../../../lib/admin/tokens';
 import { passwordError, setPassword } from '../../../../lib/admin/password';
+import { note } from '../../../../lib/admin/activity';
 import { createSession, resolveSession } from '../../../../lib/admin/sessions';
 
 export const prerender = false;
@@ -35,6 +36,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   if (!saved) return jsonError(410, 'expired');
 
   const session = await createSession(env.SESSIONS, saved, false);
+  await note(env, db, 'admin', saved.id, session, 'in', request);
   cookies.set('admin_session', session, { path: '/', httpOnly: true, secure: true, sameSite: 'lax' });
   return jsonOk();
 };

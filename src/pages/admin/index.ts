@@ -1,3 +1,7 @@
+import { readRow } from '../../lib/admin/access';
+import { listActivity } from '../../lib/admin/activity';
+import { listAccounts } from '../../lib/crew/accounts';
+import { crewStatus, invited } from '../../lib/crew/staff';
 import type { APIRoute } from 'astro';
 import page from '../../admin-ui/admin.html?raw';
 import screens from '../../admin-ui/pages.js?raw';
@@ -15,6 +19,8 @@ import { ago } from '../../lib/admin/applications';
 import { accessView, withDefaults } from '../../lib/admin/access';
 import { CLASSROOM_KEYS, STORE_KEYS, goLive } from '../../lib/admin/store';
 import { purgeDeleted } from '../../lib/admin/team';
+import { feedbackFor } from '../../lib/admin/feedback';
+import { adminOnline } from '../../lib/crew/chat-room';
 
 export const prerender = false;
 
@@ -156,14 +162,25 @@ window.API=(()=>{
     if(!res||!res.ok){alert(out.error||'That file did not upload.');return ''}
     return out.url;
   };
-  const mail=async(to,subject,body,messageId)=>{
-    const res=await fetch('/api/admin/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,subject,body,messageId})}).catch(()=>null);
+  const mail=async(to,subject,body,messageId,thread)=>{
+    const res=await fetch('/api/admin/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to,subject,body,messageId,thread})}).catch(()=>null);
     if(!res||!res.ok){alert((res&&(await res.json().catch(()=>({}))).error)||'That did not send. Please try again.');return false}
     return true;
+  };
+  const feedback=async op=>{
+    const res=await fetch('/api/admin/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)}).catch(()=>null);
+    const out=res?await res.json().catch(()=>({})):{};
+    if(!res||!res.ok){alert(out.error||'That did not send. Please try again.');return null}
+    return out.item;
   };
   return {
     mail,
     file,
+    feedback,
+    // Crew invites, resets and access.
+    crew:op=>send('/api/admin/crew',op,true),
+    // The screenshot is made smaller first; the report takes the number the server gave it.
+    feedbackSend:async item=>{const saved=await feedback({op:'add',item:{...item,shot:item.shot?await shrink(item.shot):null}});if(saved)item.id=saved.id},
     // Requests, answers and switches: saved, then the screens show what the server kept.
     access:async op=>{
       const res=await fetch('/api/admin/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)}).catch(()=>null);
@@ -190,7 +207,7 @@ window.API=(()=>{
       const stay=uid&&action==='save';
       if(!stay){tmEditing=false;tmDirty=false;tmNew=false;tmConfirm=false;tmNote=''}
       if(p&&/^(data|blob):/.test(p.photo||''))f.photo=await shrink(p.photo);
-      if(p)Object.assign(f,{name:((p.first||'')+' '+(p.last||'')).trim(),nickname:p.nick,category:p.cat,program:p.program,role:p.role,
+      if(p)Object.assign(f,{name:((p.first||'')+' '+(p.last||'')).trim(),nickname:p.nick,category:p.cat,program:p.program,role:p.role,grad:p.grad||'',
         expertise:p.tags||[],bio:p.bio,email:p.email,portfolio:p.portfolio,socials:p.socials||[],removePhoto:p.photo===''?'yes':'',shown:p.shown===false?'':'on'});
       const done=await send(uid?'/api/admin/team/'+uid:'/api/admin/team',f,!stay);
       if(stay&&done){window.saved();if(DATA.forms[uid])Object.assign(DATA.forms[uid].row,{name:f.name,nickname:f.nickname,category:f.category,program:f.program,role:f.role,expertise:f.expertise,bio:f.bio,email:f.email,portfolio:f.portfolio,socials:f.socials})}
@@ -243,7 +260,38 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const access = withDefaults(row('access'));
   const staff = accounts.map((p: any) => ({ id: p.id, name: p.name || p.username, role: p.role }));
   if (access.coord.includes(user.id) && user.role === 'editor') data.me.role = 'Coordinator';
+  const chatKeys = accounts.map((p: any) => `a:${p.id}`);
+  const online = await adminOnline(db, chatKeys);
+  (data as any).chat = {
+    me: `a:${user.id}`,
+    noReceipts: online.noReceipts,
+    prefs: online.prefs[`a:${user.id}`] ?? { receipts: true, presence: true },
+    people: accounts.map((p: any, i: number) => ({
+      k: `a:${p.id}`, i, name: p.name || p.username, u: p.username,
+      role: p.role === 'admin' ? 'Admin' : access.coord.includes(p.id) ? 'Coordinator' : 'Editor',
+      on: !!online.on[`a:${p.id}`]?.on, last: online.on[`a:${p.id}`]?.last ?? 0,
+    })),
+  };
+  // Everyone sees what they reported; admins see all of it.
+  const grad = row('grad') ?? {};
+  data.members.forEach((m: any) => { m.grad = grad[m.uid] ?? m.grad; });
+  data.pending.forEach((p: any) => { p.data.grad = grad[p.uid] ?? p.data.grad; });
+  const crew = await listAccounts(db);
+  data.members.forEach((m: any) => { m.crew = crewStatus(crew, m); });
+  data.apps.forEach((a: any) => { a.crew = crewStatus(crew, a); });
+  // Fresh links: one is only remembered once it is sent or copied.
+  const hex = () => [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  (data as any).invited = (await invited(crew, [...data.members, ...data.apps].map((x: any) => x.email))).map((p) => ({ ...p, tok: hex(), crew: crewStatus(crew, { uid: p.id, email: p.email }) }));
+  data.members.forEach((m: any) => { m.tok = hex(); });
+  (data as any).year = (await readRow(db, 'year'))?.month ?? 8;
+  const activity = user.role === 'main_admin' ? (await listActivity(db)).map((a) => {
+    const who = a.kind === 'admin' ? accounts.find((p: any) => p.id === a.id) : crew.find((c) => c.id === a.id);
+    const name = !who ? 'Removed person' : a.kind === 'admin' ? who.name || who.username : `${who.first} ${who.last}`.trim();
+    return { ...a, name };
+  }).sort((a, b) => (a.last < b.last ? 1 : -1)) : [];
   const extra = {
+    activity, mainAdmin: user.role === 'main_admin',
+    feedback: await feedbackFor(db, user.id, admin),
     access: accessView(access, user, staff),
     ntf: row(`ntf-${user.id}`) ?? { seen: {}, log: [] },
     prefs: access.prefs[user.id]?.mail ?? {},

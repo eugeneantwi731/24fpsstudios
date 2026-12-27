@@ -2,6 +2,7 @@
 // where made-up data becomes real data and actions are saved.
 //   node scripts/build-admin-ui.mjs path/to/24fps-admin.html
 import fs from 'node:fs';
+import { chatSwaps } from './chat-swaps.mjs';
 
 let s = fs.readFileSync(process.argv[2], 'utf8').replace(/\r\n/g, '\n');
 const swap = (from, to) => {
@@ -147,7 +148,7 @@ swap('">Line under it</label>', '">Section description</label>');
 // Answers to questions added to Join or Member are listed under where the rest goes.
 swap('href="${B.href}">Open ${o.built==="join"?"Applications":"Team"}</a></div>`}', 'href="${B.href}">Open ${o.built==="join"?"Applications":"Team"}</a></div>${o.responses.some(r=>Object.keys(r.a||{}).length)?`<div class="fm-alist" id="fm-alist">${fmARows(o)}</div>`:""}`}');
 // An answer that is an uploaded file opens from its link.
-swap('function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;', 'function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#a19dab">No answer</span>`;if(!s)return none;if(q.type==="file"&&/^https:/.test(s))return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.split("/").pop())}</a>`;');
+swap('function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#6B6773">No answer</span>`;if(!s)return none;', 'function fmAnsHtml(q,v){const s=fmVal(v),none=`<span style="color:#6B6773">No answer</span>`;if(!s)return none;if(q.type==="file"&&/^https:/.test(s))return `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.split("/").pop())}</a>`;');
 swap('const plToken=()=>Math.random().toString(36).slice(2,8);', 'const plToken=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join("");');
 swap('fmPl=null;plSent(o,x);return}', 'if(on("[data-ac-send]"))API.mail(x.email,fmDet.querySelector("#ac-sub").value,msText(fmDet.querySelector(".fm-plc .ac-body").cloneNode(true)));\n    fmPl=null;plSent(o,x);return}');
 // Trash: saved copies are restored by id, and Team profiles go through the server.
@@ -157,11 +158,6 @@ swap('function trPurge(e){', 'function trPurge(e){if(e.kind==="member"){alert("T
 
 // The preview shows the whole picture, whatever its shape.
 swap('.tm-lb img{display:block;width:min(520px,80vw);aspect-ratio:1;object-fit:cover;', '.tm-lb img{display:block;max-width:min(720px,90vw);max-height:calc(100vh - 140px);object-fit:contain;');
-// Sidebar: what is posted and filled in first, then what only feeds the About page.
-{const link=r=>{const a=s.indexOf(`<a href="#${r}" data-route="${r}">`),b=s.indexOf('</a>',a)+4;return s.slice(a,b)};
-  const [sp,bts,fm]=['supporters','bts','forms'].map(link),gap='\n    ';
-  swap([sp,bts,fm].join(gap),[fm,bts,sp].join(gap))}
-
 // An event's time is picked, not typed. It is still kept as "6:00 PM".
 swap('<input id="ff-time" name="evtime" value="${esc(ev.time||"")}" placeholder="e.g. 6:00 PM">', '<input type="hidden" name="evtime" value="${esc(ev.time||"")}"><input id="ff-time" type="time" value="${to24(ev.time)}" oninput="this.previousElementSibling.value=to12(this.value)">');
 {const at=s.indexOf('<script>',s.indexOf('</aside>'));s=s.slice(0,at)+`<script>
@@ -197,7 +193,7 @@ function msOpen(id){`);
 // Join asks for the graduation year: a level goes out of date every year.
 swap('label:"Year / Level",help:"",ph:"e.g. Level 300 / Year 3"', 'label:"Graduation Year",help:"",ph:"e.g. 2027"');
 swap('window.formsReady?.(FORMS);', '{const y=FORMS.find(f=>f.built==="join")?.fields.find(q=>q.id==="year");if(y&&y.label==="Year / Level")Object.assign(y,{label:"Graduation Year",ph:"e.g. 2027"})}\nwindow.formsReady?.(FORMS);');
-swap('<dt>YEAR / LEVEL</dt>', '<dt>GRADUATION</dt>');
+swap('esc(gradTxt(a.grad)||"Not given")', 'esc(gradTxt(a.grad)||a.level||"Not given")');
 // A past event always shows as a past ticket, so "Show it as" cannot be changed for one.
 swap('(p.ev&&p.ev.spot)||"auto")}</div>', '(p.ev&&p.ev.spot)||"auto")}<p class="fd-spotnote" style="margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--muted)" hidden>This date has passed, so it shows as a past ticket. Change the date to choose Poster or Ticket.</p></div>');
 swap('const nf=f.elements.nform&&f.elements.nform.value,', 'const day=f.elements.evdate.value,gone=!!day&&fdPast({type:"event",ev:{date:day}});f.querySelectorAll(\'input[name="evspot"]\').forEach(x=>{x.disabled=gone;x.parentElement.style.opacity=gone?".45":""});f.querySelector(".fd-spotnote").hidden=!gone;\n  const nf=f.elements.nform&&f.elements.nform.value,');
@@ -256,18 +252,113 @@ swap('const fa=on("[data-fa-toggle]");', 'const dupGo=on("[data-fa-goto]");if(du
 swap('document.getElementById("discard").addEventListener("click",()=>location.reload());', 'document.getElementById("discard").addEventListener("click",()=>window.discardSettings());');
 swap('drop:()=>b.classList.remove("show")}', 'drop:()=>window.discardSettings()}');
 
-// Classroom: the examples go, the work is saved, and a Coordinator is told apart on the server.
-between('var CW=[', 'const CWST=', 'var CW=[];\nvar CW_GROUPS=[];\nSTORE("classwork",CW);\nSTORE("cw-groups",CW_GROUPS);\n');
-swap('function cwCan(){if(ME.isAdmin)return true;try{return accRoleOf(ME.name)==="Coordinator"}catch(_){return false}}', 'function cwCan(){return !!ME.isAdmin||ME.role==="Coordinator"}');
-swap('var CW_GROUPS=[{id:1,n:"Level 200",ids:[4,6,9,19]},{id:2,n:"3D team",ids:[5,8,12,17,24]}];\n', '');
-// Files for members are uploaded, and open when clicked.
-swap('[...e.target.files].forEach(x=>cwW.files.push(x.name));cwDraw()', 'const w=cwW;Promise.all([...e.target.files].map(async x=>{const url=await API.file(x);if(!url)return;w.files.push(x.name);(w.links||(w.links={}))[x.name]=url})).then(()=>{if(cwW===w)cwDraw()})');
-swap('// ---- Classroom discussion:', 'document.addEventListener("click",e=>{const chip=e.target.closest("#cw-detail .ac-file");if(!chip||e.target.closest("button,a"))return;const c=cwEdit||cwNew?cwW:CW.find(x=>x.id===cwSel),url=c&&c.links&&c.links[chip.textContent.trim()];if(url)window.open(url,"_blank","noopener")});\n// ---- Classroom discussion:');
 // Members see none of this until Crew is built, so nothing claims to reach them.
-swap('<button type="button" class="btn2 ghost" data-cw-remind><svg class="i"><use href="#bell"/></svg>Remind them</button>', '<small>Reminders start once Crew is built.</small>');
 swap('<input type="radio" name="fm-who" data-f="who" value="members"\x24{f.who==="members"?" checked":""}>', '<input type="radio" name="fm-who" data-f="who" value="members" disabled title="Needs Crew sign-in, which is not built yet">');
 // The intro is cleaned without ever being run.
 swap('const box=document.createElement("div");box.innerHTML=h||"";const KEEP=', 'const box=new DOMParser().parseFromString(h||"","text/html").body;const KEEP=');
+
+// On a short window the menu tightens and then scrolls, so the name card stays inside the sidebar.
+swap('aside .logo img.logo-mark{display:none}', 'aside .logo img.logo-mark{display:none}\naside>*,aside nav>*{flex-shrink:0}\n@media (min-width:901px){body:not(.side-min) aside>nav{flex-shrink:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a3641 transparent}}\n@media (max-height:900px){aside>nav{margin-top:14px!important;gap:2px}aside>nav a,aside .nav-off{padding-top:8px!important;padding-bottom:8px!important}aside nav .sep{margin-top:6px!important;margin-bottom:6px!important}aside .crew-sw{margin-bottom:6px;padding-top:8px;padding-bottom:8px}}');
+
+// Mail: Messages is renamed, and a new email can be written from it. BEGIN MAIL
+swap('<div class="page-h"><h1>Mail</h1></div>\n  <div class="ap-tabs" id="ms-tabs"', '<div class="page-h page-h-row"><h1>Mail</h1><button class="addm" data-ms-new><span class="addm-i"><svg class="i"><use href="#plus"/></svg></span>New mail</button></div>\n  <div class="ap-tabs" id="ms-tabs"');
+swap('const MST={new:', 'const MST={sent:{t:"Sent",col:"#C0215A",c:"c-pink"},new:');
+swap('ms:{new:"inbox",', 'ms:{sent:"mail",new:"inbox",');
+swap('["new","replied","archived","spam","all"].map', '["new","replied","sent","archived","spam","all"].map');
+swap('if(!rows.some(m=>m.id===msSel))msSel=rows[0]?rows[0].id:null;', 'if(msNew)msSel=null;else if(!rows.some(m=>m.id===msSel))msSel=rows[0]?rows[0].id:null;');
+swap('msDet.hidden=!m; if(m){msDet.innerHTML=msDetail(m);if(m.draft)openReply(m,false)}', 'msDet.hidden=!m&&!msNew; if(m){msDet.innerHTML=msDetail(m);if(m.draft)openReply(m,false)}else if(msNew)msDet.innerHTML=msNewForm();');
+swap('<p class="ms-msg">\x24{esc(m.body)}</p>', '\x24{m.body?`<p class="ms-msg">\x24{esc(m.body)}</p>`:""}');
+swap('data-ms-set="\x24{m.replies.length?"replied":"new"}"', 'data-ms-set="\x24{msHome(m)}"');
+swap('m.state=m.prev||(m.replies.length?"replied":"new")', 'm.state=m.prev||msHome(m)');
+swap('function msDraw(){', `let msNew=false,msSending=false;
+const MS_DRAFT="fps-new-email";
+const msDraft=()=>{try{return JSON.parse(localStorage.getItem(MS_DRAFT))||{}}catch(_){return {}}};
+function msNewForm(){const d=msDraft();
+  return \`<button class="ad-back" data-back><svg class="i"><use href="#arrow"/></svg>All mail</button>
+  <div class="ad-compose" id="ms-new"><div class="ac-row"><span>FROM</span><b>\x24{esc(ME.name)} · info@24fpsstudios.com</b></div>
+    <div class="ac-row"><span>TO</span><input id="ms-to" type="email" placeholder="name@example.com" value="\x24{esc(d.to||"")}"></div>
+    <div class="ac-row"><span>SUBJECT</span><input id="ms-new-sub" value="\x24{esc(d.sub||"")}"></div>
+    <div class="ac-body" id="ms-new-msg" contenteditable="true">\x24{d.html||\`<p><br></p><p>\x24{esc(ME.first)}</p>\`}</div>
+    <div class="ac-sig">\x24{signature(ME)}</div>
+    \x24{acFoot()}</div>\`}
+function msDraw(){`);
+swap('msDraw();\n\n// ── composer toolbar', `msDraw();
+document.addEventListener("click",e=>{if(!e.target.closest("[data-ms-new]"))return;msKeepDraft();msConfirm=false;msNew=true;msSel=null;msWrap.classList.add("show-detail");msDraw();const to=document.getElementById("ms-to");if(to)to.focus()});
+// Choosing something else leaves the new email as a draft.
+[msTabs,msList].forEach(x=>x.addEventListener("click",e=>{if(e.target.closest(".ap-tab,.ap-row"))msNew=false},true));
+msDet.addEventListener("input",()=>{const box=document.getElementById("ms-new");if(!box)return;try{localStorage.setItem(MS_DRAFT,JSON.stringify({to:box.querySelector("#ms-to").value,sub:box.querySelector("#ms-new-sub").value,html:box.querySelector("#ms-new-msg").innerHTML}))}catch(_){}});
+msDet.addEventListener("click",e=>{const box=document.getElementById("ms-new");if(!box)return;const on=sel=>e.target.closest(sel);
+  if(on("[data-back]")){msNew=false;msWrap.classList.remove("show-detail");msDraw();return}
+  if(on("[data-ac-cancel]")){localStorage.removeItem(MS_DRAFT);msNew=false;msWrap.classList.remove("show-detail");msDraw();return}
+  if(!on("[data-ac-send]")||msSending)return;
+  const to=box.querySelector("#ms-to").value.trim(),sub=box.querySelector("#ms-new-sub").value.trim(),body=box.querySelector("#ms-new-msg").cloneNode(true);
+  body.querySelectorAll("p").forEach(p=>{if(!p.textContent.trim()&&p.querySelector("br"))p.remove()});
+  if(box.querySelector(".ac-file")){alert("Attachments cannot be sent yet. Remove them and add a link instead.");return}
+  if(!/^[^\\s@,]+@[^\\s@,]+\\.[^\\s@,]+\x24/.test(to)){alert("Add one email address to send to.");return}
+  const text=msText(body.cloneNode(true)).trim();
+  if(!sub||!text){alert("Add a subject and a message.");return}
+  const now=new Date(),thread={id:now.getTime(),at:now.toISOString()};msSending=true;
+  API.mail(to,sub,text,null,thread).then(ok=>{msSending=false;if(!ok)return;
+    const name=to.split("@")[0];
+    MSGS.unshift({id:thread.id,at:thread.at,name,email:to,subject:sub,body:"",ini:name.slice(0,2).toUpperCase(),date:now.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}),when:"just now",state:"sent",sent:true,read:true,handler:null,notes:[],replies:[[ME.name,body.innerHTML,"Today",true,[]]]});
+    localStorage.removeItem(MS_DRAFT);msNew=false;msTab="sent";msSel=thread.id;msDraw()})});
+
+// ── composer toolbar`);
+swap('function msDetail(m){', '// where a conversation belongs when it is put back\nconst msHome=m=>m.sent&&!m.replies.some(r=>r[5])?"sent":m.replies.length?"replied":"new";\nfunction msDetail(m){');
+swap('m.replies.map(r=>r[5]?', 'm.replies.map((r,i)=>r[5]?');
+swap('<header>\x24{esc(r[0])} replied<time>', '<header>\x24{esc(r[0])} \x24{m.sent&&!i?"wrote":"replied"}<time>');
+// END MAIL
+
+// ── Until Crew is built: nothing made up, and nothing that claims to reach members. BEGIN CREW-LATER
+swap('MEMBERS.forEach(m=>{if(m.id===18&&m.crew===undefined)m.crew={st:"joined",how:"password",on:"12 Oct",delReq:"20 Dec"}});\n', '');
+between('MEMBERS.forEach(m=>{if(m.crew!==undefined)return;', 'const tmName=', '');
+between('var TM_INV=[', '\n', 'var TM_INV=DATA.invited;');
+// Invites and resets: a strong link, remembered by the server the moment it is shared.
+// Invite someone who has no profile yet, and take an unused invite back.
+swap('const p={id:"i"+Date.now(),first:d.first,', 'const p={id:crypto.randomUUID(),first:d.first,');
+swap('TM_INV.unshift(p);', 'TM_INV.unshift(p);API.crew({op:"add",uid:p.id,first:p.first,last:p.last,cat:p.cat,email:p.email,secret:p.tok});');
+swap('TM_INV.splice(TM_INV.indexOf(p),1);tmInvAsk=false;', 'API.crew({op:"uninvite",uid:p.id});TM_INV.splice(TM_INV.indexOf(p),1);tmInvAsk=false;');
+swap('const cp=on("[data-iv-copy]");if(cp){const link=ivLink("invite",p.tok);', 'const cp=on("[data-iv-copy]");if(cp){const link=ivLink("invite",p.tok);ivShare("invite",p.id,p.tok,cp.dataset.ivCopy==="link"?"a copied link":"a copied message");');
+swap('if(on("[data-iv-wa]")){sent("WhatsApp");setTimeout(tmDraw,300);return}\n    if(on("[data-iv-mail]")){ivCompose(box,"invite",p.first', 'if(on("[data-iv-wa]")){ivShare("invite",p.id,p.tok,"WhatsApp");sent("WhatsApp");setTimeout(tmDraw,300);return}\n    if(on("[data-iv-mail]")){ivCompose(box,"invite",p.first');
+swap('if(box&&box.dataset.iv&&on("[data-ac-send]")){delete box.dataset.iv;sent("email");', 'if(box&&box.dataset.iv&&on("[data-ac-send]")){ivShare("invite",p.id,p.tok,"email",ivMail());delete box.dataset.iv;sent("email");');
+// Invite everyone without an account, one email at a time.
+swap('L.forEach(m=>m.crew={st:"sent",via:"email",on:"today",until:ivDay(7)});', 'L.forEach(m=>m.crew={st:"sent",via:"email",on:"today",until:ivDay(7)});(async()=>{for(const m of L)await ivShare("invite",m.uid,m.tok,"email")})();');
+// The academic year month, shared with Crew.
+swap('document.getElementById("f-ay")?.addEventListener("change",e=>{YR_MONTH=+e.target.value});', 'YR_MONTH=DATA.year;{const ay=document.getElementById("f-ay");if(ay){ay.value=String(DATA.year);ay.addEventListener("change",e=>{YR_MONTH=+e.target.value;API.crew({op:"year",month:e.target.value})})}}');
+// Opening a reply shows everyone else who is on it.
+swap('if(on("[data-ms-reply]")){m.read=true;openReply(m);return}', 'if(on("[data-ms-reply]")){m.read=true;if(!m.handler){m.handler=ME.first;msDraw()}openReply(m);return}');
+// Exports give what is on screen, and grey out when there is nothing to give.
+swap('...o.responses.map(r=>[r.date,', '...o.responses.filter(r=>!fmAQ.trim()||Object.values(r.a).some(v=>fmVal(v).toLowerCase().includes(fmAQ.trim().toLowerCase()))).map(r=>[r.date,');
+swap('const rows=APPS.filter(a=>apTab==="all"||a.state===apTab);', 'const rows=APPS.filter(a=>apTab==="all"||a.state===apTab);document.querySelectorAll(\'[data-export="apps"]\').forEach(b=>{b.disabled=!rows.length});');
+swap('tmList.innerHTML=rows.length?', 'document.getElementById("tm-exp").disabled=!MEMBERS.some(m=>!m.deleting&&(!["student","alumni","faculty"].includes(tmTab)||m.cat===tmTab));tmList.innerHTML=rows.length?');
+// A member asked for their account to be deleted.
+swap('if(m&&m.crew&&on("[data-cr-delno]")){', 'if(m&&m.crew&&on("[data-cr-delno]")){API.crew({op:"delete-no",uid:m.uid});');
+swap('if(m&&m.crew&&on("[data-cr-delgo]")){hsAdd("Team",`deleted *${tmName(m)}*\'s account at their request`,"tm-"+m.id,{open:hsHash("#trash"),no:"Their Crew account is gone. The profile can be restored from Trash for 30 days."});m.crew=null;const b=document.createElement("button");b.hidden=true;b.dataset.tmRemove="";tmDet.appendChild(b);b.click();try{ntfDraw()}catch(_){}return}', 'if(m&&m.crew&&on("[data-cr-delgo]")){API.crew({op:"delete-go",uid:m.uid}).then(ok=>{if(ok)location.reload()});return}');
+swap('const ivTok=()=>Math.random().toString(36).slice(2,10);', 'const ivTok=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,"0")).join("");');
+swap('const ivWa=(phone,text)=>', 'const ivShare=(kind,uid,secret,via,extra)=>API.crew({op:kind,uid,secret,via,...extra});\nconst ivMail=()=>({subject:document.getElementById("ac-sub").value,text:document.getElementById("ac-msg").innerText});\nconst ivWa=(phone,text)=>');
+// Applications
+swap('const ivc=e.target.closest("[data-iv-copy]");if(ivc){const first=a.name.split(" ")[0],link=ivLink("invite",a.tok);', 'const ivc=e.target.closest("[data-iv-copy]");if(ivc){const first=a.name.split(" ")[0],link=ivLink("invite",a.tok);ivShare("invite",a.uid,a.tok,ivc.dataset.ivCopy==="link"?"a copied link":"a copied message");');
+swap('if(e.target.closest("[data-iv-wa]")){a.crew=', 'if(e.target.closest("[data-iv-wa]")){ivShare("invite",a.uid,a.tok,"WhatsApp");a.crew=');
+// Team
+swap('const o=on("[data-iv-open]");if(o){', 'if(on("[data-iv-copy]"))ivShare(kind,m.uid,m.tok,on("[data-iv-copy]").dataset.ivCopy==="link"?"a copied link":"a copied message");\n      if(on("[data-iv-wa]"))ivShare(kind,m.uid,m.tok,"WhatsApp");\n      if(on("[data-ac-send]"))ivShare(kind,m.uid,m.tok,"email",ivMail());\n      const o=on("[data-iv-open]");if(o){');
+swap('m.crew.off=ivDay(0);tmCrOff=false;', 'm.crew.off=ivDay(0);API.crew({op:"off",uid:m.uid});tmCrOff=false;');
+swap('else{delete m.crew.off;', 'else{delete m.crew.off;API.crew({op:"on",uid:m.uid});');
+between('var TC=[', 'const TCHAT=', 'var TC=[];\n');
+chatSwaps(swap);
+swap('const TC_PEOPLE=staffPeople();', 'const TC_PEOPLE=DATA.chat.people.map(chatPerson);\nfunction chatPerson(p){const c=["c-pink","c-teal","c-purple","c-yellow"][p.i%4],ini=p.name.split(" ").filter(Boolean).map(w=>w[0]).filter((_,i,a)=>i===0||i===a.length-1).join("").toUpperCase();return {k:p.k,name:p.name,u:p.u,sub:p.role,staff:true,on:p.on,last:p.last,info:{status:p.role,tags:[]},pic:`<span class="ini ${c}">${esc(ini)}</span>`}}');
+swap('const tcSync=()=>{try{TCHAT.sync(staffPeople())}catch(_){}};', 'const tcSync=()=>{};');
+swap('me:"s:"+ME.name,people:TC_PEOPLE,', 'me:DATA.chat.me,people:TC_PEOPLE,rcptOff:new Set(DATA.chat.noReceipts),');
+// A shared card keeps the item's real id, so it still opens the right thing later.
+swap('TCHAT.share(Object.assign({kind:k,id},it),b)});', 'TCHAT.share(Object.assign({kind:k},it,{id:shareId(k,id,"uid")}),b)});\nfunction shareId(k,id,want){const L={app:APPS,member:MEMBERS,pending:PENDING,project:WORKS,feed:FEED,msg:MSGS}[k]||[];const have=want==="uid"?"id":"uid",x=L.find(x=>String(x[have])===String(id));return x&&x[want]!=null?String(x[want]):String(id)}');
+swap('function openShared(k,id){', 'function openShared(k,id){id=shareId(k,id,"id");');
+s = s.slice(0, s.lastIndexOf('</body>')) + '<script>\n' + fs.readFileSync('src/crew-ui/chat.js', 'utf8').replace(/\r\n/g, '\n') + fs.readFileSync('scripts/admin-chat.js', 'utf8').replace(/\r\n/g, '\n') + '</script>\n' + s.slice(s.lastIndexOf('</body>'));
+swap('aside .logo img.logo-mark{display:none}', 'aside .logo img.logo-mark{display:none}\n.tm-croffq~.none{display:none!important}\n.n[hidden],#me .n[hidden]{display:none!important}\n[data-export]:disabled{opacity:.4;cursor:default;pointer-events:none}');
+// Feedback: the real reports, saved as they are sent and changed.
+between('const FBA=[', 'const FBK=', 'const FBA=DATA.feedback;\n');
+swap('onSend:()=>fbaDraw()})', 'onSend:()=>{fbaDraw();API.feedbackSend(FBA[FBA.length-1])}})');
+swap('fbaTab=fbaSt;fbaSt=null;fbaDraw();return}', 'API.feedback({op:"status",id:x.id,st:fbaSt,note});fbaTab=fbaSt;fbaSt=null;fbaDraw();return}');
+swap('<a href="#feedback" data-route="feedback">', '<a href="#feedback" data-route="feedback" data-admin>');
+// END CREW-LATER
 
 // The repository is public: no personal addresses from the prototype.
 s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 'someone@example.com');

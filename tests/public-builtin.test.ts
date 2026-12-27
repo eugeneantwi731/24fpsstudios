@@ -35,10 +35,8 @@ describe('the Join and member pages follow their form', () => {
 });
 
 describe('graduation year', () => {
-  it('replaces the old Year / Level wording on a saved Join form', () => {
+  it('leaves graduation to the page, whatever a saved Join form calls it', () => {
     const saved = { ...join, fields: [{ id: 'year', type: 'short', label: 'Year / Level', help: '', ph: 'e.g. Level 300 / Year 3', lock: true }] };
-    expect(builtView([saved], 'join')!.words.year).toEqual({ label: 'Graduation Year', help: '', ph: 'e.g. 2027' });
-    const renamed = { ...saved, fields: [{ ...saved.fields[0], label: 'Finishing in', ph: '2028' }] };
-    expect(builtView([renamed], 'join')!.words.year.label).toBe('Finishing in');
+    expect(builtView([saved], 'join')!.words.year).toBeUndefined();
   });
 });

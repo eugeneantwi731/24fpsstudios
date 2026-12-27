@@ -4,6 +4,9 @@
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/member-form.css';
 import '../styles/closed.css';
+import GradPick from '../components/GradPick.astro';
+import { getAdminSupabase as gradDb } from '../lib/supabase-admin';
+import { readRow } from '../lib/admin/access';
 import stamp from '../forms-ui/stamp.svg?raw';
 
 import { built } from '../lib/public/builtin-server';
@@ -22,7 +25,8 @@ const { view, open } = await built(env, 'member', Astro.url.searchParams.get('in
 // Changing a profile the admin asked about still works while the form is closed.
 const closed = !row && !open;
 const { name, nickname, initials, category, program, role, expertise, bio, email, portfolio, socials, photo_url } = row ?? {};
-const prefill = row ? JSON.stringify({ token, name, nickname, initials, category, program, role, expertise, bio, email, portfolio, socials, photo_url }) : undefined;
+const grad = row ? ((await readRow(gradDb((Astro.locals as any).runtime?.env), 'grad')) ?? {})[row.id] ?? '' : '';
+const prefill = row ? JSON.stringify({ token, name, nickname, initials, category, program, role, expertise, bio, email, portfolio, socials, photo_url, grad }) : undefined;
 const supabaseUrl = env?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 ---
@@ -193,6 +197,11 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
               </div>
               <input type="hidden" id="category" name="category" required />
               <span class="err" id="err-category"></span>
+            </div>
+            <div class="field" id="field-grad" style="display:none">
+              <label class="label" for="grad"><span data-grad-label>Expected graduation</span> <span class="req">*</span></label>
+              <GradPick id="grad" name="grad" />
+              <span class="err" id="err-grad"></span>
             </div>
             <div class="field">
               <label class="label" for="program">Program <span class="opt">optional</span></label>
@@ -427,7 +436,7 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
             </svg>
             <div class="review-consent__text">
               <p class="review-consent__title">Almost there!</p>
-              <p class="review-consent__body">By submitting, you confirm that all information provided is accurate and you give 24fps Decode Animation Lab permission to use it on our website and related platforms.</p>
+              <p class="review-consent__body">By submitting, you confirm that all information provided is accurate and you give 24fps Decode Animation Lab permission to use it on our website and related platforms. <a href="/privacy" target="_blank" rel="noopener" style="color:var(--purple);font-weight:700">Privacy</a></p>
             </div>
             <img src="/images/clapper-note.svg" class="review-consent__clapper" alt="" aria-hidden="true" />
           </div>

@@ -8,7 +8,7 @@ export const prerender = false;
 export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const auth = await requireRole({ cookies, locals }, ['admin', 'editor']);
   if (!auth.ok) return jsonError(auth.status, auth.error);
-  const { to, subject, body, messageId } = await request.json().catch(() => ({}));
+  const { to, subject, body, messageId, thread } = await request.json().catch(() => ({}));
   if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(to ?? '') || !String(subject ?? '').trim() || !String(body ?? '').trim()) {
     return jsonError(400, 'Add a subject and a message.');
   }
@@ -26,6 +26,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       if (env?.REPLY_DOMAIN) replyTo = replyAddress(message, env.REPLY_DOMAIN);
     }
   }
+  // A new email starts its own conversation, so the answer has somewhere to go.
+  else if (env?.REPLY_DOMAIN && Number.isSafeInteger(thread?.id) && Date.parse(thread?.at)) replyTo = replyAddress(thread, env.REPLY_DOMAIN);
   const sent = await sendEmail(env, { to, subject: String(subject).trim(), html: html + extra, replyTo });
   return sent.ok ? jsonOk() : jsonError(400, sent.error);
 };

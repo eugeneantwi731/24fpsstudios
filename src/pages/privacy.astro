@@ -9,16 +9,62 @@ const { contact } = await siteDetails((Astro.locals as any).runtime?.env);
 <BaseLayout title="Privacy" description="What 24fps keeps when you use this website, and why.">
   <main class="pv">
     <h1>Privacy</h1>
-    <h2>What we keep</h2>
-    <p>Only what you type into our forms: applications to join, member profiles, messages and answers to other forms, including any files you attach.</p>
-    <h2>Why</h2>
-    <p>To answer you, run the crew and show member profiles on the Team page. We do not sell it or use it for advertising.</p>
-    <h2>Who sees it</h2>
-    <p>The 24fps team who run this website. It is stored with Supabase and Cloudflare, and our email is sent through Zoho.</p>
+    <p class="pv-date">Last changed Dec 26, 2026</p>
+    <p>This page explains what 24fps keeps about you when you apply, join Crew or use the admin, who can see it, and how long we keep it. We do not sell your information and we do not show ads.</p>
+    <h2>What we collect</h2>
+    <ul>
+      <li><strong>When you apply.</strong> Your name, email, phone number, whether you are a student, alumnus or neither, your programme, your expected graduation (or when you graduated), your experience, skills, portfolio link, how you heard about us and why you want to join.</li>
+      <li><strong>Your profile.</strong> Your photo, bio, role, skills, social links and portfolio, as you fill them in.</li>
+      <li><strong>Your account.</strong> Your email, username and how you sign in (Google, a password, or both). We never see your password; it is stored scrambled. The main admin can see when you signed in and out, when you were last seen and which browser you used; we keep this for 90 days. For each device you sign in on, we keep the browser, a rough location and the time, so you can see and sign out of your devices.</li>
+      <li><strong>Classroom.</strong> The work you send in, the feedback on it, and what you write in discussions.</li>
+      <li><strong>Crew chat.</strong> Your messages, photos and files, reactions, poll votes, the events you say you are going to and whether you checked in. If you leave them on, we also keep when you were last online and when you read a message.</li>
+      <li><strong>Productions.</strong> The departments you are in, your tasks and the files you add.</li>
+      <li><strong>Dues.</strong> What you owe, what you paid, how you paid, payment references and your receipts.</li>
+      <li><strong>Coordinator notes.</strong> Coordinators can keep short private notes about how a member is doing, and the system flags members who miss several challenges. Only coordinators see these.</li>
+      <li><strong>Feedback you send.</strong> What you write, a screenshot if you add one, and the app, page, browser and screen size, so we can find the problem.</li>
+      <li><strong>Forms.</strong> The answers you give in any 24fps form.</li>
+    </ul>
+    <h2>Who can see it</h2>
+    <ul>
+      <li><strong>Anyone on the website</strong> sees your Team page profile once a coordinator approves it: your name, photo, role, programme, skills, bio and links. Your email and phone number are never shown there.</li>
+      <li><strong>Coordinators and admins</strong> see applications, member profiles, Classroom work and feedback, progress, coordinator notes and reports about messages. Editors see only what they are given access to.</li>
+      <li><strong>The treasurer</strong> sees everyone’s dues and payments. Coordinators can see them too.</li>
+      <li><strong>Other members</strong> see your Team page details when they tap your name, the messages you send in chats they are in, and your work only if a coordinator puts it on the Feed. No member can see another member’s work, feedback or dues.</li>
+    </ul>
+    <h2>Services we use</h2>
+    <p>We use a few outside services to run the website and Crew. They store or send your information for us and only for that:</p>
+    <ul>
+      <li><strong>Supabase</strong> keeps the database and handles signing in.</li>
+      <li><strong>Cloudflare</strong> hosts the sites and stores photos and files.</li>
+      <li><strong>Zoho</strong> sends our emails.</li>
+      <li><strong>Google</strong>, only if you choose to sign in with Google.</li>
+    </ul>
+    <p>We keep a copy of the database for 30 days as a backup, in case something is deleted by mistake.</p>
+    <h2>How long we keep it</h2>
+    <div class="pv-table"><table><thead><tr><th>What</th><th>How long</th></tr></thead><tbody>
+      <tr><td>An application we said no to</td><td>1 year after the decision</td></tr>
+      <tr><td>Your profile, work, chat and dues while you are a member or alumnus</td><td>As long as you have an account</td></tr>
+      <tr><td>Something deleted in the admin</td><td>30 days in Trash, then gone</td></tr>
+      <tr><td>Your account after you ask us to delete it</td><td>A coordinator confirms within 7 days; your profile sits in Trash for 30 days, then your work, comments and messages are deleted</td></tr>
+      <tr><td>Dues payments and receipts</td><td>Kept in the group’s books even after you leave, because the accounts need them</td></tr>
+      <tr><td>Notifications</td><td>90 days</td></tr>
+      <tr><td>Form answers</td><td>Until the date shown on that form</td></tr>
+      <tr><td>Backups</td><td>30 days</td></tr>
+    </tbody></table></div>
+    <h2>Your choices</h2>
+    <p>In Crew, under Settings and My profile, you can:</p>
+    <ul>
+      <li>edit your profile at any time (changes to your Team page go to a coordinator for approval)</li>
+      <li>download a copy of your data</li>
+      <li>ask us to delete your account</li>
+      <li>turn each kind of email and push notification on or off</li>
+      <li>hide when you are online, and turn off read receipts</li>
+      <li>see where you are signed in, and sign out of any device</li>
+    </ul>
+    <h2>Questions and changes</h2>
+    <p>Write to <a href={`mailto:${contact}`}>{contact}</a> with any question about your information, or to ask us to correct or remove something. If we change this notice, we will tell members in Crew and update the date at the top.</p>
     <h2>Bot check</h2>
     <p>Some forms use Cloudflare Turnstile to tell people from robots. Cloudflare's <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">Turnstile Privacy Addendum</a> explains what it processes.</p>
-    <h2>Your choices</h2>
-    <p>To see, correct or delete what we hold about you, write to <a href={`mailto:${contact}`}>{contact}</a>.</p>
   </main>
 </BaseLayout>
 
@@ -28,4 +74,10 @@ const { contact } = await siteDetails((Astro.locals as any).runtime?.env);
   .pv h2 { font-size: 1.2rem; font-weight: 800; margin-top: 2rem; }
   .pv p { margin-top: 0.5rem; }
   .pv a { color: #E8386D; font-weight: 700; }
+  .pv ul { margin-top: 0.5rem; padding-left: 1.2rem; list-style: disc; }
+  .pv li { margin-top: 0.4rem; }
+  .pv-date { color: #6b6873; font-weight: 700; }
+  .pv-table { overflow-x: auto; margin-top: 0.75rem; }
+  .pv table { width: 100%; border-collapse: collapse; }
+  .pv th, .pv td { text-align: left; vertical-align: top; padding: 0.6rem 0.8rem 0.6rem 0; border-bottom: 1px solid #ECEAF0; }
 </style>

@@ -31,6 +31,7 @@ function adopt(data,stored){
   Object.assign(ACC,data.access);
   const draw=(...all)=>all.forEach(f=>{try{f()}catch(_){}});
   draw(accDrawAll);
+  DATA.activity.splice(0,DATA.activity.length,...data.activity);draw(window.acDraw);
   draw(apDraw,hsDraw,trDraw,waitDraw,drawTotals,drawRecent);
   if(!tmDirty)draw(tmDraw);
   if(changed.has('projects'))draw(wkDraw,drDraw);

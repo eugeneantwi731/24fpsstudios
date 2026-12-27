@@ -1,0 +1,92 @@
+import { readRow } from '../../lib/admin/access';
+// Crew: one page for signing in, the welcome link, new passwords and My profile.
+import type { APIRoute } from 'astro';
+import page from '../../crew-ui/crew.html?raw';
+import { openInvite, openReset } from '../../lib/crew/accounts';
+import { myProfile } from '../../lib/crew/profile';
+import { classroomFor, screenFor } from '../../lib/crew/roster';
+import { presence } from '../../lib/crew/chat-room';
+import { pushReady } from '../../lib/crew/push';
+import { num } from '../../lib/crew/classroom';
+import { listDevices } from '../../lib/crew/devices';
+import { COOKIE, crewUrl, setup, sidOf, signedIn } from '../../lib/crew/web';
+
+export const prerender = false;
+
+const KIND: Record<string, string> = { student: 'Student', alumni: 'Alumni', faculty: 'Faculty' };
+const COLOURS = ['pink', 'teal', 'yellow', 'purple'];
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase();
+
+/** A stored profile as the screen holds it. */
+function shape(row: any, grad: string, fallback: any) {
+  const words = String(row?.name ?? fallback.name).trim().split(/\s+/);
+  return {
+    id: 1, first: words[0] ?? '', other: words.slice(1, -1).join(' '), last: words.length > 1 ? words.at(-1) : '',
+    nick: row?.nickname ?? '', role: row?.role ?? '', cat: row?.category ?? fallback.cat, color: COLOURS[0],
+    tags: row?.expertise ?? [], email: row?.email ?? fallback.email, photo: row?.photo_url ?? '', socials: Object.values(row?.socials ?? {}),
+    program: row?.program ?? fallback.program, bio: row?.bio ?? '', portfolio: row?.portfolio ?? '', slug: row?.slug ?? '', grad,
+  };
+}
+
+export const GET: APIRoute = async (ctx) => {
+  const { locals, url, params, redirect } = ctx;
+  const { db } = setup(locals);
+  const path = String(params.path ?? '');
+  const home = new URL(crewUrl(url, '/')).pathname;
+  const token = url.searchParams.get('invite') ?? url.searchParams.get('token') ?? '';
+  const data: any = { home, token, signedIn: false, members: [], CW: [], CW_DEL: [], CW_GROUPS: [], ANN: [], NTF: { seen: {} }, pm: null, pending: null, prefs: {}, DUES: null, staff: [], PJ: [], presence: {}, noReceipts: [], MB_NOTES: {}, rule: null, asked: null, sessions: [], me: { mid: null, coord: false, isAdmin: false, name: '', first: '', ini: '', role: '', email: '' } };
+
+  if (path === 'welcome') {
+    const account = await openInvite(db, token);
+    if (account) data.invite = { first: account.first, last: account.last, email: account.email, cat: account.cat, program: account.program, grad: account.grad, uname: account.username };
+    else data.inviteGone = true;
+  } else if (path === 'reset') {
+    if (await openReset(db, token)) data.reset = true;
+    else data.resetGone = true;
+  } else {
+    const account = await signedIn(ctx);
+    // A typed address such as /profile is the same page.
+    // A challenge's own link opens it, after signing in if need be.
+    const shared = /^c\/(\d+)$/.exec(path)?.[1];
+    if (shared) return redirect(`${home}#classroom/${shared}`);
+    // "Turn these emails off" in an email.
+    if (path === 'settings' && account) return redirect(`${home}${url.search}#settings`);
+    // Already signed in and sent here by the website's Sign in: straight back.
+    const back = url.searchParams.get('back') ?? '';
+    if (account && /^https:\/\/(www\.)?24fpsstudios\.com(\/|$)/.test(back)) return redirect(back);
+    if (!account && path) return redirect(home + url.search);
+    if (account) {
+      const { member, waiting } = await myProfile(db, account);
+      const { data: grads } = await db.from('admin_store').select('data').eq('key', 'grad').maybeSingle();
+      const grad = grads?.data ?? {};
+      const fallback = { name: `${account.first} ${account.last}`, cat: account.cat, email: account.email, program: account.program };
+      const pm: any = shape(member, grad[member?.id] ?? account.grad, fallback);
+      if (!member) pm.isNew = true;
+      const name = `${pm.first} ${pm.last}`.trim();
+      pm.uname = account.username;
+      data.signedIn = true;
+      data.prefs = account.prefs ?? {};
+      data.year = (await readRow(db, 'year'))?.month ?? 8;
+      const env: any = (locals as any).runtime?.env;
+      data.vapid = pushReady(env) ? env.VAPID_PUBLIC_KEY : '';
+      data.asked = account.deleteAsked ? new Date(account.deleteAsked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
+      data.sessions = await listDevices(db, account.id, await sidOf(ctx.cookies.get(COOKIE)!.value));
+      data.pm = pm;
+      data.pending = waiting ? shape(waiting, grad[waiting.id] ?? pm.grad, fallback) : null;
+      const { viewer, admin, members, DUES, staff, PJ, MB_NOTES, rule, CW, CW_DEL, CW_GROUPS, ANN, NTF } = await screenFor(db, account);
+      const mid = num(viewer.uid);
+      pm.id = mid;
+      Object.assign(data, { CW, CW_DEL, CW_GROUPS, ANN, NTF, MB_NOTES, rule, DUES, staff, PJ });
+      const who = await presence(db, (await classroomFor(db, account)).people);
+      Object.assign(data, { presence: who.on, noReceipts: who.noReceipts });
+      data.members = members.map((m) => (m.id === mid ? { ...m, ...pm, uname: account.username, shown: true, lead: m.lead } : m));
+      // Coordinators are known by name on these screens; members and faculty by number.
+      const co = !!viewer.co, fac = !co && viewer.staff;
+      // A title stays with the surname: "Dr Mensah".
+      const first = fac && /^(Dr|Prof|Mr|Mrs|Ms)\.?$/i.test(pm.first) ? `${pm.first} ${pm.last}` : pm.nick || pm.first;
+      data.me = { mid: co ? null : mid, coord: co, fac, isAdmin: admin, name: co ? viewer.name : name, first, ini: initials(name), role: co ? 'Coordinator' : KIND[pm.cat] ?? 'Member', email: account.email };
+    }
+  }
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return new Response(page.replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+};

@@ -2,9 +2,20 @@
 import { siteDetails } from '../lib/public/content';
 import { joinClosed } from '../lib/public/site';
 // Navbar.astro
+import { crewBase, signInHref, siteViewer } from '../lib/crew/site';
+const viewer = await siteViewer((Astro.locals as any).runtime?.env, Astro.cookies);
+const crew = crewBase(Astro.url.hostname);
+const signIn = signInHref(Astro.url);
+const accountLinks = [
+  { href: `${crew}/`, label: 'Crew', icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
+  ...(viewer?.staff ? [{ href: 'https://admin.24fpsstudios.com', label: 'Admin', icon: 'M3 4h18v13H3zM8 21h8M12 17v4' }] : []),
+];
+const outIcon = 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3';
 const currentPath = Astro.url.pathname;
 // The Join button shows only while applications are open.
-const joinOpen = !joinClosed(await siteDetails((Astro.locals as any).runtime?.env));
+const applications = !joinClosed(await siteDetails((Astro.locals as any).runtime?.env));
+// Members are already in the crew.
+const joinOpen = applications && !viewer;
 
 const links = [
   { label: 'HOME',      href: '/'          },
@@ -199,17 +210,33 @@ function isActive(href: string) {
       })();
     </script>
 
-    <!-- ── CTA ── -->
-    {joinOpen && (
-    <a href="/join" class="nav-cta">
-      JOIN OUR CREW
-      <span class="cta-arrow" aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M8 1L9.5 6.5L15 8L9.5 9.5L8 15L6.5 9.5L1 8L6.5 6.5L8 1Z" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
-        </svg>
-      </span>
-    </a>
-    )}
+    <div class="nav-acct">
+      {viewer ? (
+        <>
+          <button type="button" class="nav-av" id="nav-av" aria-haspopup="true" aria-expanded="false" aria-label={`Account: ${viewer.name}`}><span class="av">{viewer.initials}</span></button>
+          <div class="acct-menu" id="acct-menu">
+            <div class="acct-head"><span class="av">{viewer.initials}</span><div><b>{viewer.name}</b><small>@{viewer.username} · {viewer.staff ? 'Coordinator' : 'Member'}</small></div></div>
+            {accountLinks.map((l) => <a class="acct-link" href={l.href} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={l.icon}/></svg><span>{l.label}</span></a>)}
+            <div class="acct-sep"></div>
+            <button type="button" class="acct-link acct-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={outIcon}/></svg><span>Sign out</span></button>
+          </div>
+        </>
+      ) : (
+        <a class="nav-signin" href={signIn} aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg><span class="t">SIGN IN</span></a>
+      )}
+
+      <!-- ── CTA ── -->
+      {joinOpen && (
+      <a href="/join" class="nav-cta">
+        JOIN OUR CREW
+        <span class="cta-arrow" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 1L9.5 6.5L15 8L9.5 9.5L8 15L6.5 9.5L1 8L6.5 6.5L8 1Z" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </a>
+      )}
+    </div>
 
     <!-- ── MOBILE HAMBURGER ── -->
     <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
@@ -228,6 +255,18 @@ function isActive(href: string) {
       {link.label}
     </a>
   ))}
+  <div class="m-acct" style={`--i:${links.length}`}>
+    {viewer ? (
+      <>
+        <div class="m-who"><span class="av">{viewer.initials}</span><div><b>{viewer.name}</b><small>@{viewer.username} · {viewer.staff ? 'Coordinator' : 'Member'}</small></div></div>
+        {accountLinks.map((l) => <a class="mobile-link" href={l.href}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={l.icon}/></svg>{l.label}</a>)}
+        <button type="button" class="mobile-link acct-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={outIcon}/></svg>SIGN OUT</button>
+      </>
+    ) : (
+      <a class="mobile-link" href={signIn}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>SIGN IN</a>
+    )}
+  </div>
+
   {joinOpen && (
   <a href="/join" class="mobile-cta" style={`--i:${links.length}`}>
     JOIN OUR CREW
@@ -242,6 +281,35 @@ function isActive(href: string) {
 
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Raleway:wght@500;700;800;900&display=swap');
+
+  /* Sign in and the account menu, from the design. */
+  .nav-acct{flex-shrink:0;position:relative;display:flex;align-items:center;gap:1.4rem}
+  .nav-signin{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.78rem;letter-spacing:.1em;color:var(--black);padding:.55rem .2rem;transition:color .2s}
+  .nav-signin svg{width:17px;height:17px}
+  .nav-signin:hover{color:var(--pink)}
+  .nav-av{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px;border-radius:999px;cursor:pointer}
+  .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#7A1F38;background:#FFD9E4;box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(232,56,109,.25)}
+  .acct-menu{position:absolute;right:-12px;top:calc(100% + 18px);width:290px;background:#fff;border-radius:20px;padding:.9rem;display:flex;flex-direction:column;gap:.15rem;box-shadow:rgba(232,56,109,.12) 0 8px 32px,rgba(63,211,213,.08) 0 16px 48px,rgba(0,0,0,.08) 0 24px 64px;opacity:0;visibility:hidden;transform:translateY(-10px) scale(.96);transform-origin:right top;transition:opacity .2s,transform .3s cubic-bezier(.4,0,.6,1),visibility 0s linear .3s}
+  .acct-menu.open{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .45s cubic-bezier(.34,1.5,.5,1),visibility 0s}
+  .acct-head{display:flex;align-items:center;gap:12px;padding:.4rem .6rem .9rem;border-bottom:1px solid #F0ECEF;margin-bottom:.4rem}
+  .acct-head b{display:block;font-size:15px;font-weight:800}.acct-head small{display:block;font-size:12.5px;font-weight:700;color:#6B6773;margin-top:1px}
+  .acct-link{display:flex;align-items:center;gap:12px;font-weight:700;font-size:.88rem;letter-spacing:.04em;padding:.7rem .7rem;border-radius:10px;color:var(--black)}
+  .acct-link svg{width:18px;height:18px;flex:none;color:#6B6773}
+  .acct-link .ext{width:14px;height:14px;margin-left:auto}
+  .acct-link:hover{background:rgba(232,56,109,.06);color:var(--pink)}.acct-link:hover svg{color:var(--pink)}
+  .acct-sep{height:1px;background:#F0ECEF;margin:.4rem .2rem}
+  .acct-out{color:#A8173F}.acct-out svg{color:#A8173F}
+  /* phones: the account sits at the bottom of the menu that opens from the hamburger */
+  .m-acct{border-top:1px solid #F0ECEF;margin-top:.6rem;padding-top:.8rem;display:flex;flex-direction:column;gap:.15rem}
+  .m-who{display:flex;align-items:center;gap:12px;padding:.3rem 1rem .6rem}.m-who b{font-size:15px;font-weight:800}.m-who small{display:block;font-size:12.5px;font-weight:700;color:#6B6773}
+  .m-acct .mobile-link{display:flex;align-items:center;gap:12px}.m-acct .mobile-link svg{width:18px;height:18px;flex:none}
+  @media (max-width:900px){.nav-acct{display:none}}
+  /* tablets and small laptops: Sign in, Join and six links share less room, so Sign in shows as its icon and the links sit closer */
+  @media (min-width:901px) and (max-width:1260px){.navbar{padding:0 28px}.nav-link{padding:.4rem .8rem}.nav-acct{gap:.9rem}.nav-signin .t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.nav-signin{width:40px;height:40px;justify-content:center;border-radius:50%}.nav-signin:hover{background:rgba(232,56,109,.06)}.nav-signin svg{width:20px;height:20px}.nav-cta{padding:.8rem 1.05rem}}
+  @media (min-width:901px) and (max-width:1060px){.nav-wrap{padding:16px}.navbar{padding:0 20px}.nav-link{padding:.4rem .55rem}.nav-acct{gap:.5rem}.nav-cta{padding:.75rem .95rem;gap:.5rem}}
+  .acct-out{border:0;background:none;cursor:pointer;font-family:inherit;text-align:left;width:100%}
+  .m-acct button.mobile-link{border:0;background:none;cursor:pointer;font-family:inherit;text-align:left;width:100%}
+
 
   /* ── LOCAL VARS ── */
   :root {
@@ -670,4 +738,16 @@ function isActive(href: string) {
       window.setTimeout(() => { window.location.href = href; }, 650);
     });
   });
+</script>
+
+<script>
+  const av = document.getElementById('nav-av'), menu = document.getElementById('acct-menu');
+  const show = (on: boolean) => { menu?.classList.toggle('open', on); av?.setAttribute('aria-expanded', String(on)); };
+  av?.addEventListener('click', () => show(!menu!.classList.contains('open')));
+  document.addEventListener('click', (e) => { if (!(e.target as Element).closest('#nav-av, #acct-menu')) show(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });
+  document.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', async () => {
+    await fetch('/api/crew/signout', { method: 'POST', body: new FormData() }).catch(() => {});
+    location.reload();
+  }));
 </script>

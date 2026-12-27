@@ -1,7 +1,18 @@
 import { defineMiddleware } from 'astro:middleware';
 import { getAdminSupabase } from './lib/supabase-admin';
+import { note } from './lib/admin/activity';
 import { adminHref, routeFor } from './lib/admin/routing';
 import { resolveSession } from './lib/admin/sessions';
+import { runJobs } from './lib/crew/jobs';
+
+// Looked at no more than once every few minutes by each running copy of the site.
+let looked = 0;
+function jobs(locals: any) {
+  const env = locals.runtime?.env, wait = locals.runtime?.ctx?.waitUntil;
+  if (!wait || !env?.SUPABASE_SERVICE_ROLE_KEY || Date.now() - looked < 5 * 60_000) return;
+  looked = Date.now();
+  locals.runtime.ctx.waitUntil(runJobs(env, getAdminSupabase(env)).catch((err) => console.error('[jobs]', err)));
+}
 
 const PUBLIC_PAGES = ['/admin/sign-in', '/admin/invite', '/admin/reset'];
 const PUBLIC_API = ['/api/admin/login', '/api/admin/logout', '/api/admin/password/request', '/api/admin/password/set'];
@@ -11,6 +22,7 @@ const clean = (path: string) => path.replace(/\/+$/, '') || '/';
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname, hostname, search } = context.url;
 
+  jobs(context.locals);
   const route = routeFor(hostname, clean(pathname));
   if (route.kind === 'notFound') return new Response('Not found', { status: 404 });
   if (route.kind === 'redirect') return context.redirect(route.to + search);
@@ -38,5 +50,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   context.locals.adminUser = user;
+  await note(env, getAdminSupabase(env), 'admin', user.id, token!, 'seen', context.request);
   return proceed();
 });

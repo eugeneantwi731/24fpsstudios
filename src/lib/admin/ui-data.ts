@@ -32,7 +32,7 @@ export function uiData(rows: { user: { name: string; role: string; email?: strin
   const apps = rows.applications.map((a, i) => ({
     id: i + 1, uid: a.id, name: text(a.full_name), ini: attr(initials(a.full_name ?? '')), c: `c-${COLOURS[i % 4]}`,
     email: attr(a.email), phone: attr(a.phone), who: WHO[a.status_type] ?? '', program: text(a.student_program || a.program || 'Not given'),
-    level: text(/^20\d\d$/.test(a.student_year) ? `Class of ${a.student_year}` : a.student_year || WHO[a.status_type]), exp: EXP[a.experience] ?? '', heard: HEARD[a.heard_about] ?? '',
+    level: text(/^\d{4}-\d\d$/.test(a.student_year) ? `${a.status_type === 'alumni' ? 'Graduated' : 'Graduating'} ${new Date(`${a.student_year}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })}` : /^20\d\d$/.test(a.student_year) ? `Class of ${a.student_year}` : a.student_year || WHO[a.status_type]), exp: EXP[a.experience] ?? '', heard: HEARD[a.heard_about] ?? '',
     skills: (a.skills ?? []).map(text), portfolio: attr(a.portfolio).replace(/^https?:\/\//i, ''),
     when: ago(a.created_at, now), date: new Date(a.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
     state: APP_STATE[a.status] ?? 'new', why: text(a.why_join),

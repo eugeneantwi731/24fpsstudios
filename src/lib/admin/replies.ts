@@ -13,7 +13,7 @@ const esc = (t: string) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 // Ids can be used again after a delete, so the address also says when the message came.
 const stampOf = (m: { at?: string }) => (m.at ? Date.parse(m.at).toString(36) : '0');
 
-export const replyAddress = (m: Message, domain: string) => `reply+${m.id}.${stampOf(m)}@${domain}`;
+export const replyAddress = (m: { id: number; at?: string }, domain: string) => `reply+${m.id}.${stampOf(m)}@${domain}`;
 
 export function parseAddress(address: string): Ref | null {
   const found = /^reply\+(\d+)\.([a-z0-9]+)@/i.exec(address.trim());
@@ -24,6 +24,8 @@ export function parseAddress(address: string): Ref | null {
 export function quoted(m: Message): string {
   const theirs = [...(m.replies ?? [])].reverse().find((r) => r[5]);
   const [who, text, when] = theirs ? [theirs[0], theirs[1], theirs[2]] : [m.name, m.body, m.date ?? ''];
+  // An email we started has nothing of theirs to show yet.
+  if (!text) return '';
   return `<div style="margin:26px 0 0;padding:2px 0 2px 14px;border-left:3px solid #D9D6DE;font:500 14px/1.6 Arial,sans-serif;color:#6B6B73">
 <p style="margin:0 0 8px;font-weight:700">${when ? `On ${esc(when)}, ` : ''}${esc(who)} wrote:</p>${esc(text).replace(/\n/g, '<br>')}</div>`;
 }

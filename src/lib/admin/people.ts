@@ -1,6 +1,7 @@
 // People who can sign in: the rules behind "People and access" and "Your account".
 
 import { hashPassword, verifyPassword } from '../auth';
+import { linkCrew } from './link';
 import { canManage, isAdmin, type Role } from './permissions';
 import { issueToken, voidTokens } from './tokens';
 import { accountEmail, sendEmail } from './email';
@@ -98,7 +99,9 @@ export async function addPerson(db: any, env: Env, actor: Actor, input: NewPerso
   }).select('*').single();
   if (error) throw new Error(error.message);
 
-  const emailSent = email ? await sendLink(db, env, actor.id, coordinator ? { ...person, role: 'coordinator' } : person, 'invite') : false;
+  // Already in Crew: same password, so nothing to send.
+  const linked = email ? await linkCrew(db, person.id, email) : false;
+  const emailSent = email && !linked ? await sendLink(db, env, actor.id, coordinator ? { ...person, role: 'coordinator' } : person, 'invite') : false;
   await record(db, entry(actor, person, `added ${person.name} as ${coordinator ? 'a coordinator' : input.role === 'admin' ? 'an admin' : 'an editor'}`, [], 'Remove the person instead.'));
   return { ok: true, id: person.id, emailSent };
 }

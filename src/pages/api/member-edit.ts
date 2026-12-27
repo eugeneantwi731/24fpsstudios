@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { resubmit } from '../../lib/admin/team';
+import { setGrad } from '../../lib/admin/grad';
+import { readRow } from '../../lib/admin/access';
 
 import { notifySoon } from '../../lib/admin/notify';
 
@@ -9,16 +11,27 @@ export const prerender = false;
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const input = await request.json().catch(() => null);
+  const input: any = await request.json().catch(() => null);
   const text = (v: unknown, max = 200) => String(v ?? '').slice(0, max);
   const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, 20).map((x) => text(x, 300)) : []);
   if (!input) return reply(400, { error: 'Please try again.' });
-  const result = await resubmit(getAdminSupabase((locals as any).runtime?.env), text(input.token, 32), {
+  const db = getAdminSupabase((locals as any).runtime?.env);
+
+  // A new profile has just been sent: keep its graduation beside it, once.
+  if (input.newFor) {
+    const { data } = await db.from('member_submissions').select('id, created_at').eq('email', text(input.newFor)).order('created_at', { ascending: false }).limit(1);
+    const row = data?.[0];
+    if (row && Date.now() - Date.parse(row.created_at) < 10 * 60_000 && !(await readRow(db, 'grad'))?.[row.id])
+      await setGrad(db, row.id, text(input.grad, 7));
+    return reply(200, { ok: true });
+  }
+  const result = await resubmit(db, text(input.token, 32), {
     name: text(input.name), nickname: text(input.nickname), category: text(input.category, 30), program: text(input.program),
     role: text(input.role), expertise: list(input.expertise), bio: text(input.bio, 3000), email: text(input.email),
     portfolio: text(input.portfolio, 300), socials: list(input.socials),
     photo: typeof input.photo === 'string' ? input.photo : undefined,
   });
+  if (result.ok && result.id) await setGrad(db, result.id, text(input.category, 30) === 'faculty' ? '' : text(input.grad, 7));
   if (result.ok) await notifySoon(locals, `${text(input.name)} sent their profile changes`);
   return result.ok ? reply(200, { ok: true }) : reply(400, { error: result.error });
 };

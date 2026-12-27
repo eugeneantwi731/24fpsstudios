@@ -21,6 +21,9 @@ describe('what we send', () => {
     expect(html).toContain('Can we visit &lt;soon&gt;?');
     expect(html).not.toContain('<soon>');
   });
+  it('quotes nothing on an email we started', () => {
+    expect(quoted({ ...message, body: '' })).toBe('');
+  });
   it('quotes their latest answer once they have written back', () => {
     const html = quoted({ ...message, replies: [['Kofi', 'Yes', 'Today'], ['Ama', 'Friday then?', '26 Dec', false, [], true]] });
     expect(html).toContain('Friday then?');

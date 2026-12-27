@@ -5,10 +5,12 @@
 
 import { siteDetails } from '../lib/public/content';
 import { joinClosed, socialLinks } from '../lib/public/site';
+import { crewBase, signInHref, siteViewer } from '../lib/crew/site';
 import clapperboard from '../assets/clapperboard-animated.svg?raw';
 
 const s = await siteDetails((Astro.locals as any).runtime?.env);
 const email = s.contact;
+const viewer = await siteViewer((Astro.locals as any).runtime?.env, Astro.cookies);
 
 // Contact email and profile names come from the admin's Settings.
 const shown = new Map(socialLinks(s).map((l) => [l.key as string, l.url]));
@@ -28,8 +30,9 @@ const links = [
   { label: 'Team', href: '/team' },
   { label: 'Feed', href: '/feed' },
   { label: 'Resources', href: '/resources' },
-  ...(joinClosed(s) ? [] : [{ label: 'Join Our Crew', href: '/join' }]),
+  ...(joinClosed(s) || viewer ? [] : [{ label: 'Join Our Crew', href: '/join' }]),
   { label: 'Privacy', href: '/privacy' },
+  viewer ? { label: 'Go to Crew', href: `${crewBase(Astro.url.hostname)}/` } : { label: 'Member sign in', href: signInHref(Astro.url) },
 ];
 
 const year = new Date().getFullYear();

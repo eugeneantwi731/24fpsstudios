@@ -2,6 +2,7 @@
 // localhost and preview links there is no such host, so it stays under /admin.
 
 export const ADMIN_HOST = 'admin.24fpsstudios.com';
+const CREW_HOST = 'crew.24fpsstudios.com';
 const MAIN_HOSTS = ['24fpsstudios.com', 'www.24fpsstudios.com'];
 
 export const ADMIN_SECTIONS = [
@@ -19,9 +20,17 @@ const isUnder = (pathname: string, base: string) => pathname === base || pathnam
 
 export function routeFor(host: string, pathname: string): Route {
   if (MAIN_HOSTS.includes(host)) {
-    return isUnder(pathname, '/admin') || isUnder(pathname, '/api/admin') ? { kind: 'notFound' } : { kind: 'pass' };
+    // The website header's Sign out.
+    if (pathname === '/api/crew/signout') return { kind: 'pass' };
+    return ['/admin', '/api/admin', '/crew', '/api/crew'].some((base) => isUnder(pathname, base)) ? { kind: 'notFound' } : { kind: 'pass' };
+  }
+  if (host === CREW_HOST) {
+    if (isUnder(pathname, '/admin') || isUnder(pathname, '/api/admin')) return { kind: 'notFound' };
+    if (pathname.startsWith('/_') || pathname.startsWith('/api/') || isUnder(pathname, '/crew') || /\.[a-z0-9]+$/i.test(pathname)) return { kind: 'pass' };
+    return { kind: 'rewrite', to: pathname === '/' ? '/crew' : `/crew${pathname}` };
   }
   if (host !== ADMIN_HOST) return { kind: 'pass' };
+  if (isUnder(pathname, '/crew') || isUnder(pathname, '/api/crew')) return { kind: 'notFound' };
 
   if (pathname === '/') return { kind: 'rewrite', to: '/admin' };
   // Files, build assets and API calls are served as they are.

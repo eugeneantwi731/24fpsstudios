@@ -283,6 +283,29 @@
   });
   };
   drawPeople();
+
+  // ── sign-in activity: main admin only ──
+  if (DATA.mainAdmin) {
+    const panel = document.createElement('div');
+    panel.className = 'panel act';
+    list.closest('.ppl').after(panel);
+    const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+    const online = (a) => !a.visits[0]?.out && Date.now() - Date.parse(a.last) < 5 * 60000;
+    let open = null;
+    window.acDraw = () => {
+      panel.innerHTML = '<h3>Sign-in activity</h3><p class="d">Only you can see this. It covers the admin and Crew for the last 90 days.</p>'
+        + (DATA.activity.length ? DATA.activity.map((a) => {
+          const key = a.kind + a.id;
+          return `<div class="act-p"><button type="button" class="act-h" data-act="${esc(key)}" aria-expanded="${open === key}"><b>${esc(a.name)}</b><span class="act-k">${a.kind === 'admin' ? 'Admin' : 'Crew'}</span>${online(a) ? '<span class="act-on">Online now</span>' : `<span>Last seen ${when(a.last)}</span>`}</button>
+            ${open === key ? `<ul>${a.visits.map((v) => `<li><span>${v.in ? 'Signed in ' + when(v.in) : 'Already signed in'}</span><span>${v.out ? 'Signed out ' + when(v.out) : 'Last used ' + when(v.last)}</span><span>${esc(v.device)}</span></li>`).join('')}</ul>` : ''}</div>`;
+        }).join('') : '<p class="d">Nothing yet.</p>');
+    };
+    panel.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; open = open === b.dataset.act ? null : b.dataset.act; window.acDraw(); });
+    const css = document.createElement('style');
+    css.textContent = '.act{margin-top:16px;padding:20px;color:#1A1A1A;font-weight:500}.act h3{margin:0;color:#1A1A1A}.act-h b{font-weight:800}.act-h span{opacity:.75}.act .d{margin:4px 0 8px}.act-p{border-top:1px solid rgba(0,0,0,.08)}.act-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;width:100%;padding:12px 0;background:none;border:0;font:inherit;text-align:left;cursor:pointer;color:inherit}.act-h b{flex:1 1 180px}.act-k{font-size:12px;font-weight:800;text-transform:uppercase;opacity:.6}.act-on{color:#0F7B6C;font-weight:800}.act ul{list-style:none;margin:0 0 12px;padding:0}.act li{display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 0;font-size:14px}.act li span{flex:1 1 180px}';
+    document.head.append(css);
+    window.acDraw();
+  }
   const addNote = $('ap-note');
   $('ap-add').addEventListener('click', async () => {
     const name = full($('ap-name').value, $('ap-last').value), username = $('ap-user').value.trim(), email = $('ap-mail').value.trim();

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../../lib/supabase-admin';
 import { verifyPassword } from '../../../lib/auth';
+import { note } from '../../../lib/admin/activity';
 import { createSession, LONG_SESSION } from '../../../lib/admin/sessions';
 import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
 import { wasRemoved } from '../../../lib/admin/people';
@@ -57,6 +58,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const env = (locals as any).runtime?.env;
   const token = await createSession(env.SESSIONS, user, persistent);
   await supabase.from('admin_users').update({ last_sign_in: new Date().toISOString() }).eq('id', user.id);
+  await note(env, supabase, 'admin', user.id, token, 'in', request);
 
   // Without "Keep me signed in" the cookie ends with the browser session.
   cookies.set('admin_session', token, {

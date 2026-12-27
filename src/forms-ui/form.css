@@ -51,7 +51,7 @@
 .fsx-ddl button b{font-weight:800;color:#1A1A1A}
 .fsx-ddl .fsx-use{color:#1A1A1A;text-decoration:none;border-top:1px solid #efedf2;border-radius:0 0 8px 8px;margin-top:4px}
 .fsx-ddl .fsx-use:first-child{border-top:0;margin-top:0;border-radius:8px}
-.fsx-ddl .fsx-use span{color:#8b8794;font-weight:700}
+.fsx-ddl .fsx-use span{color:#6B6773;font-weight:700}
 .fsx-ddl button{display:block;width:100%;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:600;text-align:left}
 .fsx-ddl button:hover{background:color-mix(in srgb,var(--sc) 12%,transparent)}
 .fsx-ddl button[aria-selected="true"]{background:color-mix(in srgb,var(--sc) 18%,transparent)}
@@ -59,7 +59,7 @@
 .fsx-chip{position:relative;font-size:13.8px;font-weight:700;background:var(--off);border:1.5px solid var(--bd);border-radius:999px;padding:9px 16px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .fsx-chip input,.fsx-opt input,.fsx-agree input{position:absolute;opacity:0;pointer-events:none}
 .fsx-chip:hover{border-color:#3FD3D5;background:#fff}
-.fsx-chip:has(input:checked){background:#C4F2F2;border-color:#3FD3D5;color:#0A7E80}
+.fsx-chip:has(input:checked){background:#C4F2F2;border-color:#3FD3D5;color:#087073}
 .fsx-chip:has(input:focus-visible){outline:2px solid #3FD3D5;outline-offset:2px}
 .fsx-opts{display:flex;flex-direction:column;gap:8px}
 .fsx-opt{position:relative;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:var(--off);border:1.5px solid var(--bd);font-size:14.5px;font-weight:600;cursor:pointer}
@@ -79,7 +79,7 @@
 .fsx-add svg{width:14px;height:14px}
 .fsx-tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .fsx-tag{display:inline-flex;align-items:center;gap:8px;padding:8px 10px 8px 16px;border-radius:999px;font-size:14px;font-weight:700}
-.fsx-tag.t0{background:#FFCCD9;color:#C41E4A}.fsx-tag.t1{background:#C4F2F2;color:#0A7E80}.fsx-tag.t2{background:#FFF0B3;color:#8A6000}.fsx-tag.t3{background:#E8D5F5;color:#6A35A8}
+.fsx-tag.t0{background:#FFCCD9;color:#A8173F}.fsx-tag.t1{background:#C4F2F2;color:#087073}.fsx-tag.t2{background:#FFF0B3;color:#8A6000}.fsx-tag.t3{background:#E8D5F5;color:#6A35A8}
 .fsx-tag button{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:inherit;opacity:.75}
 .fsx-tag button:hover{opacity:1;background:rgba(0,0,0,.1)}.fsx-tag svg{width:11px;height:11px}
 .fsx-agree{position:relative;display:flex;align-items:flex-start;gap:14px;cursor:pointer;padding:16px 18px;border-radius:14px;background:color-mix(in srgb,#9F6ACD 8%,transparent);border:1.5px solid transparent;font-size:14.5px;font-weight:600;line-height:1.55}
@@ -107,7 +107,7 @@
 .fsx-sc:hover span{border-color:var(--sc)}
 .fsx-sc:has(input:checked) span{background:var(--sc);border-color:var(--sc);color:#fff}
 .fsx-sc:has(input:focus-visible) span{outline:2px solid var(--sc);outline-offset:2px}
-.fsx-ends{display:flex;justify-content:space-between;gap:16px;margin-top:8px;font-size:12.5px;font-weight:700;color:#8b8794}
+.fsx-ends{display:flex;justify-content:space-between;gap:16px;margin-top:8px;font-size:12.5px;font-weight:700;color:#6B6773}
 .fsx-ends span:last-child{text-align:right}
 .fsx-send{display:inline-flex;align-items:center;gap:10px;background:#E9295D;color:#fff;font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:15px 30px;border-radius:999px;box-shadow:0 4px 20px rgba(233,41,93,.4);transition:background .2s,transform .2s}
 .fsx-send:hover{background:#d4234f;transform:translateY(-2px)}
@@ -143,7 +143,7 @@
 .fsx-stamp{position:absolute;left:66%;top:74%;width:min(48%,210px);transform:translate(-50%,-50%) rotate(-9deg);pointer-events:none;filter:drop-shadow(0 2px 0 rgba(233,41,93,.12))}
 .fsx-end.closed>p{font-size:16px;font-weight:700;line-height:1.6;color:#3a3742}
 .fsx-end.closed{border-color:rgba(254,200,67,.45);box-shadow:0 4px 32px rgba(254,200,67,.22)}
-.fsx-big{width:68px;height:68px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:#C4F2F2;color:#0A7E80}
+.fsx-big{width:68px;height:68px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:#C4F2F2;color:#087073}
 .fsx-end.closed .fsx-big{background:#FFF0B3;color:#8A6000}
 .fsx-big svg.i{width:32px;height:32px;stroke-width:2.4}
 .fsx-end h2{font-size:32px;font-weight:900;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
@@ -159,7 +159,7 @@
 .fs-ask .btn2{height:40px;font-size:13.5px}
 .fs-cx{margin-left:auto;font-size:13.5px;font-weight:800;color:var(--muted)}.fs-cx:hover{color:var(--black)}
 .fsx-priv{margin:0 auto;padding:0 0 6px;max-width:460px;text-align:center;font-size:12.5px;line-height:1.5;color:#8d8a94;font-weight:600}
-.fsx-me{display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto 18px;padding:10px 14px;border-radius:14px;background:#F7F6F9;font-size:13.5px;font-weight:600;color:#55505d}.fsx-me b{color:#1A1A1A;font-weight:800}.fsx-me .ini{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;background:#FFE3EC;color:#C41E4A}.fsx-me a{margin-left:auto;color:var(--pink);font-weight:800;white-space:nowrap}
+.fsx-me{display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto 18px;padding:10px 14px;border-radius:14px;background:#F7F6F9;font-size:13.5px;font-weight:600;color:#55505d}.fsx-me b{color:#1A1A1A;font-weight:800}.fsx-me .ini{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;background:#FFE3EC;color:#A8173F}.fsx-me a{margin-left:auto;color:var(--pink);font-weight:800;white-space:nowrap}
 .fsx-sign{max-width:420px;margin:10px auto 0;padding:28px 24px;border-radius:20px;background:#fff;box-shadow:0 0 0 1.5px #ECEAF0;text-align:center}.fsx-sign h3{margin:12px 0 6px;font-size:19px;font-weight:900}.fsx-sign p{margin:0 0 18px;font-size:14.5px;font-weight:600;color:#6b6673}.fsx-lock{display:block;width:104px;height:104px;margin:-4px auto 0}.fsx-lock svg{display:block;width:100%;height:100%}.fsx-sign .fsx-send{margin:0 auto}
 .fsx-top p a{color:var(--sc,#E9295D);font-weight:700}
 .fsx-ok-btn{text-decoration:none}

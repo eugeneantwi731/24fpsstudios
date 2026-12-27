@@ -6,9 +6,11 @@
 import { whatsOn } from '../../data/home.js';
 
 interface Post { href: string; image: string | null; title: string; ago: string }
-const { posts = [], events } = Astro.props as { posts?: Post[]; events?: { poster: any; tickets: any[]; past: any } };
+const { posts = [], events, note } = Astro.props as { posts?: Post[]; events?: { poster: any; tickets: any[]; past: any }; note?: any };
 
-const { notice, fallbackPosts = [] } = whatsOn;
+const { fallbackPosts = [] } = whatsOn;
+// The admin's notices replace the placeholder one.
+const notice: any = note === undefined ? whatsOn.notice : note;
 // Events published in the admin replace the placeholder ones.
 const next = events?.poster;
 const poster: any = events ? next && { ...next, image: next.image || whatsOn.poster.image, tag: '', cta: 'SEE MORE', chalk: '' } : whatsOn.poster;
@@ -89,7 +91,7 @@ const show = poster || tickets.length > 0 || notice || past || feedPosts.length 
         <a class="wo-sticky wo-pinned" href={notice.href}>
           <Fragment set:html={mark} />
           <span class="wo-tape" style="--tp:var(--pink);--tr:3deg"></span>
-          <div class="wo-sticky__paper"><span class="wo-stamp wo-s-news">Notice</span><p style="margin-top:12px" set:html={notice.text}></p><span class="wo-cta wo-sticky__cta">{notice.cta} <Fragment set:html={arrow} /></span></div>
+          <div class="wo-sticky__paper"><span class="wo-stamp wo-s-news">Notice</span><p style="margin-top:12px" set:html={notice.text}></p><span class={`wo-cta wo-sticky__cta${notice.closed ? ' is-closed' : ''}`}>{notice.cta} <Fragment set:html={arrow} /></span></div>
         </a>
       )}
 
@@ -269,6 +271,7 @@ const show = poster || tickets.length > 0 || notice || past || feedPosts.length 
 @media (max-width:460px){ .wo-board__col--right{gap:16px} .wo-polaroid{padding:7px 7px 10px} .wo-polaroid h5{font-size:15.5px;margin:7px 2px 4px} .wo-polaroid small{font-size:8.5px;letter-spacing:.12em;margin:0 2px} .wo-sticky{width:min(100%,240px)} .wo-sticky__paper p{font-size:21px} }
 @media (prefers-reduced-motion:reduce){.wo-mark path{transition:none}}
 
+.wo-sticky__cta.is-closed{background:#ECEAF0!important;color:#6B6773!important;border-color:#ECEAF0!important}
 </style>
 
 <script>

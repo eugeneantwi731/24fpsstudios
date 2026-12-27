@@ -24,7 +24,8 @@ describe('checking a profile', () => {
   it('works out initials and names the social links', () => {
     const { profile, errors } = readProfile({ ...input, name: 'John Delali  Attah', socials: ['x.com/j', 'https://my.site'] });
     expect(errors).toEqual([]);
-    expect(profile).toMatchObject({ name: 'John Delali Attah', initials: 'JA', socials: { twitter: 'x.com/j', others: 'https://my.site' }, program: null });
+    expect(profile).toMatchObject({ name: 'John Delali Attah', initials: 'JA', socials: { twitter: 'https://x.com/j', others: 'https://my.site' }, program: null });
+    expect(readProfile({ ...input, socials: ['instagram.com/a b'] }).errors).toContain('A social link cannot have spaces in it.');
   });
 });
 

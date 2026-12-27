@@ -1,5 +1,6 @@
 import { nameParts } from './name-parts';
 import { formView } from './form-view';
+import { gradProblem } from '../lib/public/grad';
   /* ── CONFIG ── */
   // Given by the page, so a preview build writes to its own database.
   const SUPABASE_URL  = document.body.dataset.supabaseUrl;
@@ -677,6 +678,9 @@ import { formView } from './form-view';
     if (!v('category')) { setError('category-btn','err-category','Please select your status.'); ok = false; }
     else setError('category-btn','err-category','');
 
+    if (['student','alumni'].includes(v('category')) && gradProblem(v('grad'))) { setError('grad','err-grad',gradProblem(v('grad'))); ok = false; }
+    else setError('grad','err-grad','');
+
     if (v('role').length < 2) { setError('role','err-role','Please enter your role / title.'); ok = false; }
     else setError('role','err-role','');
 
@@ -748,7 +752,18 @@ import { formView } from './form-view';
     updateSocials();
     if (editing.photo_url) { avatarPreview.src = editing.photo_url; previewDelete.dataset.hasPhoto = 'true'; }
   }
+  // Students and alumni say when they finish, or finished. Faculty have no graduation.
+  const gradBox = document.getElementById('grad');
+  const gradShow = () => {
+    const cat = document.getElementById('category').value;
+    document.getElementById('field-grad').style.display = cat === 'student' || cat === 'alumni' ? '' : 'none';
+    document.querySelector('#field-grad [data-grad-label]').textContent = cat === 'alumni' ? 'Graduated' : 'Expected graduation';
+  };
+  categoryList.addEventListener('mousedown', () => setTimeout(gradShow));
+  categoryList.addEventListener('click', () => setTimeout(gradShow));
+  categoryList.addEventListener('keydown', () => setTimeout(gradShow));
   if (editing) fill(editing);
+  if (editing) { gradBox.value = editing.grad || ''; gradBox.dispatchEvent(new Event('grad:set')); setTimeout(gradShow); }
   nameParts(); // after any prefill, so it splits what was sent before
   formView(fill);
   const asDataUrl = blob => new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(blob); });
@@ -779,7 +794,7 @@ import { formView } from './form-view';
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          token: editing.token, name: v('full-name'), nickname: v('nickname'), category: v('category'), program: v('program'),
+          token: editing.token, grad: v('grad'), name: v('full-name'), nickname: v('nickname'), category: v('category'), program: v('program'),
           role: v('role'), expertise: tags, bio: v('bio'), email, portfolio: v('portfolio'),
           socials: Object.values(JSON.parse(socialsHidden.value || '{}')),
           photo: croppedBlob ? await asDataUrl(croppedBlob) : undefined,
@@ -816,6 +831,10 @@ import { formView } from './form-view';
       return;
     }
 
+    const saveGrad = () => ['student', 'alumni'].includes(v('category'))
+      ? fetch('/api/member-edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newFor: email, grad: v('grad') }) }).catch(() => null)
+      : null;
+
     try {
       const photoUrl = await uploadPhoto(croppedBlob, v('full-name'));
 
@@ -847,6 +866,7 @@ import { formView } from './form-view';
       });
 
       if (!res.ok) throw new Error('Submission failed');
+      await saveGrad();
 
       // Emails whoever approves profiles. The profile is already in, so a failure here does not matter.
       fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});

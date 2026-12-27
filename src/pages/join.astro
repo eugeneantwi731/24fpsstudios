@@ -9,6 +9,7 @@
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/join.css';
 import '../styles/closed.css';
+import GradPick from '../components/GradPick.astro';
 import stamp from '../forms-ui/stamp.svg?raw';
 import { joinClosed } from '../lib/public/site';
 import { siteDetails } from '../lib/public/content';
@@ -146,16 +147,15 @@ const closed = view ? !open : joinClosed(details);
 
 
           <div class="fields fields--program-year" id="field-student-info" style="display:none; margin-top:16px">
-            <div class="field">
+            <div class="field" id="field-program">
               <label class="label" for="student-program">Program <span class="req">*</span></label>
               <input class="input" id="student-program" name="student_program" type="text"
                      placeholder="e.g. Communication Design" />
               <span class="err" id="err-student-program"></span>
             </div>
             <div class="field">
-              <label class="label" for="student-year">Graduation Year <span class="req">*</span></label>
-              <input class="input" id="student-year" name="student_year" type="text" inputmode="numeric" maxlength="4"
-                     placeholder="e.g. 2027" />
+              <label class="label" for="student-year"><span data-grad-label>Expected graduation</span> <span class="req">*</span></label>
+              <GradPick id="student-year" name="student_year" />
               <span class="err" id="err-student-year"></span>
             </div>
           </div>
@@ -299,6 +299,7 @@ const closed = view ? !open : joinClosed(details);
             </span>
           </label>
           <span class="err" id="err-consent"></span>
+          <p style="font-size:.85rem;margin-top:.5rem">What we keep and for how long: <a href="/privacy" target="_blank" rel="noopener" style="color:#E8386D;font-weight:700">Privacy</a></p>
         </div>
 
         <!-- ══ SUBMIT ══ -->

@@ -36,6 +36,9 @@ const platform = (url: string) => {
   return PLATFORMS.find(([, , hosts]) => hosts.some((h) => host === h || host.endsWith(`.${h}`)))?.[0] ?? 'others';
 };
 
+/** "instagram.com/ama" becomes a link that works; anything that is not a web address is left alone. */
+const withHttps = (url: string) => (/^[a-z][a-z0-9+.-]*:/i.test(url) || !/^[\w-]+(\.[\w-]+)+(\/|$)/.test(url) ? url : `https://${url}`);
+
 /** Puts a chosen picture in storage. Null when none was chosen. */
 export async function upload(db: any, photo?: string): Promise<{ url: string | null; error?: string }> {
   if (!photo) return { url: null };
@@ -62,7 +65,12 @@ export function readProfile(input: ProfileInput) {
   if (length < 10 || length > 240) errors.push(`The bio needs 10 to 240 words. It has ${length} now.`);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('This email address does not look right.');
   const socials: Record<string, string> = {};
-  for (const url of input.socials.map((u) => u.trim()).filter(Boolean)) {
+  for (const typed of input.socials.map((u) => u.trim()).filter(Boolean)) {
+    if (/\s/.test(typed)) {
+      errors.push('A social link cannot have spaces in it.');
+      continue;
+    }
+    const url = withHttps(typed);
     const key = platform(url);
     let name = key;
     for (let n = 2; socials[name]; n++) name = `${key}-${n}`;
@@ -78,7 +86,7 @@ export function readProfile(input: ProfileInput) {
     expertise,
     bio,
     email,
-    portfolio: input.portfolio.trim(),
+    portfolio: input.portfolio.trim() && withHttps(input.portfolio.trim()),
     socials,
   };
   return { profile, errors };
@@ -264,5 +272,5 @@ export async function resubmit(db: any, token: string, input: ProfileInput, now 
   const photo = await upload(db, input.photo);
   if (photo.error) return fail(photo.error);
   await must(db.from('member_submissions').update({ ...profile, ...(photo.url ? { photo_url: photo.url } : {}), asked_at: null }).eq('id', row.id));
-  return { ok: true };
+  return { ok: true, id: row.id };
 }

@@ -2,7 +2,7 @@
 
 import { saveStore } from '../admin/store';
 import { answerState, mergeAnswers, stillKept, withJoin } from './forms';
-import { site } from './site';
+import { site, joinClosed, type Site } from './site';
 import { getAdminSupabase } from '../supabase-admin';
 
 /** A saved list, or null if it was never saved (or cannot be read): pages then keep what they showed before. */
@@ -24,7 +24,9 @@ export function safeHtml(html: unknown): string {
   return esc(String(html ?? '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'))
     .replace(/&lt;(\/?)(p|b|i|u|em|strong|h2|h3|ul|ol|li|blockquote|br)(?:(?!&gt;)[\s\S])*?&gt;/gi, '<$1$2>')
     .replace(/&lt;a\s(?:(?!&gt;)[\s\S])*?href=&quot;(https?:\/\/(?:(?!&quot;)\S)+)&quot;(?:(?!&gt;)[\s\S])*?&gt;([\s\S]*?)&lt;\/a&gt;/gi, '<a href="$1" target="_blank" rel="noopener">$2</a>')
-    .replace(/&lt;\/?[a-z](?:(?!&gt;)[\s\S])*?&gt;/gi, '');
+    .replace(/&lt;\/?[a-z](?:(?!&gt;)[\s\S])*?&gt;/gi, '')
+    // A heading with nothing in it only leaves a gap.
+    .replace(/<(h2|h3)>(?:\s|<br>)*<\/\1>/gi, '');
 }
 
 export function blocksHtml(blocks: any[] = []): string {
@@ -40,6 +42,25 @@ export function blocksHtml(blocks: any[] = []): string {
 
 const published = (list: any[]) => list.filter((x) => x.status === 'published');
 const slugOf = (x: any) => `${String(x.title || x.caption || x.type).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}-${x.id}`;
+
+/** A button that opens the Join form reads Closed, in grey, while applications are closed. */
+const opensJoin = (x: any) => /(^|24fpsstudios\.com)\/join\/?($|\?|#)/.test(String(x.nt?.link ?? ''));
+const noticeButton = (x: any, s?: Site) => {
+  if (x.type !== 'notice' || !x.nt?.label || !webLink(x.nt.link)) return '';
+  if (s && opensJoin(x) && joinClosed(s)) return '<p><span class="btn-closed">Closed</span></p>';
+  return `<p><a href="${esc(webLink(x.nt.link))}">${esc(x.nt.label)}</a></p>`;
+};
+
+/** The sticky note on the home page: of the notices still up, the one that ends soonest. */
+export function notice(feed: any[], s: Site, now = new Date()) {
+  const today = now.toISOString().slice(0, 10);
+  const until = (x: any) => String((x.nt?.join ? s.close : x.nt?.until) || '9999-12-31');
+  const x = published(feed).filter((n) => n.type === 'notice' && until(n) >= today).sort((a, b) => until(a).localeCompare(until(b)))[0];
+  if (!x) return null;
+  const closed = opensJoin(x) && joinClosed(s);
+  const href = !closed && x.nt?.label && webLink(x.nt.link) ? webLink(x.nt.link) : `/feed/${x.slug || slugOf(x)}`;
+  return { href, text: esc(x.title || x.excerpt || ''), cta: closed ? 'Closed' : String((href.startsWith('/feed/') ? '' : x.nt?.label) || 'Read'), closed };
+}
 
 /** Feed items in the shape the feed pages already draw. */
 const formLink = (x: any, forms: any[]) => {
@@ -60,13 +81,13 @@ const eventFacts = (x: any) => {
   };
 };
 
-export function posts(feed: any[], forms: any[] = []) {
+export function posts(feed: any[], forms: any[] = [], s?: Site) {
   return published(feed)
     .map((x) => ({
       id: x.id, slug: (x.slug as string) || slugOf(x), title: String(x.title || x.caption || ''), excerpt: String(x.excerpt || ''),
       cover_image_url: picture(x.images?.[0]?.src) || null, category: String(x.type), featured: !!x.pin,
       author_name: String(x.author || '24fps'), read_minutes: null as number | null, published_at: x.date as string,
-      content_html: blocksHtml(x.body) + (x.images ?? []).slice(1).map((i: any) => blocksHtml([{ t: 'img', ...i }])).join('') + (webLink(x.link) ? blocksHtml([{ t: 'media', url: x.link, cap: 'See the original' }]) : '') + formLink(x, forms),
+      content_html: blocksHtml(x.body) + (x.images ?? []).slice(1).map((i: any) => blocksHtml([{ t: 'img', ...i }])).join('') + (webLink(x.link) ? blocksHtml([{ t: 'media', url: x.link, cap: 'See the original' }]) : '') + noticeButton(x, s) + formLink(x, forms),
       tags: [] as string[], event: eventFacts(x),
     }))
     .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)));
@@ -138,6 +159,8 @@ export async function addMessage(db: any, input: { name?: string; email?: string
   if (!name || !subject || !body) return { ok: false as const, error: 'Please fill in every field.' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: 'That email address does not look right.' };
   for (let attempt = 0; attempt < 3; attempt++) {
+    const blockedRow = (await db.from('admin_store').select('data').eq('key', 'blocked').maybeSingle()).data?.data;
+    const blocked = Array.isArray(blockedRow) && blockedRow.some((e: unknown) => String(e).toLowerCase() === String(input.email ?? '').trim().toLowerCase());
     const { data: row, error } = await db.from('admin_store').select('data, version').eq('key', 'messages').maybeSingle();
     if (error) throw new Error(error.message);
     const list: any[] = row?.data ?? [];
@@ -146,7 +169,7 @@ export async function addMessage(db: any, input: { name?: string; email?: string
       name, ini: name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), email, subject,
       at: now.toISOString(), when: 'Just now',
       date: now.toLocaleString('en-GB', { timeZone: 'Africa/Accra', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }),
-      state: 'new', read: false, handler: null, draft: null, body, replies: [], notes: [],
+      state: blocked ? 'spam' : 'new', read: false, handler: null, draft: null, body, replies: [], notes: [],
     };
     const result = await saveStore(db, null, 'messages', [message, ...list].slice(0, 500), row?.version ?? 0);
     if (result.ok) return { ok: true as const };

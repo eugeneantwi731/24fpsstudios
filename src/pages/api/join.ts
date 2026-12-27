@@ -1,8 +1,11 @@
+import { later } from '../../lib/crew/later';
+import { mail } from '../../lib/crew/mail';
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { rateLimit, clientIp, tooManyRequests } from '../../lib/rate-limit';
 
 import { siteDetails } from '../../lib/public/content';
+import { GRAD, gradProblem } from '../../lib/public/grad';
 import { joinClosed } from '../../lib/public/site';
 
 import { notifySoon } from '../../lib/admin/notify';
@@ -86,8 +89,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (status_type === 'student' && (typeof student_program !== 'string' || !student_program.trim())) {
     return jsonError(400, 'Program is required for students');
   }
-  if (status_type === 'student' && (typeof student_year !== 'string' || !/^20\d\d$/.test(student_year.trim()))) {
-    return jsonError(400, 'Graduation year is required for students');
+  const grad = ['student', 'alumni'].includes(status_type) ? String(student_year ?? '').trim() : '';
+  if (['student', 'alumni'].includes(status_type) && !GRAD.test(grad)) {
+    return jsonError(400, gradProblem(grad));
   }
   if (typeof why_join !== 'string' || !why_join.trim()) {
     return jsonError(400, 'Please tell us why you want to join');
@@ -117,7 +121,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         phone: phone?.trim() || null,
         status_type,
         student_program: status_type === 'student' ? student_program.trim() : null,
-        student_year: status_type === 'student' ? student_year.trim() : null,
+        student_year: grad || null,
         why_join: withExtras(why_join.trim(), checked.view?.extras ?? [], checked.answers ?? {}),
         heard_about,
         skills,
@@ -138,6 +142,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     if (checked.token) await keepBuilt(runtimeEnv, checked.view!.form.id, checked.token, {});
     await notifySoon(locals);
+    await later(locals, mail(runtimeEnv, 'app-received', { email: email.trim().toLowerCase(), first: full_name.trim().split(/\s+/)[0] }, {
+      who: status_type === 'student' ? `Student · graduating ${grad}` : status_type === 'alumni' ? 'Alumni' : 'Non-student', skills: (skills ?? []).join(', '), portfolio: portfolio?.trim() ?? '',
+    }));
 
     return new Response(JSON.stringify({ success: true, id: data.id }), {
       status: 201,

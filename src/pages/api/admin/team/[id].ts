@@ -2,6 +2,11 @@ import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../../lib/admin-auth';
 import { approve, askForChanges, removeMember, restoreMember, saveMember, saveSubmission, turnDown } from '../../../../lib/admin/team';
 import { gate, type Act } from '../../../../lib/admin/access';
+import { listAccounts } from '../../../../lib/crew/accounts';
+import { profileOwner } from '../../../../lib/crew/profile';
+import { setGrad } from '../../../../lib/admin/grad';
+import { later } from '../../../../lib/crew/later';
+import { mail } from '../../../../lib/crew/mail';
 import { profileInput } from '../../../../lib/admin/team-input';
 
 export const prerender = false;
@@ -25,7 +30,8 @@ export const POST: APIRoute = async ({ params, request, cookies, locals }) => {
     if (refused) return jsonError(403, refused);
   }
   const actions = {
-    approve: () => approve(db, admin, id, input(), String(form.get('mergeInto') ?? '') || undefined),
+    // A member's own change updates their profile and never makes a second one.
+    approve: async () => approve(db, admin, id, input(), String(form.get('mergeInto') ?? '') || await profileOwner(db, listAccounts, id)),
     'save-submission': () => saveSubmission(db, admin, id, input()),
     'turn-down': () => turnDown(db, admin, id),
     save: () => saveMember(db, admin, id, input(), form.get('shown') === 'on'),
@@ -36,5 +42,10 @@ export const POST: APIRoute = async ({ params, request, cookies, locals }) => {
   const action = actions[String(form.get('action')) as keyof typeof actions];
   if (!action) return jsonError(400, 'Unknown action.');
   const result = await action();
+  if (result.ok && form.has('grad') && ['save', 'approve'].includes(action_)) await setGrad(db, result.id ?? id, form.get('category') === 'faculty' ? '' : String(form.get('grad')));
+  if (result.ok && action_ === 'approve') {
+    const { data: live } = await db.from('members').select('name, email, slug').eq('id', result.id ?? id).maybeSingle();
+    if (live?.email) await later(locals, mail((locals as any).runtime?.env, 'profile-ok', { email: live.email, first: String(live.name).split(' ')[0] }, { slug: live.slug }));
+  }
   return result.ok ? jsonOk({ id: result.id }) : jsonError(400, result.error);
 };

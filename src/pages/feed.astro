@@ -8,6 +8,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { createClient } from '@supabase/supabase-js';
 import { BLOG_CATEGORIES } from '../lib/blog-utils';
 import { posts as feedPosts, saved } from '../lib/public/content';
+import { authors, withAuthor } from '../lib/public/authors';
 
 const runtimeEnv = (Astro.locals as any).runtime?.env;
 const supabaseUrl = runtimeEnv?.PUBLIC_SUPABASE_URL ?? import.meta.env.PUBLIC_SUPABASE_URL;
@@ -21,7 +22,8 @@ const { data: allPosts, error } = await supabase
   .order('published_at', { ascending: false });
 
 const feed = await saved((Astro.locals as any).runtime?.env, 'feed');
-const posts: any[] = feed ? feedPosts(feed) : allPosts || [];
+const writers = await authors((Astro.locals as any).runtime?.env);
+const posts: any[] = (feed ? feedPosts(feed) : allPosts || []).map((p: any) => withAuthor(p, writers));
 
 // The big top card is the post marked featured, otherwise the newest one.
 const top = posts.find((p) => p.featured) || posts[0] || null;
@@ -73,7 +75,7 @@ const arrow = '<svg aria-hidden="true"><use href="#fd-i-arrow"/></svg>';
               <p class="fd-label">{top.featured ? 'FEATURED' : 'LATEST ARTICLE'}{top.read_minutes ? ` · ${top.read_minutes} MIN READ` : ''}</p>
               <h2 class="fd-title">{top.title}</h2>
               {top.excerpt && <p class="fd-excerpt">{top.excerpt}</p>}
-              <div class="fd-by"><i>{initialsFor(top.author_name)}</i><span><b>{firstName(top.author_name)}</b> · {fmt(top.published_at)}</span><span class="fd-go">Read article <Fragment set:html={arrow} /></span></div>
+              <div class="fd-by"><i>{top.author_photo ? <img src={top.author_photo} alt="" /> : initialsFor(top.author_name)}</i><span><b>{firstName(top.author_name)}</b> · {fmt(top.published_at)}</span><span class="fd-go">Read article <Fragment set:html={arrow} /></span></div>
             </div>
           </div>
         </a>
@@ -108,7 +110,7 @@ const arrow = '<svg aria-hidden="true"><use href="#fd-i-arrow"/></svg>';
                     {p.read_minutes && <p class="fd-read">{p.read_minutes} min read</p>}
                     <h3 class="fd-title">{p.title}</h3>
                     {p.excerpt && <p class="fd-excerpt">{p.excerpt}</p>}
-                    <div class="fd-by"><i>{initialsFor(p.author_name)}</i><span><b>{firstName(p.author_name)}</b> · {fmt(p.published_at)}</span><span class="fd-go">Read <Fragment set:html={arrow} /></span></div>
+                    <div class="fd-by"><i>{p.author_photo ? <img src={p.author_photo} alt="" /> : initialsFor(p.author_name)}</i><span><b>{firstName(p.author_name)}</b> · {fmt(p.published_at)}</span><span class="fd-go">Read <Fragment set:html={arrow} /></span></div>
                   </div>
                 </div>
               </a>
@@ -126,6 +128,7 @@ const arrow = '<svg aria-hidden="true"><use href="#fd-i-arrow"/></svg>';
 
 <style is:global>
 .fd-feed{--pink:#E8386D;--teal-alt:#3FD3D5;--yellow:#F5C842;--purple:#9F6ACD;--grey:#888}
+.fd-by i img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .fd-feed a{color:inherit;text-decoration:none}.fd-feed button,.fd-feed input{font:inherit;color:inherit}.fd-feed button{background:none;border:0;cursor:pointer}
 /* one colour per post type, from the site's tag palette */
 .fd-t-article{--c:var(--pink);--tag-bg:#FFCCD9;--tag-fg:#C41E4A}

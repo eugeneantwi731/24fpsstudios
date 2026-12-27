@@ -1,0 +1,32 @@
+---
+// Expected graduation (or when they graduated): a month and a year, kept together
+// as YYYY-MM in one hidden field so the form scripts read a single value.
+const { id, name } = Astro.props;
+const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const now = new Date().getFullYear();
+const years = Array.from({ length: 30 }, (_, i) => now + 7 - i);
+---
+<div class="grad" data-grad={id}>
+  <select class="input" aria-label="Graduation month" data-grad-m><option value="">Month</option>{months.map((m, i) => <option value={String(i + 1).padStart(2, '0')}>{m}</option>)}</select>
+  <select class="input" aria-label="Graduation year" data-grad-y><option value="">Year</option>{years.map((y) => <option value={String(y)}>{y}</option>)}</select>
+  <input type="hidden" id={id} name={name} />
+</div>
+<style>
+  .grad{display:grid;grid-template-columns:3fr 2fr;gap:10px}
+  .grad select{width:100%;min-width:0;cursor:pointer;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%231A1A1A' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+</style>
+<script>
+  // Both halves or nothing: "?" says one half is missing, so the form can ask for it.
+  document.querySelectorAll<HTMLElement>('[data-grad]').forEach((box) => {
+    const month = box.querySelector<HTMLSelectElement>('[data-grad-m]')!, year = box.querySelector<HTMLSelectElement>('[data-grad-y]')!;
+    const out = box.querySelector<HTMLInputElement>('input[type="hidden"]')!;
+    const join = () => {
+      out.value = month.value && year.value ? `${year.value}-${month.value}` : month.value || year.value ? '?' : '';
+      out.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    month.addEventListener('change', join);
+    year.addEventListener('change', join);
+    // A form script filling the hidden value shows it in the two boxes.
+    out.addEventListener('grad:set', () => { const [y, m] = out.value.split('-'); year.value = y ?? ''; month.value = m ?? ''; });
+  });
+</script>
