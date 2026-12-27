@@ -4,6 +4,7 @@ import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
 import { adminByEmail } from '../../../lib/admin/both';
 import { openAdmin, openOther } from '../../../lib/admin/enter';
 import { adminHref } from '../../../lib/admin/routing';
+import { crewAccountFor, noteMemberTry } from '../../../lib/admin/member-try';
 import { authorizeUrl, claims, googleReady, idToken } from '../../../lib/crew/google';
 import { setup } from '../../../lib/crew/web';
 
@@ -35,7 +36,11 @@ export const GET: APIRoute = async (ctx) => {
   if (!email) return redirect(`${signIn}?google=failed`);
 
   const user = await adminByEmail(db, email);
-  if (!user) return redirect(`${signIn}?google=none`);
+  if (!user) {
+    const member = await crewAccountFor(db, email.toLowerCase());
+    if (member) await noteMemberTry(env, db, member);
+    return redirect(`${signIn}?google=none`);
+  }
   await openAdmin(ctx, user, ask.keep);
   await openOther(ctx, 'admin', { id: user.id, email }, true, ask.keep);
   return redirect(adminHref(url.hostname, '/'));

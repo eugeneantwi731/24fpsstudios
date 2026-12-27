@@ -5,7 +5,7 @@ import { stillOwed } from '../../src/lib/crew/events';
 
 describe('emails', () => {
   it('builds every kind from its own words, never leaking markup from what people typed', () => {
-    expect(KINDS.length).toBe(33);
+    expect(KINDS.length).toBe(34);
     for (const kind of KINDS) {
       const made = build(kind, { first: 'Ama', by: '<b>x</b>', title: 'Walk', lines: ['a'], count: 1, words: '<script>' });
       expect(made.subject).toBeTruthy();

@@ -11,12 +11,25 @@ const text = (v: unknown, max = 4000) => (typeof v === 'string' ? v.trim().slice
 const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function formLive(form: any, answers: number, now = new Date()): boolean {
-  // Members-only forms need Crew sign-in, which is not built yet: nobody else may answer them.
-  if (form?.status !== 'open' || form.who === 'members') return false;
+  if (form?.status !== 'open') return false;
   // Ghana keeps UTC all year: the closing day runs to midnight UTC.
   if (form.closeOn && now.toISOString().slice(0, 10) > form.closeOn) return false;
   return !(Number(form.limit) > 0 && answers >= Number(form.limit));
 }
+
+/** Why this person may not answer a members-only form. A personal link stands in for signing in. */
+export function memberGate(form: any, member: { id: string; alumni: boolean } | null, answers: any[], linked: boolean): 'signin' | 'alumni' | 'done' | null {
+  if (form?.who !== 'members' || linked) return null;
+  if (!member) return 'signin';
+  if (member.alumni && form.mAlumni === false) return 'alumni';
+  return form.mOnce && answers.some((r) => r.form === form.id && r.member === member.id) ? 'done' : null;
+}
+
+export const GATE_SAYS = {
+  signin: 'This form is for 24fps Crew members. Sign in to answer it.',
+  alumni: 'This form is for current members, not alumni.',
+  done: 'You have already answered this form. Thank you.',
+};
 
 /** A personal link works once, for 14 days, even when the form is closed. */
 export function linkOpens(form: any, token: string, answers: any[], now = new Date()): boolean {

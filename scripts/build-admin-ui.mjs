@@ -253,8 +253,6 @@ swap('const fa=on("[data-fa-toggle]");', 'const dupGo=on("[data-fa-goto]");if(du
 swap('document.getElementById("discard").addEventListener("click",()=>location.reload());', 'document.getElementById("discard").addEventListener("click",()=>window.discardSettings());');
 swap('drop:()=>b.classList.remove("show")}', 'drop:()=>window.discardSettings()}');
 
-// Members see none of this until Crew is built, so nothing claims to reach them.
-swap('<input type="radio" name="fm-who" data-f="who" value="members"\x24{f.who==="members"?" checked":""}>', '<input type="radio" name="fm-who" data-f="who" value="members" disabled title="Needs Crew sign-in, which is not built yet">');
 // The intro is cleaned without ever being run.
 swap('const box=document.createElement("div");box.innerHTML=h||"";const KEEP=', 'const box=new DOMParser().parseFromString(h||"","text/html").body;const KEEP=');
 

@@ -3,6 +3,7 @@ import { getAdminSupabase } from '../../../lib/supabase-admin';
 import { verifyPassword } from '../../../lib/auth';
 import { dropOldCookie, openAdmin, openOther } from '../../../lib/admin/enter';
 import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
+import { crewAccountFor, MEMBER_MESSAGE, noteMemberTry } from '../../../lib/admin/member-try';
 import { wasRemoved } from '../../../lib/admin/people';
 
 export const prerender = false;
@@ -47,6 +48,17 @@ export const POST: APIRoute = async (ctx) => {
     return new Response(JSON.stringify({ error: 'You no longer have access to the admin. Ask an admin if this is a mistake.' }), {
       status: 403, headers: { 'Content-Type': 'application/json' },
     });
+  }
+
+  // Their Crew password, on the admin: say where they belong. Only after the password checks out.
+  if (!user) {
+    const member = await crewAccountFor(supabase, username);
+    if (member?.passwordHash && await verifyPassword(password, member.passwordHash)) {
+      await noteMemberTry(runtimeEnv, supabase, member);
+      return new Response(JSON.stringify({ error: MEMBER_MESSAGE }), {
+        status: 403, headers: { 'Content-Type': 'application/json' },
+      });
+    }
   }
 
   if (!user || !valid) {

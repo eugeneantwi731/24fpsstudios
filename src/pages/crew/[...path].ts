@@ -92,5 +92,7 @@ export const GET: APIRoute = async (ctx) => {
     }
   }
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  return new Response(page.replace('</head>', () => `<script>${notice}</script><script>${more}</script></head>`).replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  // Someone signed in is sent the page with the sign-in screen already put away, so it never flashes.
+  const shell = data.signedIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page;
+  return new Response(shell.replace('</head>', () => `<script>${notice}</script><script>${more}</script></head>`).replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 };

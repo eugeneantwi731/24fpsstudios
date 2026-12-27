@@ -23,7 +23,7 @@ export type Audience = Awaited<ReturnType<typeof audience>>;
 const PUSH_KEY: Record<string, string> = {
   challenge: 'challenges', due: 'deadlines', feedback: 'feedback', again: 'feedback', announcement: 'announcements', 'ann-comment': 'anncomments',
   chat: 'chat', 'work-in': 'work', 'prod-added': 'prod', 'prod-task': 'prod', 'prod-due': 'prod', 'prod-review': 'prod', 'prod-back': 'prod', 'prod-ok': 'prod',
-  'prod-lead': 'prod', 'dues-receipt': 'dues', 'dues-remind': 'dues', 'dues-claim': 'dues', 'dues-declined': 'dues', 'dues-cash': 'dues',
+  'prod-lead': 'prod', 'dues-receipt': 'dues', 'dues-remind': 'dues', 'dues-claim': 'dues', 'dues-declined': 'dues', 'dues-cash': 'dues', 'grad-soon': 'grad',
 };
 
 export async function tell(env: any, db: any, who: Audience, id: string | number | undefined, kind: string, data: Record<string, any>) {
@@ -34,7 +34,7 @@ export async function tell(env: any, db: any, who: Audience, id: string | number
   const made = build(kind, { first, ...data });
   await Promise.all([
     mail(env, kind, { email: account.email, first, account }, data),
-    account.prefs?.push?.[PUSH_KEY[kind]] ? push(env, db, account.id, { title: made.subject, url: `/#${kind.startsWith('dues') ? 'dues' : kind.startsWith('prod') ? 'productions' : kind === 'chat' ? 'messages' : kind.startsWith('ann') ? 'home' : 'classroom'}` }) : undefined,
+    account.prefs?.push?.[PUSH_KEY[kind]] ? push(env, db, account.id, { title: made.subject, url: `/#${kind.startsWith('dues') ? 'dues' : kind.startsWith('prod') ? 'productions' : kind === 'chat' ? 'messages' : kind.startsWith('ann') || kind === 'grad-soon' ? 'home' : 'classroom'}` }) : undefined,
   ]);
 }
 

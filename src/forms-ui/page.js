@@ -3,7 +3,7 @@ import { setup } from './render.js';
 import { wire, robotCheck } from './fields.js';
 import { pageErrors } from '../lib/public/forms';
 
-const { form, token, robotKey } = JSON.parse(document.getElementById('data').textContent);
+const { form, token, robotKey, gate, fill } = JSON.parse(document.getElementById('data').textContent);
 const { fsThanks, fmIntroHtml, fmPv, esc, fsSections, fsShown, stkSvg, fmVal, fmPrivacy, fsWords, font, FS_STAMP, fmBan } = setup();
 const box = document.getElementById('form'), note = document.getElementById('note');
 let done = false, busy = false, page = 0;
@@ -23,6 +23,7 @@ const robot = robotCheck(robotKey);
 function draw() {
   const at = document.activeElement?.id;
   if (done) box.innerHTML = fsThanks(form);
+  else if (gate) box.innerHTML = `<div class="fsx-end${fmBan(form) ? ' ban' : ''}">${stkSvg(form) || `<h2>${esc(form.title)}</h2>`}${fmBan(form) ? `<h2>${esc(form.title)}</h2>` : ''}<p>${esc(gate.says)}</p>${gate.href ? `<div class="fsx-strip"><a class="fsx-send" style="text-decoration:none" href="${esc(gate.href)}">Sign in to Crew${ARROW}</a></div>` : ''}</div>`;
   else if (form.status === 'closed') box.innerHTML = `<div class="fsx-end closed${fmBan(form) ? ' ban' : ''}"><div class="fsx-shut">${stkSvg(form) || `<h2>${esc(form.title)}</h2>`}${FS_STAMP}</div>${fmBan(form) ? `<h2>${esc(form.title)}</h2>` : ''}<p>${esc(form.closedMsg)}</p></div>`;
   else if (pages().length > 1) box.innerHTML = paged(pages());
   else box.innerHTML = `${top()}${fsSections(form)}<div class="fsx-strip">${sendButton()}</div><p class="fsx-priv">${fmPrivacy(form)}</p>`;
@@ -30,6 +31,11 @@ function draw() {
 }
 
 const values = wire({ box, form, R: { fmPv, fsShown, fsWords }, draw, note, upload: { slug: form.slug, token }, onSend: send });
+
+if (fill) for (const q of form.fields) {
+  if (q.type === 'name') fmPv[q.id] = { first: fill.first, last: fill.last };
+  if (q.type === 'email') fmPv[q.id] = fill.email;
+}
 
 function showErrors(errors) {
   // Go to the first page that has something to put right.

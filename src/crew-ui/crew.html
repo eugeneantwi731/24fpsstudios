@@ -2970,7 +2970,8 @@ body.sc-full [data-view="showcase"]{margin:0;padding:0}
 .bk-up:hover{box-shadow:0 0 0 1.5px var(--black)}
 .bk-up:focus-within{box-shadow:0 0 0 2px var(--black)}
 .bk-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.bk-p-idp .bk-stage canvas{width:auto;max-width:100%;max-height:calc(100vh - 390px);min-height:420px;border-radius:16px}.bk-p-qr .bk-stage canvas{width:100%;max-width:360px;border-radius:18px;box-shadow:0 14px 34px -18px rgba(26,26,26,.4)}.bk-side{margin:0}.bk-sw{display:inline-flex;align-items:center;gap:10px;padding:6px 2px;border:0;background:none;cursor:pointer;font:800 14px "Raleway",sans-serif;color:#1A1A1A}.bk-sw i{position:relative;width:46px;height:26px;border-radius:99px;background:#D92C62;transition:background .2s}.bk-sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.bk-sw[aria-checked="true"] i::after{transform:translateX(20px)}.bk-sw[aria-checked="false"] span:last-child,.bk-sw[aria-checked="true"] span:first-child{color:#8A8791}
+.bk-fmt .bk-rt{border:1px solid #E6E3EA;border-radius:14px;overflow:hidden;background:#fff}.bk-rtb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid #EEECF1}.bk-rtb button{width:34px;height:32px;border:0;border-radius:8px;background:none;display:grid;place-items:center;cursor:pointer;font:700 14px "Raleway",sans-serif;color:#1A1A1A}.bk-rtb button:hover{background:#F4F2F6}.bk-rtb .i{width:18px;height:18px}.bk-rtb span{width:1px;height:18px;margin:0 5px;background:#E6E3EA}.bk-rte{min-height:220px;max-height:420px;overflow:auto;padding:12px 14px;outline:none;font:500 15px/1.6 "Raleway",sans-serif}.bk-rte ul,.bk-rte ol{padding-left:24px}.bk-rte:empty::before{content:attr(data-ph);color:#9A97A2}
+.bk-face{justify-self:center;display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:#ECEAF0}.bk-face button{min-width:92px;padding:9px 18px;border:0;border-radius:99px;background:none;cursor:pointer;font:800 14px "Raleway",sans-serif;color:#6B6773}.bk-face button[aria-pressed="true"]{background:#1A1A1A;color:#fff}.bk-p-id.bk-p-id .bk-stage canvas{width:auto;height:auto;min-height:0}.bk-p-id.bk-p-idp .bk-stage canvas{max-width:min(100%,360px)}
 .bk-msg{margin:0;font-size:13.5px;font-weight:700;color:#B4123E}
 .bk-prev{position:sticky;top:96px;display:grid;gap:14px}
 .bk-stage{display:grid;place-items:center;padding:28px;border-radius:22px;background:#ECEAF0;box-shadow:inset 0 0 0 1px var(--line)}
@@ -6357,36 +6358,39 @@ async function bkDrawPost(cv,o){const [W,H]=BK_SIZES[o.size];cv.width=W;cv.heigh
 }
 // ── certificates (A4 landscape) ──
 const BK_CERT={participation:"Participation",completion:"Completion",appreciation:"Appreciation",achievement:"Achievement"};
+const BK_CERT_WHY={participation:"For taking an active part in the work of 24fps, and bringing ideas, time and effort to the team.",completion:"For completing the work set by 24fps with care and commitment.",appreciation:"In thanks for the time, skill and support given to 24fps.",achievement:"For outstanding work that raised the standard at 24fps."};
 async function bkDrawCert(cv,o){const W=2339,H=1654;cv.width=W;cv.height=H;const x=cv.getContext("2d");await bkFonts();const logo=await bkImg(BK_ASSET.stacked);const ac=BK_MC[o.col]||BK_MC.pink;
   x.fillStyle="#F8F5F5";x.fillRect(0,0,W,H);
+  bkDissolve(x,W,0,1000,"#1A1A1A",.045,11,W,H);bkDissolve(x,0,H,850,"#1A1A1A",.035,23,W,H);
   const cols=["#E8386D","#3FD3D5","#F5C842","#9F6ACD"];cols.forEach((c,i)=>{x.fillStyle=c;x.fillRect(i*W/4,0,W/4+1,28);x.fillRect(i*W/4,H-28,W/4+1,28)});
-  x.strokeStyle="#1A1A1A";x.lineWidth=6;bkRR(x,90,110,W-180,H-220,40);x.stroke();
+  x.strokeStyle="#1A1A1A";x.lineWidth=6;bkRR(x,90,110,W-180,H-220,40);x.stroke();x.strokeStyle=ac;x.lineWidth=3;bkRR(x,116,136,W-232,H-272,28);x.stroke();
   bkSpark(x,250,300,30,"#9F6ACD");bkSpark(x,W-260,330,24,"#F5C842");bkSpark(x,W-330,H-330,18,"#3FD3D5");bkSpark(x,300,H-360,16,"#E8386D");
-  bkLogoBox(x,logo,W/2,170,210,"center");x.textAlign="center";
-  x.fillStyle="#1A1A1A";x.font='150px "Luckiest Guy"';x.fillText("CERTIFICATE",W/2,555);
-  x.fillStyle=ac;x.font="800 46px Raleway, Arial, sans-serif";bkTrack(x,("of "+BK_CERT[o.t]).toUpperCase(),W/2,640,10,"center");
-  x.fillStyle="#55525C";x.font="600 42px Raleway, Arial, sans-serif";x.fillText("This is presented to",W/2,760);
+  bkLogoBox(x,logo,W/2,158,184,"center");x.textAlign="center";
+  x.fillStyle="#1A1A1A";x.font="900 40px Raleway, Arial, sans-serif";x.fillText("24fps Animation Club",W/2,398);
+  x.fillStyle="#1A1A1A";x.font='150px "Luckiest Guy"';x.fillText("CERTIFICATE",W/2,580);
+  x.fillStyle=ac;x.font="800 46px Raleway, Arial, sans-serif";bkTrack(x,("of "+BK_CERT[o.t]).toUpperCase(),W/2,664,10,"center");
+  x.fillStyle="#55525C";x.font="600 42px Raleway, Arial, sans-serif";x.fillText("This is presented to",W/2,772);
   const nm=o.name||"Recipient name";x.fillStyle="#1A1A1A";const fs=bkFit(x,nm,"900 $px Raleway, Arial, sans-serif",120,W-700,60);x.fillText(nm,W/2,900);
   const nw=Math.min(x.measureText(nm).width+80,W-600);x.strokeStyle=ac;x.lineWidth=12;x.lineCap="round";x.beginPath();x.moveTo(W/2-nw/2,945);x.quadraticCurveTo(W/2,925,W/2+nw/2,938);x.stroke();
-  x.fillStyle="#1A1A1A";x.font="600 42px Raleway, Arial, sans-serif";bkWrap(x,o.reason||"",W-900).slice(0,3).forEach((l,i)=>x.fillText(l,W/2,1050+i*60));
+  x.fillStyle="#1A1A1A";x.font="600 42px Raleway, Arial, sans-serif";bkWrap(x,o.reason||BK_CERT_WHY[o.t],W-900).slice(0,3).forEach((l,i)=>x.fillText(l,W/2,1050+i*60));
   const sig=[[o.s1n,o.s1r],[o.s2n,o.s2r]].filter(s=>s[0]);const sy=H-330;
   const pos=sig.length===2?[W*.27,W*.73]:[W*.27];
   sig.forEach((s,i)=>{const cx=pos[i];x.strokeStyle="#1A1A1A";x.lineWidth=3;x.beginPath();x.moveTo(cx-260,sy);x.lineTo(cx+260,sy);x.stroke();
     x.fillStyle="#1A1A1A";x.font="800 38px Raleway, Arial, sans-serif";x.fillText(s[0],cx,sy+56);x.fillStyle="#6B6773";x.font="600 32px Raleway, Arial, sans-serif";x.fillText(s[1]||"",cx,sy+100)});
   const dx=sig.length===2?W/2:W*.73;x.fillStyle="#1A1A1A";x.font="800 38px Raleway, Arial, sans-serif";x.fillText(o.date||bkToday(),dx,sy+56);x.fillStyle="#6B6773";x.font="600 32px Raleway, Arial, sans-serif";x.fillText("Date",dx,sy+100);
-  if(sig.length===2){}x.textAlign="left"}
+  x.strokeStyle="#1A1A1A";x.lineWidth=3;x.beginPath();x.moveTo(dx-(sig.length===2?190:260),sy);x.lineTo(dx+(sig.length===2?190:260),sy);x.stroke();x.textAlign="left"}
 
 // ── letterhead (A4, printed from the browser) ──
 function bkLetterHtml(o){const p=s=>esc(s||"").replace(/\n/g,"<br>");
   return `<div class="bk-lh"><header><img src="${BK_ASSET.stacked}" alt="24fps"><div><b>24fps</b><span>Faculty of Arts<br>Department of Communication Design<br>KNUST, Kumasi</span></div></header>
   <i class="bk-lh-band"><s></s><s></s><s></s><s></s></i>
-  <main>${!(o.body||o.to||o.subj)?"":`${o.date?`<p class="bk-lh-d">${p(o.date)}</p>`:""}${o.to?`<p>${p(o.to)}</p>`:""}${o.subj?`<p class="bk-lh-s">${p(o.subj)}</p>`:""}${o.body?o.body.split(/\n{2,}/).map(x=>`<p>${p(x)}</p>`).join(""):""}
+  <main>${!(o.body||o.to||o.subj)?"":`${o.date?`<p class="bk-lh-d">${p(o.date)}</p>`:""}${o.to?`<p>${p(o.to)}</p>`:""}${o.subj?`<p class="bk-lh-s">${p(o.subj)}</p>`:""}${o.body?`<div class="bk-lh-body">${o.body}</div>`:""}
   ${o.sn?`<p class="bk-lh-sig">${p(o.close||"Yours faithfully,")}<br><br><br><b>${p(o.sn)}</b><br>${p(o.sr)}</p>`:""}`}</main>
   <footer>info@24fpsstudios.com · 24fpsstudios.com</footer></div>`}
 const BK_LH_CSS=`.bk-lh{position:relative;width:210mm;min-height:297mm;padding:16mm 20mm 26mm;box-sizing:border-box;background:#fff;font:500 11pt/1.55 Raleway,Arial,sans-serif;color:#1A1A1A}
 .bk-lh header{display:flex;align-items:center;gap:5mm}.bk-lh header img{height:22mm}.bk-lh header b{display:block;font-size:16pt;font-weight:900}.bk-lh header span{font-size:9.5pt;font-weight:600;color:#55525C;line-height:1.4}
 .bk-lh-band{display:flex;height:2.2mm;margin:6mm 0 10mm;border-radius:2mm;overflow:hidden}.bk-lh-band s{flex:1}.bk-lh-band s:nth-child(1){background:#E8386D}.bk-lh-band s:nth-child(2){background:#3FD3D5}.bk-lh-band s:nth-child(3){background:#F5C842}.bk-lh-band s:nth-child(4){background:#9F6ACD}
-.bk-lh main p{margin:0 0 4.5mm}.bk-lh-d{text-align:right}.bk-lh-s{font-weight:800;text-decoration:underline;text-underline-offset:1.2mm}.bk-lh-sig{margin-top:8mm!important}
+.bk-lh main{display:block;margin:0;padding:0;max-width:none}.bk-lh main p{margin:0 0 4.5mm}.bk-lh-body{margin:0 0 4.5mm}.bk-lh-body div{margin:0}.bk-lh-body ul,.bk-lh-body ol{margin:2mm 0;padding-left:7mm}.bk-lh-body li{margin:0 0 1mm}.bk-lh-d{text-align:right}.bk-lh-s{font-weight:800;text-decoration:underline;text-underline-offset:1.2mm}.bk-lh-sig{margin-top:8mm!important}
 .bk-lh footer{position:absolute;left:20mm;right:20mm;bottom:12mm;padding-top:3mm;border-top:.3mm solid #ECEAF0;font-size:9pt;font-weight:700;color:#6B6773;text-align:center}`;
 
 // print a page through a hidden frame, so nothing opens in a new tab
@@ -6403,6 +6407,15 @@ const bkCan=()=>cwCan();
 const bkField=(id,t,inner)=>`<div class="bk-f"><label for="${id}">${t}</label>${inner}</div>`;
 const bkIn=(id,t,v,ph)=>bkField(id,t,`<label class="box"><input id="${id}" value="${esc(v||"")}" placeholder="${esc(ph||"")}" autocomplete="off"></label>`);
 const bkTa=(id,t,v,ph,rows)=>bkField(id,t,`<label class="box bk-ta"><textarea id="${id}" rows="${rows||4}" placeholder="${esc(ph||"")}">${esc(v||"")}</textarea></label>`);
+// the letter keeps its formatting: the same few tools as a word processor
+const BK_FMT=[["bold","Bold","<b>B</b>"],["italic","Italic","<i>I</i>"],["underline","Underline","<u>U</u>"],null,["insertUnorderedList","Bulleted list",'<svg class="i"><use href="#f-ul"/></svg>'],["insertOrderedList","Numbered list",'<svg class="i"><use href="#f-ol"/></svg>'],null,["justifyLeft","Align left",[14,9,14,9]],["justifyCenter","Centre",[14,10,14,10]],["justifyRight","Align right",[14,9,14,9]],["justifyFull","Justify",[14,14,14,14]]];
+const bkAlign=(k,w)=>`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${w.map((n,i)=>`<rect x="${k==="justifyCenter"?8-n/2:k==="justifyRight"?15-n:1}" y="${2+i*3.6}" width="${n}" height="1.6" rx=".8" fill="currentColor"/>`).join("")}</svg>`;
+const bkEd=(id,t,v,ph)=>`<div class="bk-f bk-fmt"><span class="lab" id="${id}-l">${t}</span><div class="bk-rt"><div class="bk-rtb" role="toolbar" aria-label="Formatting">${BK_FMT.map(f=>f?`<button type="button" data-bk-fmt="${f[0]}" aria-label="${f[1]}" title="${f[1]}">${Array.isArray(f[2])?bkAlign(f[0],f[2]):f[2]}</button>`:'<span></span>').join("")}</div><div class="bk-rte" id="${id}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="${id}-l" data-ph="${esc(ph)}">${v||""}</div></div></div>`;
+// only words, lists and alignment survive: what is pasted in brings nothing else
+function bkClean(html){const box=document.createElement("div");box.innerHTML=html;const KEEP={B:"b",STRONG:"b",I:"i",EM:"i",U:"u",UL:"ul",OL:"ol",LI:"li",DIV:"div",P:"div",BR:"br"};
+  const walk=n=>{if(n.nodeType===3)return document.createTextNode(n.textContent);if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.tagName))return null;const tag=KEEP[n.tagName],out=tag?document.createElement(tag):document.createDocumentFragment();
+    if(tag&&/^(left|center|right|justify)$/.test(n.style.textAlign))out.style.textAlign=n.style.textAlign;n.childNodes.forEach(c=>{const k=walk(c);if(k)out.appendChild(k)});return out};
+  const done=document.createElement("div");box.childNodes.forEach(c=>{const k=walk(c);if(k)done.appendChild(k)});return done.textContent.trim()?done.innerHTML:""}
 const bkSel=(id,t,opts,v)=>bkField(id,t,`<div class="box"><select id="${id}" aria-label="${esc(t)}">${opts.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(v)?" selected":""}>${esc(l)}</option>`).join("")}</select></div>`);
 const bkPeople=()=>MEMBERS.filter(m=>m.shown!==false).slice().sort((a,b)=>tmName(a).localeCompare(tmName(b))).map(m=>[m.id,tmName(m)]);
 // photo for a card or post: pick the profile photo or another one. Another photo goes through the same square cropper as the profile,
@@ -6434,7 +6447,7 @@ function bkBrandHtml(){
    <div class="bk-font"><p style="font:44px/1.1 'Gochi Hand'">Gochi Hand</p><p>Handwritten notes and captions.</p><a class="peek" href="https://fonts.google.com/specimen/Gochi+Hand" target="_blank" rel="noopener">Get it from Google Fonts</a></div>
   </div></section>`}
 
-function bkWork(form,actions,prevCls){return `<div class="bk-work"><section class="panel bk-form">${form}<p class="bk-msg" role="status" hidden></p></section><section class="bk-prev ${prevCls||""}"><div class="bk-stage"></div><div class="bk-acts">${actions}</div></section></div>`}
+function bkWork(form,actions,prevCls,under){return `<div class="bk-work"><section class="panel bk-form">${form}<p class="bk-msg" role="status" hidden></p></section><section class="bk-prev ${prevCls||""}"><div class="bk-stage"></div>${under||""}<div class="bk-acts">${actions}</div></section></div>`}
 
 function bkFormHtml(){const me=bkMe(),can=bkCan();
   if(bkTab==="qr"){const o=BK.qr||(BK.qr={url:"https://24fpsstudios.com",label:""});
@@ -6443,9 +6456,8 @@ function bkFormHtml(){const me=bkMe(),can=bkCan();
   if(bkTab==="id"){const m=MEMBERS.find(z=>z.id===BK.id.mid)||me;BK.id.mid=m&&m.id;if(!m)return `<div class="panel"><p class="empty">You need a Team page profile to make an ID card.</p></div>`;
     return bkWork(`${can?bkSel("bk-id-m","Card for",bkPeople(),m.id):`<div class="bk-f"><span class="lab">Card for</span><p class="bk-who">${esc(tmName(m))}</p></div>`}
       <div class="bk-f"><span class="lab">Shape</span><div class="sk-seg" role="radiogroup" aria-label="Shape"><button type="button" role="radio" data-bk-shape="landscape" aria-checked="${BK.id.layout!=="portrait"}">Landscape card</button><button type="button" role="radio" data-bk-shape="portrait" aria-checked="${BK.id.layout==="portrait"}">Lanyard badge</button></div></div>
-      <div class="bk-f"><span class="lab">Photo</span>${bkPh(BK.id.photo,m,"id",BK.id.use)}</div>
-      <button type="button" class="bk-side bk-sw" role="switch" aria-checked="${BK.id.side==="back"}" aria-label="Show the back of the card" data-bk-side="${BK.id.side==="back"?"front":"back"}"><span>Front</span><i></i><span>Back</span></button>`,
-      `<button type="button" class="btn2 ghost" data-bk-id-dl><svg class="i"><use href="#dl"/></svg>Download both sides</button><button type="button" class="btn2 pink" data-bk-id-print>Print the card</button>`,BK.id.layout==="portrait"?"bk-p-id bk-p-idp":"bk-p-id")}
+      <div class="bk-f"><span class="lab">Photo</span>${bkPh(BK.id.photo,m,"id",BK.id.use)}</div>`,
+      `<button type="button" class="btn2 ghost" data-bk-id-dl><svg class="i"><use href="#dl"/></svg>Download both sides</button><button type="button" class="btn2 pink" data-bk-id-print>Print the card</button>`,BK.id.layout==="portrait"?"bk-p-id bk-p-idp":"bk-p-id",`<div class="bk-face" role="group" aria-label="Side of the card">${[["front","Front"],["back","Back"]].map(([k,l])=>`<button type="button" data-bk-side="${k}" aria-pressed="${BK.id.side===k}">${l}</button>`).join("")}</div>`)}
   if(bkTab==="sig"){const m=(BK.sig.mid==="team"?null:MEMBERS.find(z=>z.id===BK.sig.mid))||(BK.sig.mid==="team"?null:me);if(BK.sig.mid==null)BK.sig.mid=me?me.id:"team";
     const team=BK.sig.mid==="team";const s=BK.sig.d||(BK.sig.d=team?{name:"The 24fps team",role:"",email:"info@24fpsstudios.com",phone:""}:{name:m?tmName(m):"",role:m?m.role:"",email:m&&m.email||"",phone:""});
     return bkWork(`${can?bkSel("bk-sig-m","Signature for",[["team","The 24fps team"]].concat(bkPeople()),BK.sig.mid):""}${bkIn("bk-sig-n","Name",s.name)}${bkIn("bk-sig-r","Role",s.role,"For example, Animation lead")}${bkIn("bk-sig-e","Email",s.email)}${bkIn("bk-sig-p","Phone",s.phone,"Leave empty to hide it")}`,
@@ -6453,10 +6465,10 @@ function bkFormHtml(){const me=bkMe(),can=bkCan();
   if(bkTab==="social")return soEditorHtml();
   if(bkTab==="sticker")return skEditorHtml();
   if(bkTab==="cert"&&can){const o=BK.cert;if(o.s1n==null){o.s1n=ME.name||"";o.s1r=(bkMe()&&bkMe().role)||"";o.date=bkToday()}
-    return bkWork(`${bkSel("bk-ce-t","Certificate of",Object.entries(BK_CERT),o.t)}${bkSel("bk-ce-c","Accent",[["pink","Pink"],["teal","Teal"],["yellow","Yellow"],["purple","Purple"]],o.col)}${bkSel("bk-ce-m","Recipient",[["","Type a name below"]].concat(bkPeople()),o.mid||"")}${bkIn("bk-ce-n","Name on the certificate",o.name)}${bkTa("bk-ce-r","For",o.reason,"For taking part in the 2026 Showreel Challenge",3)}${bkIn("bk-ce-d","Date",o.date)}${bkIn("bk-ce-s1n","First signature, name",o.s1n)}${bkIn("bk-ce-s1r","First signature, role",o.s1r)}${bkIn("bk-ce-s2n","Second signature, name",o.s2n,"Optional")}${bkIn("bk-ce-s2r","Second signature, role",o.s2r)}`,
+    return bkWork(`${bkSel("bk-ce-t","Certificate of",Object.entries(BK_CERT),o.t)}${bkSel("bk-ce-c","Accent",[["pink","Pink"],["teal","Teal"],["yellow","Yellow"],["purple","Purple"]],o.col)}${bkSel("bk-ce-m","Recipient",[["","Type a name below"]].concat(bkPeople()),o.mid||"")}${bkIn("bk-ce-n","Name on the certificate",o.name)}${bkTa("bk-ce-r","For",o.reason,"Leave empty to use our own wording",3)}${bkIn("bk-ce-d","Date",o.date)}${bkIn("bk-ce-s1n","First signature, name",o.s1n)}${bkIn("bk-ce-s1r","First signature, role",o.s1r)}${bkIn("bk-ce-s2n","Second signature, name",o.s2n,"Optional")}${bkIn("bk-ce-s2r","Second signature, role",o.s2r)}`,
       `<button type="button" class="btn2 ghost" data-bk-ce-dl><svg class="i"><use href="#dl"/></svg>Download PNG</button><button type="button" class="btn2 pink" data-bk-ce-print>Print or save as PDF</button>`,"bk-p-cert")}
   if(bkTab==="letter"&&can){const o=BK.letter;if(o.sn==null){o.sn=ME.name||"";o.sr=(bkMe()&&bkMe().role)||"";o.date=bkToday();o.close="Yours faithfully,"}
-    return bkWork(`${bkIn("bk-lt-d","Date",o.date)}${bkTa("bk-lt-to","To",o.to,"The Head of Department\nDepartment of Communication Design\nKNUST, Kumasi",3)}${bkIn("bk-lt-s","Subject",o.subj)}${bkTa("bk-lt-b","Letter",o.body,"Leave everything empty to print a blank letterhead",9)}${bkIn("bk-lt-c","Closing",o.close)}${bkIn("bk-lt-sn","Signed by",o.sn)}${bkIn("bk-lt-sr","Role",o.sr)}`,
+    return bkWork(`${bkIn("bk-lt-d","Date",o.date)}${bkTa("bk-lt-to","To",o.to,"The Head of Department\nDepartment of Communication Design\nKNUST, Kumasi",3)}${bkIn("bk-lt-s","Subject",o.subj)}${bkEd("bk-lt-b","Letter",o.body,"Leave everything empty to print a blank letterhead")}${bkIn("bk-lt-c","Closing",o.close)}${bkIn("bk-lt-sn","Signed by",o.sn)}${bkIn("bk-lt-sr","Role",o.sr)}`,
       `<button type="button" class="btn2 pink" data-bk-lt-print>Print or save as PDF</button>`,"bk-p-letter")}
   return ""}
 
@@ -6465,7 +6477,7 @@ function bkRead(){const v=bkVal;
   if(bkTab==="sig"&&BK.sig.d)Object.assign(BK.sig.d,{name:v("bk-sig-n"),role:v("bk-sig-r"),email:v("bk-sig-e"),phone:v("bk-sig-p")});
   if(bkTab==="social"){const o=BK.social;[["title","bk-so-ti"],["body","bk-so-b"],["kind","bk-so-k"],["date","bk-so-d"],["time","bk-so-tm"],["place","bk-so-pl"],["week","bk-so-w"],["due","bk-so-du"]].forEach(([k,id])=>{if(document.getElementById(id))o[k]=v(id)})}
   if(bkTab==="cert"){const o=BK.cert;[["name","bk-ce-n"],["reason","bk-ce-r"],["date","bk-ce-d"],["s1n","bk-ce-s1n"],["s1r","bk-ce-s1r"],["s2n","bk-ce-s2n"],["s2r","bk-ce-s2r"]].forEach(([k,id])=>o[k]=v(id))}
-  if(bkTab==="letter"){const o=BK.letter;const raw=id=>{const e=document.getElementById(id);return e?e.value:""};Object.assign(o,{date:v("bk-lt-d"),to:raw("bk-lt-to").trim(),subj:v("bk-lt-s"),body:raw("bk-lt-b").trim(),close:v("bk-lt-c"),sn:v("bk-lt-sn"),sr:v("bk-lt-sr")})}}
+  if(bkTab==="letter"){const o=BK.letter;const raw=id=>{const e=document.getElementById(id);return e?e.value:""};Object.assign(o,{date:v("bk-lt-d"),to:raw("bk-lt-to").trim(),subj:v("bk-lt-s"),body:bkClean(document.getElementById("bk-lt-b")?.innerHTML||""),close:v("bk-lt-c"),sn:v("bk-lt-sn"),sr:v("bk-lt-sr")})}}
 
 let bkSeq=0;
 async function bkPreview(){const st=document.querySelector("#bk-main .bk-stage");if(!st||bkTab==="sticker")return;const n=++bkSeq;
@@ -6492,7 +6504,8 @@ function bkDraw(){const box=document.getElementById("bk-main");if(!box)return;co
 document.addEventListener("click",async e=>{const b=e.target.closest("#bk-main [data-bk-tab],#bk-main button,#bk-main [data-bk-copy]");if(!b||b.closest(".sk-ed:not(.so-ed)")&&!b.dataset.bkTab)return;
   if(b.dataset.bkTab){bkRead();bkTab=b.dataset.bkTab;bkDraw();return}
   if(b.dataset.bkShape){BK.id.layout=b.dataset.bkShape;bkDraw();return}
-  if(b.dataset.bkSide){BK.id.side=b.dataset.bkSide;const back=BK.id.side==="back";b.dataset.bkSide=back?"front":"back";b.setAttribute("aria-checked",back);bkPreview();return}
+  if(b.dataset.bkFmt){const ed=document.getElementById("bk-lt-b");if(!ed.contains(getSelection().anchorNode))ed.focus();document.execCommand(b.dataset.bkFmt);bkRead();bkSoon();return}
+  if(b.dataset.bkSide){BK.id.side=b.dataset.bkSide;document.querySelectorAll("#bk-main [data-bk-side]").forEach(x=>x.setAttribute("aria-pressed",x===b));bkPreview();return}
   if(b.dataset.bkCopy){try{await navigator.clipboard.writeText(b.dataset.bkCopy);const em=b.querySelector("em");em.textContent="Copied";setTimeout(()=>em.textContent="Copy",1400)}catch(_){}return}
   if(b.dataset.bkSvg){bkDl(BK_ASSET[b.dataset.bkSvg],b.dataset.n+".svg");return}
   if(b.dataset.bkPng){bkSvgPng(BK_ASSET[b.dataset.bkPng],2000,b.dataset.n+".png");return}
@@ -6510,6 +6523,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#bk-main [
     bkPrint(`<img src="${c.toDataURL()}">`,`img{display:block;width:297mm;height:210mm}`,"A4 landscape");return}
   if(b.hasAttribute("data-bk-lt-print")){bkRead();bkPrint(bkLetterHtml(BK.letter),BK_LH_CSS,"A4 portrait");return}
 });
+// pressing a formatting button must not lose the words that are selected
+document.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest("#bk-main [data-bk-fmt]"))e.preventDefault()});
 document.addEventListener("input",e=>{if(!e.target.closest("#bk-main .bk-form")||bkTab==="sticker")return;if(e.target.type==="file")return;bkRead();bkSoon()});
 document.addEventListener("change",e=>{const t=e.target;if(!t.closest||!t.closest("#bk-main"))return;
   if(t.type==="file"){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{BK.social.img=r.result;bkSoon()};r.readAsDataURL(f);return}

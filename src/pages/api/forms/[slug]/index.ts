@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../../../lib/supabase-admin';
 import { changeAnswers, saved } from '../../../../lib/public/content';
-import { checkAnswers, copyEmail, formLive, linkOpens } from '../../../../lib/public/forms';
+import { checkAnswers, copyEmail, formLive, GATE_SAYS, linkOpens, memberGate } from '../../../../lib/public/forms';
+import { formMember } from '../../../../lib/public/member';
 import { passesBotCheck } from '../../../../lib/public/turnstile';
 import { notifySoon } from '../../../../lib/admin/notify';
 import { NO_REPLY_FROM, paragraphs, sendEmail } from '../../../../lib/admin/email';
@@ -11,7 +12,7 @@ export const prerender = false;
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const flat = (v: any) => (Array.isArray(v) ? v.join(', ') : v === true ? 'Yes' : v && typeof v === 'object' ? [v.first, v.other, v.last].filter(Boolean).join(' ') : String(v ?? ''));
 
-export const POST: APIRoute = async ({ params, request, locals }) => {
+export const POST: APIRoute = async ({ params, request, locals, cookies }) => {
   const env = (locals as any).runtime?.env;
   const raw = await request.text();
   if (raw.length > 100_000) return reply(413, { error: 'That is too long to send.' });
@@ -34,14 +35,18 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   if (!checked.ok) return reply(400, { error: 'Please check the marked questions.', errors: checked.errors });
 
   const token = String(input.token ?? '');
+  const member = form.who === 'members' ? await formMember(env, cookies) : null;
+  let refused: keyof typeof GATE_SAYS | null = null;
   const done = await changeAnswers(getAdminSupabase(env), (rows) => {
     const linked = linkOpens(form, token, rows);
     const answered = rows.filter((r) => r.form === form.id).length;
     if (!linked && !formLive(form, answered)) return null;
+    refused = memberGate(form, member, rows, linked);
+    if (refused) return null;
     const id = rows.reduce((max, r) => Math.max(max, r.id ?? 0), 0) + 1;
-    return [{ id, form: form.id, at: new Date().toISOString(), read: false, a: checked.answers, ...(linked ? { token } : {}) }, ...rows].slice(0, 2000);
+    return [{ id, form: form.id, at: new Date().toISOString(), read: false, a: checked.answers, ...(linked ? { token } : {}), ...(member ? { member: member.id } : {}) }, ...rows].slice(0, 2000);
   });
-  if (!done) return reply(403, { error: form.closedMsg || 'This form is closed.' });
+  if (!done) return reply(403, { error: refused ? GATE_SAYS[refused as keyof typeof GATE_SAYS] : form.closedMsg || 'This form is closed.' });
   await kv?.put(key, String(count + 1), { expirationTtl: 3600 });
 
   // The team hears the same way as for applications and messages.

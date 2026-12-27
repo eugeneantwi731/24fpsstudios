@@ -88,6 +88,26 @@ export async function missedChat(env: any, db: any, now = new Date()) {
   }
 }
 
+/** Students with a job who graduate this month or next: what each of them holds. */
+export function gradJobsDue(who: any, grads: Record<string, string>, books: any, prods: any[], now = new Date()) {
+  const out: { uid: string; name: string; grad: string; jobs: string[] }[] = [];
+  const month = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  for (const person of who.people) {
+    const grad = grads[person.uid];
+    if (person.cat !== 'student' || !/^\d{4}-\d\d$/.test(grad ?? '')) continue;
+    const away = +grad.slice(0, 4) * 12 + (+grad.slice(5, 7) - 1) - month;
+    if (away < 0 || away > 1) continue;
+    const holds = (key: unknown) => !!key && who.find(key)?.uid === person.uid;
+    const jobs = [
+      ...(holds(books?.treasurer) ? ['your treasurer'] : []),
+      ...prods.filter((p) => p.state !== 'closed').flatMap((p) => p.depts.filter((d: Row) => holds(d.lead)).map((d: Row) => `the ${d.name} lead in ${p.name}`)),
+      ...(person.staff ? ['a coordinator'] : []),
+    ];
+    if (jobs.length) out.push({ uid: person.uid, name: person.name, grad, jobs });
+  }
+  return out;
+}
+
 /** Once a day: coordinators hear what came in, students who have finished become alumni, old things go. */
 export async function daily(env: any, db: any, now = new Date()) {
   const who = await audience(db, now);
@@ -105,6 +125,11 @@ export async function daily(env: any, db: any, now = new Date()) {
   const month = iso(now).slice(0, 7);
   for (const m of members)
     if (m.category === 'student' && grads[m.id] && grads[m.id] < month) await must(db.from('members').update({ category: 'alumni' }).eq('id', m.id));
+
+  // A month before someone with a job graduates, each coordinator hears once.
+  for (const g of gradJobsDue(who, grads, await readRow(db, 'dues'), (await readRow(db, 'productions')) ?? [], now))
+    for (const c of who.people.filter((x) => x.staff && x.uid !== g.uid))
+      if (await once(db, `grad:${g.uid}:${g.grad}:${c.uid}`)) await tell(env, db, who, c.uid, 'grad-soon', { name: g.name, grad: g.grad, jobs: g.jobs });
 
   await purgeDeleted(db, members, now);
   const yearAgo = new Date(now.getTime() - 365 * DAY).toISOString();

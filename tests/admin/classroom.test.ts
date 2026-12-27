@@ -15,8 +15,8 @@ describe('classroom', () => {
     expect(goLive(work, new Date('2027-01-04T13:29:00Z'))[0].state).toBe('scheduled');
     expect(goLive(work, new Date('2027-01-04T13:31:00Z'))[0]).toMatchObject({ state: 'live', posted: '4 Jan' });
   });
-  it('keeps a members-only form shut while there is no member sign-in', () => {
-    expect(formLive({ status: 'open', who: 'members' }, 0)).toBe(false);
+  it('takes answers for a members-only form like any open form; the member check is separate', () => {
+    expect(formLive({ status: 'open', who: 'members' }, 0)).toBe(true);
     expect(formLive({ status: 'open' }, 0)).toBe(true);
   });
 });
