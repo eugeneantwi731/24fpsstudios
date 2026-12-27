@@ -30,6 +30,8 @@ export interface Account {
   program: string;
   grad: string;
   passwordHash: string | null;
+  /** Google is connected for signing in. */
+  google?: boolean;
   sessionVersion: number;
   /** Their profile on the Team page, once there is one. */
   memberId: string | null;

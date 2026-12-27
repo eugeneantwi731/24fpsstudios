@@ -37,7 +37,7 @@ const swap = (from, to) => {
 swap('new Set(["eugene","kofi","nanaakua","samuel"])', 'new Set()');
 swap('"help","coordinator","eugene","kofi","nanaakua","samuel"]', '"help","coordinator"]');
 swap('const INVITE=QS.get("invite"),RESET=QS.get("reset");', 'const INVITE=null,RESET=null;');
-swap('ME.auth=ME.fresh?{google:false,pw:false}:ME.coord?{google:true,pw:true}:{google:false,pw:true};', 'ME.auth={google:false,pw:true};');
+swap('ME.auth=ME.fresh?{google:false,pw:false}:ME.coord?{google:true,pw:true}:{google:false,pw:true};', 'ME.auth=CREW.auth;');
 swap('ME.pm=ME.m||MEMBERS.find(x=>x.email&&x.email===ME.email)||null;', 'ME.pm=CREW.pm;');
 swap('if(ME.fresh)ME.pm=', 'if(false)ME.pm=');
 // My profile, Classroom and Showcase (coming soon) are built so far.
@@ -91,7 +91,8 @@ swap('(MB_NOTES[mbSel]=MB_NOTES[mbSel]||[]).push({id:Date.now(),by:ME.name,ts:Da
 swap('MB_NOTES[mbSel]=(MB_NOTES[mbSel]||[]).filter(n=>n.id!==+nd.dataset.mbNdel);mbNoteAsk=null;mbDraw();return}', 'mbNoteAsk=null;crewSrv({op:"mb-ndel",who:mbSel,id:+nd.dataset.mbNdel});return}');
 swap('const nyGet=k=>{try{return localStorage.getItem(nyKey(k))==="1"}catch(_){return false}},nySet=k=>{try{localStorage.setItem(nyKey(k),"1")}catch(_){}};', 'const nyGet=k=>!!(CREW.prefs.ob||{})[`ny-${yrEnd()}-${k}`],nySet=k=>{const n=`ny-${yrEnd()}-${k}`;CREW.prefs.ob={...CREW.prefs.ob,[n]:true};crewCall("prefs",{patch:JSON.stringify({ob:{[n]:true}})}).catch(()=>{})};');
 // Settings: every choice is kept with the account.
-swap('<button type="button" class="btn2 st-gc" id="st-gc">${G}Connect Google</button>', '<button type="button" class="btn2 st-gc" id="st-gc" disabled title="Google sign-in is not set up yet">${G}Connect Google</button>');
+swap('<button type="button" class="btn2 st-gc" id="st-gc">${G}Connect Google</button>', '<button type="button" class="btn2 st-gc" id="st-gc" ${CREW.google?"":\'disabled title="Google sign-in is not set up yet"\'}>${G}Connect Google</button>${CREW.googleNote==="mismatch"?`<p class="ferr">Pick the Google account for ${esc(ME.email)}.</p>`:""}');
+swap('if(e.target.closest("#st-gc")){ME.auth.google=true;stG()}else if(e.target.closest("#st-gx")){ME.auth.google=false;stG()}', 'if(e.target.closest("#st-gc")){location.href="/api/crew/google?mode=connect"}else if(e.target.closest("#st-gx")){crewCall("google-off",{}).then(()=>{ME.auth.google=false;stG()}).catch(x=>alert(x.message))}');
 swap('box.addEventListener("change",e=>{const pk=e.target.closest("[data-pk]");if(pk)ST_PUSH.k[pk.dataset.pk]=pk.checked});', 'crewPrefs(box);');
 swap('const i=ST_SESS.findIndex(s=>s.id===+o.dataset.sessOut);if(i>-1)ST_SESS.splice(i,1);ST_SESSOK="Signed out of that device.";ST_SESSQ=false;sessDraw();return}', 'crewCall("device-out",{id:o.dataset.sessOut}).then(d=>{ST_SESS=d.sessions;ST_SESSOK="Signed out of that device.";ST_SESSQ=false;sessDraw()}).catch(x=>alert(x.message));return}');
 swap('if(on("[data-sess-all]")){ST_SESS=ST_SESS.filter(s=>s.me);ST_SESSQ=false;ST_SESSOK="You are now signed in on this device only.";sessDraw()}', 'if(on("[data-sess-all]")){crewCall("devices-out",{}).then(d=>{ST_SESS=d.sessions;ST_SESSQ=false;ST_SESSOK="You are now signed in on this device only.";sessDraw()}).catch(x=>alert(x.message))}');
@@ -153,7 +154,7 @@ js += readFileSync('src/crew-ui/classroom.js', 'utf8').replace(/\r\n/g, '\n');
 // Showcase is paused, so its sample sites stay out of the page.
 {const a=js.indexOf("let PF=[\n"),b=js.indexOf("PF.forEach(p=>p.pub.name=p.name);");if(a<0||b<a)throw new Error("Showcase samples not found");js=js.slice(0,a)+"let PF=[];\n"+js.slice(b)}
 
-const HIDE = 'aside nav a[data-route]:not([data-route="profile"]):not([data-route="showcase"]):not([data-route="classroom"]):not([data-route="home"]):not([data-route="members"]):not([data-route="dues"]):not([data-route="productions"]):not([data-route="messages"]):not([data-route="brand"]),.l-google,.l-or,[data-fb-open],{display:none!important}';
+const HIDE = 'aside nav a[data-route]:not([data-route="profile"]):not([data-route="showcase"]):not([data-route="classroom"]):not([data-route="home"]):not([data-route="members"]):not([data-route="dues"]):not([data-route="productions"]):not([data-route="messages"]):not([data-route="brand"]),[data-fb-open],{display:none!important}';
 const head = `const CREW=JSON.parse(document.getElementById("crew-data").textContent);
 async function crewCall(action,fields){const b=new FormData();for(const[k,v]of Object.entries(fields)){Array.isArray(v)?v.forEach(x=>b.append(k,x)):b.append(k,v)}
   const r=await fetch("/api/crew/"+action,{method:"POST",body:b});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||"That did not work. Try again.");e.data=d;throw e}return d}
@@ -164,5 +165,7 @@ for (const private_ of ['@eugeneantwi.com', 'abena.kusi@', 'Amenyo']) {
   if (page.includes(private_)) console.log('STILL IN PAGE:', private_, page.slice(page.indexOf(private_) - 90, page.indexOf(private_) + 30).replace(/\n/g, ' '));
 }
 mkdirSync('src/crew-ui', { recursive: true });
+// Installable as an app.
+page = page.replace('<link rel="apple-touch-icon"', '<link rel="manifest" href="/crew.webmanifest"><link rel="apple-touch-icon"');
 writeFileSync('src/crew-ui/crew.html', page);
 console.log('written', page.length);

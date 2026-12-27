@@ -6,6 +6,7 @@ import { sendProfile, takeBack } from '../../../lib/crew/profile';
 import { crewEmail } from '../../../lib/crew/email';
 import { later } from '../../../lib/crew/later';
 import { mail } from '../../../lib/crew/mail';
+import { disconnectGoogle } from '../../../lib/crew/google';
 import { dropSubscription, saveSubscription, validSubscription } from '../../../lib/crew/push';
 import { openReset } from '../../../lib/crew/accounts';
 import { listDevices, signOutDevice, signOutOthers } from '../../../lib/crew/devices';
@@ -109,6 +110,12 @@ export const POST: APIRoute = async (ctx) => {
     if (action === 'push-off') await dropSubscription(db, me.id, String(sub?.endpoint ?? ''));
     else if (!validSubscription(sub)) return refuse('This browser cannot take notifications.');
     else await saveSubscription(db, me.id, sub);
+    return reply({ ok: true });
+  }
+  if (action === 'google-off') {
+    const res = await disconnectGoogle(db, me.id);
+    if (!res.ok) return refuse(res.error);
+    await later(locals, mail(env, 'google-off', { email: me.email, first: me.first }, about(request)));
     return reply({ ok: true });
   }
   if (action === 'my-data') return reply(await downloadData(db, me));

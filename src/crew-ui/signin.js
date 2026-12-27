@@ -12,7 +12,15 @@
   else if(CREW.inviteGone)gone("This invite has run out","Invites work for 7 days. Ask a coordinator to send you a new one.","Back to sign in");
   else if(CREW.reset)card("p");
   else if(CREW.resetGone){gone("This link has run out","Reset links work once and for 24 hours. You can ask for a new one.","Send me a new link");xc.dataset.reset="1"}
-  document.querySelector("#w-form .l-or")?.remove();
+  // Continue with Google, once the site has its Google keys.
+  const goGoogle=q=>{location.href="/api/crew/google?"+new URLSearchParams(q)};
+  if(!CREW.google)document.querySelectorAll(".l-google,.l-or").forEach(e=>e.remove());
+  else{document.getElementById("l-google").addEventListener("click",()=>goGoogle({mode:"signin",keep:document.getElementById("l-keep").checked?"on":"",back:new URLSearchParams(location.search).get("back")||""}));
+    document.getElementById("w-google").addEventListener("click",()=>goGoogle({mode:"welcome",invite:CREW.token,username:val("w-user")}))}
+  const gn=CREW.googleNote;
+  if(gn&&!CREW.signedIn){
+    if(gn==="removed")card("n");
+    else err(CREW.invite?"w-err":"l-err",gn==="none"?"That Google account is not a 24fps member. You can apply on 24fpsstudios.com/join.":gn==="mismatch"?`Use the Google account for ${CREW.invite?.email||"your invite"}.`:"Google sign-in did not work. Try again.")}
   [lf,rf,wf,pf].forEach(f=>f.addEventListener("submit",e=>e.preventDefault()));
   press("w-btn",async()=>{const u=val("w-user").trim().toLowerCase().replace(/^@/,""),a=val("w-pass"),b=val("w-pass2");
     if(!UNAME_RE.test(u))return err("w-err","Usernames are 3 to 20 letters, numbers, dots or underscores.");

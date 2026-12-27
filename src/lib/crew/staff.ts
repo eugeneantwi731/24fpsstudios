@@ -14,7 +14,7 @@ export function crewStatus(accounts: Account[], person: { uid: string; email?: s
   if (!a) return null;
   const delReq = a.deleteAsked ? { delReq: day(a.deleteAsked) } : {};
   if (a.off) return { st: a.joinedAt ? 'joined' : 'sent', how: 'password', off: day(a.offAt ?? now.toISOString()), on: '', until: '', via: '' };
-  if (a.joinedAt) return { st: 'joined', how: 'password', on: day(a.joinedAt), ...delReq };
+  if (a.joinedAt) return { st: 'joined', how: a.google ? (a.passwordHash ? 'both' : 'google') : 'password', on: day(a.joinedAt), ...delReq };
   // A link made but not yet passed to anyone.
   if (!a.invite?.via) return null;
   const live = Date.parse(a.invite.expires) > now.getTime();

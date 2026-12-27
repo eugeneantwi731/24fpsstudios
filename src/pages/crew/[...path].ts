@@ -6,6 +6,7 @@ import { openInvite, openReset } from '../../lib/crew/accounts';
 import { myProfile } from '../../lib/crew/profile';
 import { classroomFor, screenFor } from '../../lib/crew/roster';
 import { presence } from '../../lib/crew/chat-room';
+import { googleReady } from '../../lib/crew/google';
 import { pushReady } from '../../lib/crew/push';
 import { num } from '../../lib/crew/classroom';
 import { listDevices } from '../../lib/crew/devices';
@@ -34,7 +35,8 @@ export const GET: APIRoute = async (ctx) => {
   const path = String(params.path ?? '');
   const home = new URL(crewUrl(url, '/')).pathname;
   const token = url.searchParams.get('invite') ?? url.searchParams.get('token') ?? '';
-  const data: any = { home, token, signedIn: false, members: [], CW: [], CW_DEL: [], CW_GROUPS: [], ANN: [], NTF: { seen: {} }, pm: null, pending: null, prefs: {}, DUES: null, staff: [], PJ: [], presence: {}, noReceipts: [], MB_NOTES: {}, rule: null, asked: null, sessions: [], me: { mid: null, coord: false, isAdmin: false, name: '', first: '', ini: '', role: '', email: '' } };
+  const env: any = (locals as any).runtime?.env;
+  const data: any = { google: googleReady(env), googleNote: url.searchParams.get('google') ?? '', auth: { google: false, pw: true }, home, token, signedIn: false, members: [], CW: [], CW_DEL: [], CW_GROUPS: [], ANN: [], NTF: { seen: {} }, pm: null, pending: null, prefs: {}, DUES: null, staff: [], PJ: [], presence: {}, noReceipts: [], MB_NOTES: {}, rule: null, asked: null, sessions: [], me: { mid: null, coord: false, isAdmin: false, name: '', first: '', ini: '', role: '', email: '' } };
 
   if (path === 'welcome') {
     const account = await openInvite(db, token);
@@ -66,8 +68,8 @@ export const GET: APIRoute = async (ctx) => {
       pm.uname = account.username;
       data.signedIn = true;
       data.prefs = account.prefs ?? {};
+      data.auth = { google: !!account.google, pw: !!account.passwordHash };
       data.year = (await readRow(db, 'year'))?.month ?? 8;
-      const env: any = (locals as any).runtime?.env;
       data.vapid = pushReady(env) ? env.VAPID_PUBLIC_KEY : '';
       data.asked = account.deleteAsked ? new Date(account.deleteAsked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
       data.sessions = await listDevices(db, account.id, await sidOf(ctx.cookies.get(COOKIE)!.value));
