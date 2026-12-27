@@ -29,4 +29,9 @@ const doodles = ['left:18%;top:16%;width:54px', 'right:20%;top:30%;width:34px', 
   .login{justify-content:safe center}
   .l-stk{display:block;width:170px;margin:-4px auto 10px;transform:rotate(-4deg)}
   .l-stk svg{display:block;width:100%;height:auto}
+  .spk{transform-box:fill-box;transform-origin:center;animation:spk 1.8s ease-in-out infinite}
+  .spk.s1{animation-delay:-.6s}
+  .spk.s2{animation-delay:-1.2s}
+  @keyframes spk{0%,100%{scale:1;rotate:0deg;opacity:1}50%{scale:.4;rotate:60deg;opacity:.5}}
+  @media (prefers-reduced-motion:reduce){.spk{animation:none}}
 </style>

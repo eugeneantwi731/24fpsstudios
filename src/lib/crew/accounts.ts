@@ -40,6 +40,10 @@ export interface Account {
   invite: { hash: string; expires: string; sentAt: string; via?: string } | null;
   reset: { hash: string; expires: string } | null;
   /** A new sign-in email waiting for its link to be used. */
+  /** Joined with Google and not yet chosen a username. */
+  pickName?: boolean;
+  /** Disconnected in Settings, so Continue with Google does not let them in. */
+  googleOff?: boolean;
   emailChange?: { to: string; hash: string; expires: string; version: number } | null;
   joinedAt: string | null;
   renamedAt: string | null;
@@ -229,6 +233,18 @@ export async function useReset(db: any, token: string, password: string, now = n
   const passwordHash = await hashPassword(password);
   await save(db, { ...account, passwordHash, reset: null, sessionVersion: account.sessionVersion + 1 });
   await passwordChanged(db, 'crew', account.id, passwordHash);
+  return { ok: true };
+}
+
+/** The first choice after joining with Google. It is not a rename, so there is no wait afterwards. */
+export async function chooseFirstUsername(db: any, id: string, name: string): Promise<{ ok: true } | Fail> {
+  const all = await listAccounts(db);
+  const account = all.find((a) => a.id === id);
+  if (!account?.pickName) return fail('You already have a username. Change it in Settings.');
+  const username = name.trim().toLowerCase().replace(/^@/, '');
+  const bad = usernameError(username, all.filter((a) => a.id !== id).map((a) => a.username));
+  if (bad) return fail(bad);
+  await updateAccount(db, id, { username, pickName: false });
   return { ok: true };
 }
 

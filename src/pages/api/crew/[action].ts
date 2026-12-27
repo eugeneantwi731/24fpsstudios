@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
 import { profileInput } from '../../../lib/admin/team-input';
-import { acceptInvite, changeUsername, getAccount, requestReset, signIn, useReset } from '../../../lib/crew/accounts';
+import { acceptInvite, changeUsername, chooseFirstUsername, getAccount, requestReset, signIn, useReset } from '../../../lib/crew/accounts';
 import { sendProfile, takeBack } from '../../../lib/crew/profile';
 import { confirmEmailChange, requestEmailChange } from '../../../lib/crew/email-change';
 import { crewEmail } from '../../../lib/crew/email';
@@ -31,7 +31,7 @@ export const POST: APIRoute = async (ctx) => {
     const res = await signIn(db, env.SESSIONS, field('email'), field('password'));
     if (!res.ok) {
       if (res.reason === 'removed') return reply({ removed: true }, 403);
-      return res.reason === 'wait' ? refuse('Too many wrong passwords. Wait 15 minutes, then try again.', 429) : refuse('That email and password do not match.', 401);
+      return res.reason === 'wait' ? refuse('Too many wrong passwords. Wait 15 minutes, then try again.', 429) : refuse('That email and password do not match. If you joined with Google, use Continue with Google.', 401);
     }
     await keepSignedIn(ctx, res.account, field('keep') === 'on');
     await openOther(ctx, 'crew', res.account, false, field('keep') === 'on');
@@ -76,6 +76,10 @@ export const POST: APIRoute = async (ctx) => {
 
   const me = await signedIn(ctx);
   if (!me) return refuse('Sign in again.', 401);
+  if (action === 'first-username') {
+    const res = await chooseFirstUsername(db, me.id, field('username'));
+    return res.ok ? reply({ ok: true }) : refuse(res.error);
+  }
   if (action === 'email-change') {
     if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
     const res = await requestEmailChange(db, me.id, field('email'), field('password'));

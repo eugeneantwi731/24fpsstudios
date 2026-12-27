@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { authorizeUrl, claims, connectGoogle, disconnectGoogle, enterWithGoogle, googleReady } from '../../src/lib/crew/google';
-import { getAccount, invite } from '../../src/lib/crew/accounts';
+import { getAccount, invite, chooseFirstUsername, updateAccount } from '../../src/lib/crew/accounts';
 import { fakeDb } from '../admin/fakes';
 
 const env = { GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'shh' };
@@ -58,5 +58,32 @@ describe('Google sign-in', () => {
     db.tables.admin_store.find((r: any) => r.key === `crew:${id}`)!.data.passwordHash = 'set';
     expect(await disconnectGoogle(db, id)).toMatchObject({ ok: true });
     expect((await getAccount(db, id))!.google).toBe(false);
+  });
+});
+
+describe('the username after a first Google sign-in', () => {
+  it('is asked for once, and picking it does not start the 30-day wait', async () => {
+    const db = fakeDb();
+    const sent = await invite(db, { email: 'yaa@example.test', first: 'Yaa', last: 'Asa', cat: 'student' });
+    const id = sent.ok ? sent.account.id : '';
+    await enterWithGoogle(db, 'yaa@example.test', {});
+    expect((await getAccount(db, id))?.pickName).toBe(true);
+    expect((await chooseFirstUsername(db, id, '@Yaa.Draws')).ok).toBe(true);
+    expect(await getAccount(db, id)).toMatchObject({ username: 'yaa.draws', pickName: false, renamedAt: null });
+    expect((await chooseFirstUsername(db, id, 'again')).ok).toBe(false);
+  });
+});
+
+describe('disconnecting Google', () => {
+  it('stops Continue with Google until it is connected again', async () => {
+    const db = fakeDb();
+    const sent = await invite(db, { email: 'efua@example.test', first: 'Efua', last: 'Mensa', cat: 'student' });
+    const id = sent.ok ? sent.account.id : '';
+    await enterWithGoogle(db, 'efua@example.test', {});
+    await updateAccount(db, id, { passwordHash: 'set' });
+    expect((await disconnectGoogle(db, id)).ok).toBe(true);
+    expect(await enterWithGoogle(db, 'efua@example.test', {})).toEqual({ ok: false, reason: 'off' });
+    expect(await connectGoogle(db, id, 'efua@example.test')).toBe(true);
+    expect((await enterWithGoogle(db, 'efua@example.test', {})).ok).toBe(true);
   });
 });

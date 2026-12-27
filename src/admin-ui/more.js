@@ -235,3 +235,23 @@ window.greeting = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
   else add();
 })();
+
+// The little stars round the Crew and Admin stickers sparkle.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.spk{transform-box:fill-box;transform-origin:center;animation:spk 1.8s ease-in-out infinite}.spk.s1{animation-delay:-.6s}.spk.s2{animation-delay:-1.2s}@keyframes spk{0%,100%{scale:1;rotate:0deg;opacity:1}50%{scale:.4;rotate:60deg;opacity:.5}}@media (prefers-reduced-motion:reduce){.spk{animation:none}}';
+  document.head.append(css);
+  // A star is placed by its own transform, so that moves to a wrapper and the star is free to turn in place.
+  function add() {
+    document.querySelectorAll('.fsx-stk path[transform]').forEach(function (star, i) {
+      var holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      holder.setAttribute('transform', star.getAttribute('transform'));
+      star.removeAttribute('transform');
+      star.setAttribute('class', 'spk s' + (i % 3));
+      star.replaceWith(holder);
+      holder.append(star);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(add); });
+  else setTimeout(add);
+})();

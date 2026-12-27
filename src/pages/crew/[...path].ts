@@ -79,6 +79,11 @@ export const GET: APIRoute = async (ctx) => {
       const name = `${pm.first} ${pm.last}`.trim();
       pm.uname = account.username;
       data.signedIn = true;
+      // Joined with Google: the next screen asks for a username.
+      if (account.pickName) {
+        const taken = (await listAccounts(db)).filter((a) => a.id !== account.id).map((a) => a.username);
+        data.pickName = { first: account.first, uname: account.username, ideas: usernameIdeas(account.first, account.last, member?.nickname ?? '', taken) };
+      }
       data.prefs = account.prefs ?? {};
       data.auth = { google: !!account.google, pw: !!account.passwordHash };
       data.year = (await readRow(db, 'year'))?.month ?? 8;

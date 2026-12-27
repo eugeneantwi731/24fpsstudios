@@ -1,16 +1,16 @@
 // Signing in, the welcome page and new passwords, all checked on the server.
 (()=>{const L=document.getElementById("login"),lf=document.getElementById("l-form"),rf=document.getElementById("r-form"),nc=document.getElementById("n-card");
-  const wf=document.getElementById("w-form"),xc=document.getElementById("x-card"),pf=document.getElementById("p-form"),C={l:lf,r:rf,n:nc,w:wf,x:xc,p:pf};
+  const wf=document.getElementById("w-form"),uf=document.getElementById("u-form"),xc=document.getElementById("x-card"),pf=document.getElementById("p-form"),C={l:lf,r:rf,n:nc,w:wf,x:xc,p:pf,u:uf};
   const card=k=>{Object.entries(C).forEach(([q,el])=>el.hidden=q!==k);const f=C[k].querySelector("input:not([readonly]),button");f?.focus()};
   const err=(id,t)=>{document.getElementById(id).textContent=t};
   const PW=v=>v.length<8?"Use at least 8 characters.":"";
   const val=id=>document.getElementById(id).value;
   const gone=(h,sub,back)=>{document.getElementById("x-h").textContent=h;document.getElementById("x-sub").textContent=sub;document.getElementById("x-back").textContent=back;card("x")};
   const press=(id,run)=>document.getElementById(id).addEventListener("click",async e=>{e.preventDefault();const b=e.currentTarget;b.disabled=true;try{await run()}finally{b.disabled=false}});
-  function ideas(list){const user=document.getElementById("w-user"),row=document.createElement("div");row.id="w-ideas";row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px";
+  function ideas(list,field="w-user"){const user=document.getElementById(field),row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px";
     list.forEach(u=>{const b=document.createElement("button");b.type="button";b.textContent="@"+u;b.style.cssText="border:0;border-radius:999px;padding:6px 12px;font:700 12.5px Raleway,sans-serif;background:#F1EFF4;color:#1A1A1A;cursor:pointer";b.addEventListener("click",()=>{user.value=u;user.dispatchEvent(new Event("input",{bubbles:true}))});row.append(b)});
     if(list.length)user.closest(".l-field").after(row)}
-  L.hidden=!!CREW.signedIn&&!CREW.newEmail&&!CREW.emailGone;
+  L.hidden=!!CREW.signedIn&&!CREW.newEmail&&!CREW.emailGone&&!CREW.pickName;
   if(CREW.invite){card("w");{const fps=document.createElement("span");fps.textContent="24fps";fps.style.color="#E9295D";document.getElementById("w-h").replaceChildren("Welcome to the ",fps,` Crew, ${CREW.invite.first}`)}document.getElementById("w-mail").value=CREW.invite.email;document.getElementById("w-user").value=CREW.invite.uname;ideas(CREW.invite.ideas||[])}
   else if(CREW.newEmail){gone("Use this email?",`Press the button to sign in with ${CREW.newEmail} from now on.`,"Use this email");xc.dataset.email="1"}
   else if(CREW.emailGone)gone("This link has run out","Ask for the change again in Settings.","Back to sign in");
@@ -21,12 +21,16 @@
   const goGoogle=q=>{location.href="/api/crew/google?"+new URLSearchParams(q)};
   if(!CREW.google)document.querySelectorAll(".l-google,.l-or").forEach(e=>e.remove());
   else{document.getElementById("l-google").addEventListener("click",()=>goGoogle({mode:"signin",keep:document.getElementById("l-keep").checked?"on":"",back:new URLSearchParams(location.search).get("back")||""}));
-    document.getElementById("w-google").addEventListener("click",()=>goGoogle({mode:"welcome",invite:CREW.token,username:val("w-user")}))}
+    document.getElementById("w-google").addEventListener("click",()=>goGoogle({mode:"welcome",invite:CREW.token}))}
   const gn=CREW.googleNote;
   if(gn&&!CREW.signedIn){
     if(gn==="removed")card("n");
-    else err(CREW.invite?"w-err":"l-err",gn==="none"?"That Google account is not a 24fps member. You can apply on 24fpsstudios.com/join.":gn==="mismatch"?`Use the Google account for ${CREW.invite?.email||"your invite"}.`:"Google sign-in did not work. Try again.")}
-  [lf,rf,wf,pf].forEach(f=>f.addEventListener("submit",e=>e.preventDefault()));
+    else err(CREW.invite?"w-err":"l-err",gn==="none"?"That Google account is not a 24fps member. You can apply on 24fpsstudios.com/join.":gn==="off"?"You disconnected Google. Sign in with your email and password, then connect it again in Settings.":gn==="mismatch"?`Use the Google account for ${CREW.invite?.email||"your invite"}.`:"Google sign-in did not work. Try again.")}
+  if(CREW.pickName){card("u");document.getElementById("u-user").value=CREW.pickName.uname;ideas(CREW.pickName.ideas||[],"u-user")}
+  [lf,rf,wf,pf,uf].forEach(f=>f.addEventListener("submit",e=>e.preventDefault()));
+  press("u-btn",async()=>{const u=val("u-user").trim().toLowerCase().replace(/^@/,"");
+    if(!UNAME_RE.test(u))return err("u-err","Usernames are 3 to 20 letters, numbers, dots or underscores.");err("u-err","");
+    try{await crewCall("first-username",{username:u});location.replace(CREW.home)}catch(x){err("u-err",x.message)}});
   press("w-btn",async()=>{const u=val("w-user").trim().toLowerCase().replace(/^@/,""),a=val("w-pass"),b=val("w-pass2");
     if(!UNAME_RE.test(u))return err("w-err","Usernames are 3 to 20 letters, numbers, dots or underscores.");
     if(PW(a))return err("w-err",PW(a));if(a!==b)return err("w-err","The two passwords do not match.");err("w-err","");

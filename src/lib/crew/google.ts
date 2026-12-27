@@ -36,18 +36,21 @@ export function claims(env: any, token: string, nonce: string, now = new Date())
   }
 }
 
-type Entered = { ok: true; account: Account; first: boolean } | { ok: false; reason: 'none' | 'removed' };
+type Entered = { ok: true; account: Account; first: boolean } | { ok: false; reason: 'none' | 'removed' | 'off' };
 
 export async function enterWithGoogle(db: any, email: string, chosen: { username?: string }, now = new Date()): Promise<Entered> {
   const account = await findByEmail(db, email);
   if (!account) return { ok: false, reason: 'none' };
   if (account.off) return { ok: false, reason: 'removed' };
+  // They disconnected Google in Settings: only connecting it there turns it on again.
+  if (account.googleOff) return { ok: false, reason: 'off' };
   const first = !account.joinedAt;
   const patch: Partial<Account> = { google: true };
   if (first) {
     const wanted = String(chosen.username ?? '').trim().toLowerCase().replace(/^@/, '');
     const others = (await listAccounts(db)).filter((a) => a.id !== account.id).map((a) => a.username);
-    Object.assign(patch, { username: wanted && !usernameError(wanted, others) ? wanted : account.username, invite: null, joinedAt: now.toISOString() });
+    const kept = wanted && !usernameError(wanted, others);
+    Object.assign(patch, { username: kept ? wanted : account.username, pickName: !kept, invite: null, joinedAt: now.toISOString() });
   }
   return { ok: true, first, account: (await updateAccount(db, account.id, patch))! };
 }
@@ -56,13 +59,13 @@ export async function enterWithGoogle(db: any, email: string, chosen: { username
 export async function connectGoogle(db: any, id: string, email: string): Promise<boolean> {
   const account = await getAccount(db, id);
   if (!account || account.email !== email) return false;
-  await updateAccount(db, id, { google: true });
+  await updateAccount(db, id, { google: true, googleOff: false });
   return true;
 }
 
 export async function disconnectGoogle(db: any, id: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const account = await getAccount(db, id);
   if (!account?.passwordHash) return { ok: false, error: 'Set a password first, so you still have a way to sign in.' };
-  await updateAccount(db, id, { google: false });
+  await updateAccount(db, id, { google: false, googleOff: true });
   return { ok: true };
 }
