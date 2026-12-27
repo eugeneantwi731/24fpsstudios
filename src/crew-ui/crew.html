@@ -5774,7 +5774,7 @@ function obSteps(){if(coCan()||ME.mid==null)return null;const m=MEMBERS.find(x=>
   const owes=DUES.periods.some(p=>duPayersFor(p).some(x=>x.id===ME.mid));let push=false,app=false;try{push=!!ST_PUSH.on||(typeof Notification!=="undefined"&&Notification.permission==="granted")}catch(_){}try{app=isApp()}catch(_){app=matchMedia("(display-mode: standalone)").matches}
   return [["prof",!!(m.photo&&m.bio),"Finish your profile",m.photo?"#profile/bio":"#profile/photo"],
     ["hello",said,"Say hello in All members","#messages"],
-    ["cw",obSeen("cw")||CW.some(c=>c.subs.some(x=>x.m===ME.mid)),"Look at your first challenge","#classroom"],
+    ...(CW.some(c=>c.state==="live")?[["cw",obSeen("cw")||CW.some(c=>c.subs.some(x=>x.m===ME.mid)),"Look at your first challenge","#classroom"]]:[]),
     ...(owes?[["dues",obSeen("dues"),"See your dues","#dues"]]:[]),
     // iPhone: one step, Home Screen first, because push only works from there; Android: install and push; computer: push only
     ...(isIOS()?[["iosapp",app&&push,app?"Turn on notifications":"Add Crew to your Home Screen",app?"#settings/push":"#settings/install"]]

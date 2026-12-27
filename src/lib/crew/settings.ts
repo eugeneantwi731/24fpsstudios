@@ -24,7 +24,7 @@ export async function savePrefs(db: any, id: string, patch: any): Promise<void> 
   if (patch?.push) next.push = { ...next.push, ...switches(patch.push) };
   if (patch?.often === 'now' || patch?.often === 'daily') next.often = patch.often;
   for (const k of Object.keys(patch?.ob ?? {}))
-    if (/^(cw|dues|ny-\d{4}-(hide|alumni|join))$/.test(k)) next.ob = { ...next.ob, [k]: true };
+    if (/^(cw|dues|tour|ny-\d{4}-(hide|alumni|join))$/.test(k)) next.ob = { ...next.ob, [k]: true };
   for (const k of ['receipts', 'presence', 'startHidden'] as const) if (typeof patch?.[k] === 'boolean') next[k] = patch[k];
   await updateAccount(db, id, { prefs: next });
 }

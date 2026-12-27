@@ -77,5 +77,7 @@ export function cardTouches(page) {
   swap("#w-google{margin-top:22px}", "#w-google{margin-top:0}");
   // The username step after joining with Google.
   swap("<div class=\"l-card\" id=\"x-card\"", "<form class=\"l-card\" id=\"u-form\" novalidate hidden>\n      <h2>Choose your username</h2>\n      <p class=\"sub\">This is how people find and mention you in Crew.</p>\n      <div class=\"l-field\"><label for=\"u-user\">Username</label><span class=\"box\"><span class=\"pre\">@</span><input id=\"u-user\" autocomplete=\"username\" autocapitalize=\"none\" spellcheck=\"false\" maxlength=\"20\"></span></div>\n      <p class=\"l-err\" id=\"u-err\" role=\"alert\"></p>\n      <button class=\"l-btn\" id=\"u-btn\">Continue</button>\n    </form>\n    <div class=\"l-card\" id=\"x-card\"");
+  // Start here only asks for a challenge when there is one to look at.
+  swap("[\"cw\",obSeen(\"cw\")||CW.some(c=>c.subs.some(x=>x.m===ME.mid)),\"Look at your first challenge\",\"#classroom\"],", "...(CW.some(c=>c.state===\"live\")?[[\"cw\",obSeen(\"cw\")||CW.some(c=>c.subs.some(x=>x.m===ME.mid)),\"Look at your first challenge\",\"#classroom\"]]:[]),");
   return page;
 }
