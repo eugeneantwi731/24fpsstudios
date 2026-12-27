@@ -19,9 +19,11 @@ const fakeDb = (rows: { email: string; status: string }[], error: { message: str
 describe('the duplicate email check', () => {
   const db = fakeDb([{ email: 'a@x.test', status: 'pending' }, { email: 'b@x.test', status: 'approved' }, { email: 'c@x.test', status: 'rejected' }]);
 
-  it('says yes for a submission under review or approved', async () => {
+  it('says yes while one is still under review', async () => {
     expect(await emailTaken(db, 'a@x.test')).toBe(true);
-    expect(await emailTaken(db, 'b@x.test')).toBe(true);
+  });
+  it('lets someone already approved send it again, to correct their details', async () => {
+    expect(await emailTaken(db, 'b@x.test')).toBe(false);
   });
   it('says no for a rejected or unknown address', async () => {
     expect(await emailTaken(db, 'c@x.test')).toBe(false);
