@@ -1,5 +1,5 @@
 // One sign-in for the admin and Crew: who is the same person on the other side,
-// and the admin cookie every 24fps address can read.
+// and the admin cookie every 24FPS address can read.
 
 import { readRow } from './access';
 import { findByEmail, getAccount } from '../crew/accounts';

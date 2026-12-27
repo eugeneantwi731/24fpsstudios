@@ -86,7 +86,7 @@ export function posts(feed: any[], forms: any[] = [], s?: Site) {
     .map((x) => ({
       id: x.id, slug: (x.slug as string) || slugOf(x), title: String(x.title || x.caption || ''), excerpt: String(x.excerpt || ''),
       cover_image_url: picture(x.images?.[0]?.src) || null, category: String(x.type), featured: !!x.pin,
-      author_name: String(x.author || '24fps'), read_minutes: null as number | null, published_at: x.date as string,
+      author_name: String(x.author || '24FPS'), read_minutes: null as number | null, published_at: x.date as string,
       content_html: blocksHtml(x.body) + (x.images ?? []).slice(1).map((i: any) => blocksHtml([{ t: 'img', ...i }])).join('') + (webLink(x.link) ? blocksHtml([{ t: 'media', url: x.link, cap: 'See the original' }]) : '') + noticeButton(x, s) + formLink(x, forms),
       tags: [] as string[], event: eventFacts(x),
     }))

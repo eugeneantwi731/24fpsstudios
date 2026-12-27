@@ -50,7 +50,7 @@ describe('email notifications', () => {
   it('sends one email when a lot arrive together', async () => {
     const { db, sent, send } = setup([person('a@x.test')], Array.from({ length: 8 }, (_, i) => app(`P${i}`, '09:59')));
     await notify(db, send, at('10:00'));
-    expect(sent.map((m) => m.subject)).toEqual(['8 new things on 24fps']);
+    expect(sent.map((m) => m.subject)).toEqual(['8 new things on 24FPS']);
   });
 
   it('saves the once-a-day people for one evening email', async () => {
@@ -60,7 +60,7 @@ describe('email notifications', () => {
     expect(sent).toEqual([]);
     await notify(db, send, at('18:05'));
     await notify(db, send, at('19:00'));
-    expect(sent.map((m) => m.subject)).toEqual(['Today on 24fps: 2 new things']);
+    expect(sent.map((m) => m.subject)).toEqual(['Today on 24FPS: 2 new things']);
     expect(sent[0].html).toContain('Kofi');
   });
 

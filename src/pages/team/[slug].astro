@@ -70,7 +70,7 @@ const SOCIAL_ICONS: Record<string, string> = {
 
 <BaseLayout
   title={member.name}
-  description={String(member.bio || `${member.name}${member.role ? `, ${member.role}` : ''} at 24fps, the animation studio at KNUST.`).replace(/\s+/g, ' ').trim().slice(0, 160)}
+  description={String(member.bio || `${member.name}${member.role ? `, ${member.role}` : ''} at 24FPS, the animation studio at KNUST.`).replace(/\s+/g, ' ').trim().slice(0, 160)}
   image={member.photo_url}
   type="profile"
 >
@@ -85,7 +85,7 @@ const SOCIAL_ICONS: Record<string, string> = {
       <div class="profile-photo-col">
         {member.photo_url
           ? <img src={member.photo_url} alt={member.name} class="profile-photo" />
-          : <img src="/images/profile-avatar.svg" alt="" class="profile-photo" />
+          : <div class="profile-photo-fallback">{initialsFor(member)}</div>
         }
       </div>
       <div class="profile-info">

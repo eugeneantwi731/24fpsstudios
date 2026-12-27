@@ -15,7 +15,7 @@ import { forgetDevice, seenDevice } from './devices';
 export const COOKIE = 'crew_session';
 export const CREW_HOST = 'crew.24fpsstudios.com';
 
-/** One sign-in for every 24fps address. */
+/** One sign-in for every 24FPS address. */
 const shared = sharedDomain;
 
 type Ctx = Pick<APIContext, 'cookies' | 'locals' | 'request'>;

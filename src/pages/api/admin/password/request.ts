@@ -32,7 +32,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       role: user.role,
       by: '',
       link: `${env.ADMIN_BASE_URL}/reset?token=${token}`,
-      sender: { name: owner?.name || '24fps', roleLine: owner?.role_line || 'Admin' },
+      sender: { name: owner?.name || '24FPS', roleLine: owner?.role_line || 'Admin' },
     });
     const sent = await sendEmail(env, { to: user.email, ...mail });
     if (!sent.ok) console.error('[password/request]', sent.error);

@@ -25,7 +25,7 @@ describe('sending through the Zoho mailbox', () => {
   it('signs in as info@ and sends from it', async () => {
     expect(await sendEmail(zoho, message)).toEqual({ ok: true });
     expect(sent[0].options).toMatchObject({ host: 'smtppro.zoho.com', port: 465, secure: true, credentials: { username: 'info@24fpsstudios.com' } });
-    expect(sent[0].m).toMatchObject({ from: { name: '24fps', email: 'info@24fpsstudios.com' }, to: { email: 'sam@example.com' } });
+    expect(sent[0].m).toMatchObject({ from: { name: '24FPS', email: 'info@24fpsstudios.com' }, to: { email: 'sam@example.com' } });
   });
 
   it('tries the other Zoho server when the first will not sign in', async () => {

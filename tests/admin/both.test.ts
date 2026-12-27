@@ -27,7 +27,7 @@ describe('one sign-in for the admin and Crew', () => {
     for (const patch of [{ off: true }, { joinedAt: null }])
       expect(await theOtherSide(seed(patch), 'admin', { id: 'a1', email: 'ama@example.test' }, true)).toBeNull();
   });
-  it('shares the cookie across 24fps addresses only', () => {
+  it('shares the cookie across 24FPS addresses only', () => {
     expect(sharedDomain(new Request('https://admin.24fpsstudios.com/'))).toEqual({ domain: '24fpsstudios.com' });
     expect(sharedDomain(new Request('http://localhost:4321/'))).toEqual({});
     expect(sharedDomain(new Request('https://evil24fpsstudios.com/'))).toEqual({});

@@ -121,27 +121,41 @@ window.greeting = (function () {
   };
 })();
 
-// Anyone without a photo, and any group without one, gets the same drawing until a photo is added.
+// Your own photo in the box with your name, and the logo on the Everyone group. Anyone without a photo keeps their initials.
 (function () {
   var css = document.createElement('style');
-  css.textContent = '.pic-default{background:url(/images/profile-avatar.svg) center/cover no-repeat!important;color:transparent!important}.pic-default>svg{visibility:hidden}';
-  // The Everyone group wears the logo, saying which of the two it is.
-  css.textContent += '.pic-default.ch-all{background-image:url(/images/everyone-' + (/Crew/.test(document.title) ? 'crew' : 'admin') + '.svg)!important}';
+  css.textContent = '.ch-all{background:url(/images/everyone-' + (/Crew/.test(document.title) ? 'crew' : 'admin') + '.svg) center/cover no-repeat!important;color:transparent!important}.ch-all>svg{visibility:hidden}.ch-all img~svg{display:none}';
   document.head.append(css);
-  // People who write in, or apply, are not members, so they keep their initials.
-  // In the admin "messages" is the website's inbox; in Crew it is the chat, where everyone is a member.
-  var outsiders = /Crew/.test(document.title) ? '[data-view="applications"]' : '[data-view="messages"], [data-view="applications"]';
-  function mark() {
-    document.querySelectorAll('.ini, .tm-photo, .av, .ph-ini').forEach(function (el) {
-      // A spot holding an icon is not a person: a classwork star or a dues wallet stays itself. Only a group's icon counts.
-      var svg = el.querySelector('svg'), use = svg && svg.querySelector('use');
-      var icon = !!svg && !(use && use.getAttribute('href') === '#team');
-      var bare = !el.querySelector('img') && !icon && !el.closest(outsiders) && !el.closest('.ph-thumb');
-      if (el.classList.contains('pic-default') !== bare) el.classList.toggle('pic-default', bare);
+  // The box with your name wears your own photo: the one on your account, or on your Team profile.
+  var endsOf = function (name) { var w = String(name || '').toLowerCase().split(/\s+/).filter(Boolean); return w.length ? w[0] + ' ' + w[w.length - 1] : ''; };
+  var broken = false;
+  function myPhoto() {
+    var crew = typeof CREW !== 'undefined', data = crew ? CREW : typeof DATA !== 'undefined' ? DATA : null;
+    if (!data || !data.me) return '';
+    var mine = crew ? data.me : data.account;
+    if (mine && mine.photo) return mine.photo;
+    var email = String(data.me.email || '').toLowerCase(), name = endsOf(data.me.name);
+    var found = (data.members || []).find(function (m) {
+      return m.photo && ((email && String(m.email || '').toLowerCase() === email) || endsOf(m.name || m.first + ' ' + m.last) === name);
+    });
+    return found ? found.photo : '';
+  }
+  function wear() {
+    var photo = broken ? '' : myPhoto();
+    if (!photo) return;
+    document.querySelectorAll('.me .av').forEach(function (el) {
+      if (el.querySelector('img')) return;
+      var img = document.createElement('img');
+      img.alt = '';
+      img.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover';
+      img.onerror = function () { broken = true; img.remove(); };
+      img.src = photo;
+      el.textContent = '';
+      el.append(img);
     });
   }
-  new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
-  mark();
+  new MutationObserver(wear).observe(document.documentElement, { childList: true, subtree: true });
+  wear();
 })();
 
 // Smaller and larger text, on every editor that did not have it yet.
@@ -215,7 +229,7 @@ window.greeting = (function () {
   add();
 })();
 
-// Which of the two you are signing in to: its sticker under the 24fps logo, the one the sidebar wears.
+// Which of the two you are signing in to: its sticker under the 24FPS logo, the one the sidebar wears.
 (function () {
   var crew = /Crew/.test(document.title);
   var css = document.createElement('style');
@@ -256,4 +270,143 @@ window.greeting = (function () {
   window.sparkle = add;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { add(); }); });
   else setTimeout(function () { add(); });
+})();
+
+// The side panel: only its links scroll. The logo, Open Crew or Open admin and your name stay put,
+// and scrolling on the panel never drags the page behind it along.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '@media (max-width:700px){aside{overflow:visible!important;height:100dvh!important}aside>*{flex-shrink:0}.side-tg{display:none!important}aside nav{flex:1 1 auto!important;min-height:0;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;margin-top:18px}body.nav-open{overflow:hidden}}@media (max-width:700px) and (max-height:520px){aside{overflow-y:auto!important;overscroll-behavior:contain}aside nav{flex:none!important;overflow:visible!important}}';
+  document.head.append(css);
+  // Whether anything between where they scrolled and the panel can still move that way.
+  function moves(from, panel, down) {
+    for (var el = from; el && el !== document.body; el = el.parentElement) {
+      var room = el.scrollHeight - el.clientHeight;
+      if (room > 1 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (down ? el.scrollTop < room - 1 : el.scrollTop > 0)) return true;
+      if (el === panel) return false;
+    }
+    return false;
+  }
+  function hold() {
+    var panel = document.querySelector('aside');
+    if (!panel) return;
+    var y = 0;
+    panel.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey && e.deltaY && !moves(e.target, panel, e.deltaY > 0)) e.preventDefault();
+    }, { passive: false });
+    panel.addEventListener('touchstart', function (e) { y = e.touches[0].clientY; }, { passive: true });
+    panel.addEventListener('touchmove', function (e) {
+      var now = e.touches[0].clientY, down = now < y;
+      if (e.touches.length === 1 && !moves(e.target, panel, down)) e.preventDefault();
+      y = now;
+    }, { passive: false });
+    // The dimmed page behind an open menu stays still too.
+    var scrim = document.querySelector('.scrim');
+    if (scrim) scrim.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hold);
+  else hold();
+})();
+
+// Moving between Crew and the admin: say where they are going before the page changes.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.sw-go{position:fixed;inset:0;z-index:4000;background:#1a1a1a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;font-size:18px;font-weight:900}' +
+    '.sw-go span{display:block;width:min(230px,60vw);line-height:0;transform:rotate(-4deg)}.sw-go span svg{display:block;width:100%;height:auto}';
+  document.head.append(css);
+
+  function show(to) {
+    if (document.querySelector('.sw-go')) return;
+    var admin = /\/\/admin\./.test(to), box = document.createElement('div');
+    box.className = 'sw-go';
+    box.setAttribute('role', 'status');
+    if (typeof stkSvg === 'function') {
+      var mark = document.createElement('span');
+      mark.innerHTML = stkSvg({ title: admin ? 'ADMIN' : 'CREW' }).replaceAll('#ec2a5a', admin ? '#ec2a5a' : '#1dbfa9');
+      mark.setAttribute('aria-hidden', 'true');
+      box.append(mark);
+      if (window.sparkle) window.sparkle(mark);
+    }
+    box.append(admin ? 'Opening the admin' : 'Opening Crew');
+    document.body.append(box);
+    // Long enough to be read, even when the other side loads at once.
+    setTimeout(function () { location.href = to; }, 900);
+  }
+
+  var asked = '';
+  // On window, so that the "Leave without saving?" question has had its say first.
+  window.addEventListener('click', function (e) {
+    var link = e.target.closest('[data-admin-sw],[data-crew-sw]');
+    if (link) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      asked = link.href;
+      if (!e.defaultPrevented) { e.preventDefault(); show(link.href); }
+    }
+  });
+  // "Leave anyway" on that question moves on by itself; this covers the wait with the same screen.
+  window.addEventListener('click', function (e) {
+    if (asked && e.target.closest('[data-sw-go]')) show(asked);
+  });
+  // Coming back with the Back button must not find the screen still up.
+  window.addEventListener('pageshow', function () {
+    var old = document.querySelector('.sw-go');
+    if (old) old.remove();
+  });
+})();
+
+// The number on the installed Crew icon: unread chats and notifications, as the screen counts them.
+(function () {
+  if (!/Crew/.test(document.title) || !navigator.setAppBadge) return;
+  var last = -1;
+  function count() {
+    if (typeof CREW === 'undefined' || !CREW.signedIn) return 0;
+    var chat = document.querySelector('aside a[data-route="messages"] .n:not([hidden])');
+    var news = 0;
+    try { news = ntfLog().filter(function (x) { return !NTF.seen[x.k]; }).length; } catch (e) {}
+    return (chat ? Number(chat.textContent) || 0 : 0) + news;
+  }
+  function show() {
+    var n = count();
+    if (n === last) return;
+    last = n;
+    (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {});
+  }
+  setInterval(show, 3000);
+  document.addEventListener('visibilitychange', show);
+})();
+
+// An open chat on a small screen fills it: the name stays at the top, the typing box at the bottom and only the messages scroll.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '@media (max-width:900px){html.ch-open,html.ch-open body{overflow:hidden!important;overscroll-behavior:none}' +
+    'html.ch-open .ch-wrap.show-detail .ap-detail{position:fixed!important;left:0;right:0;top:var(--ch-top,70px);height:var(--ch-h,calc(100dvh - 70px));min-height:0!important;max-height:none!important;margin:0!important;border-radius:0!important;border:0!important;z-index:19;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important}' +
+    'html.ch-open .ch-wrap .ch-msgs{overscroll-behavior:contain}' +
+    // The page's own title and filters sit above the chat; they step aside.
+    'html.ch-open :has(~.ch-wrap.show-detail){visibility:hidden!important}}' +
+    '@media (max-width:700px){html.ch-open main>.top{display:none}}' +
+    // A phone on its side has little height: the typing tools give up their room.
+    '@media (max-width:900px) and (max-height:520px){html.ch-open .ch-head{padding-bottom:6px}html.ch-open .ch-hrow .ini{width:34px;height:34px}html.ch-open .ch-msgs{padding:6px 2px}}';
+  document.head.append(css);
+  var waiting = false;
+  function fit() {
+    waiting = false;
+    var open = [].find.call(document.querySelectorAll('.ch-wrap.show-detail'), function (el) { return el.offsetParent !== null; });
+    var on = !!open && window.innerWidth <= 900, root = document.documentElement;
+    if (on !== root.classList.contains('ch-open')) {
+      if (on) window.scrollTo(0, 0);
+      root.classList.toggle('ch-open', on);
+    }
+    if (!on) return;
+    // Below the bar at the top, and above the keyboard when it is up.
+    var bar = document.querySelector('.mbar') || document.querySelector('main>.top'), view = window.visualViewport;
+    var top = bar && bar.offsetParent !== null ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
+    root.style.setProperty('--ch-top', top + 'px');
+    root.style.setProperty('--ch-h', Math.round((view ? view.height + view.offsetTop : window.innerHeight) - top) + 'px');
+  }
+  function soon() { if (!waiting) { waiting = true; requestAnimationFrame(fit); } }
+  new MutationObserver(soon).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  window.addEventListener('resize', soon);
+  window.addEventListener('hashchange', soon);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
+  soon();
 })();

@@ -28,7 +28,7 @@ const { people } = Astro.props;
             <span class={`person__photo tone-${p.tone}`}>
               {p.photo
                 ? <img src={p.photo} alt="" width="150" height="150" loading="lazy" />
-                : <img src="/images/profile-avatar.svg" alt="" width="150" height="150" loading="lazy" />}
+                : <span class="person__initials">{p.initials}</span>}
             </span>
             <strong class="person__name">{p.name}</strong>
             {p.role && <span class="person__role">{p.role}</span>}

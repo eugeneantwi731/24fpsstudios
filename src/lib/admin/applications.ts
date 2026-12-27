@@ -24,7 +24,7 @@ async function load(db: any, actor: Actor, id: string) {
     must(db.from('join_submissions').select('*').eq('id', id).maybeSingle()),
     must(db.from('admin_users').select('name, username, role_line').eq('id', actor.id).maybeSingle()),
   ]);
-  return { application, name: who?.name || who?.username || 'Someone', roleLine: who?.role_line || '24fps' };
+  return { application, name: who?.name || who?.username || 'Someone', roleLine: who?.role_line || '24FPS' };
 }
 
 const entry = (actor: Actor, id: string, summary: string) =>

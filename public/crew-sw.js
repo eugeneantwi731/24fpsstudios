@@ -2,7 +2,10 @@
 self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data.json(); } catch (_) {}
-  e.waitUntil(self.registration.showNotification(m.title || '24fps Crew', { icon: '/images/email/24fps-email-logo.png', badge: '/images/email/24fps-email-logo.png', data: { url: m.url || '/' } }));
+  e.waitUntil(self.registration.showNotification(m.title || '24FPS Crew', { icon: '/images/email/24fps-email-logo.png', badge: '/images/email/24fps-email-logo.png', data: { url: m.url || '/' } }).then(async () => {
+    // While Crew is closed the icon counts the notifications still waiting.  Opening it puts the true number there.
+    if (self.navigator.setAppBadge) await self.navigator.setAppBadge((await self.registration.getNotifications()).length).catch(() => {});
+  }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
   css.textContent = [
     '.tour{position:fixed;inset:0;z-index:3000}',
     '.tour-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 3px var(--pink,#D92C62),0 0 0 9999px rgba(20,18,24,.72);transition:top .3s,left .3s,width .3s,height .3s}',
-    '.tour-card{position:fixed;width:min(344px,calc(100vw - 24px));background:#fff;color:#1a1a1a;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:top .3s,left .3s}',
+    '.tour-card{position:fixed;width:min(344px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:#fff;color:#1a1a1a;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:top .3s,left .3s}',
     '.tour-card.lit::before{content:"";position:absolute;left:-7px;top:var(--arrow,28px);width:16px;height:16px;background:#1a1a1a;transform:rotate(45deg);border-radius:3px}',
     // The top of the card is a strip of film: it names the place, on black like the menu.
     '.tour-top{position:relative;background:#1a1a1a;color:#fff;border-radius:22px 22px 0 0;padding:20px 22px 18px;display:flex;align-items:center;gap:14px}',
@@ -20,9 +20,11 @@ document.addEventListener('DOMContentLoaded', function () {
     // One frame for each step, filled as they are passed.
     '.tour-frames{display:flex;gap:4px;margin:18px 0 14px}.tour-frames i{flex:1;height:6px;border-radius:3px;background:#ebe8ef;transition:background .3s}.tour-frames i.done{background:var(--pink,#D92C62)}',
     '.tour-foot{display:flex;align-items:center;gap:8px}.tour-foot button{border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:800;padding:12px 20px;cursor:pointer}',
-    '.tour-skip{background:none;color:#77727f;padding-left:0!important;margin-right:auto}.tour-back{background:#f3f1f6;color:#1a1a1a}.tour-next{background:var(--pink,#D92C62);color:#fff}',
+    '.tour-skip{background:none;color:#77727f;padding-left:0!important;margin-right:auto}.tour-skip[hidden]+.tour-back{margin-left:auto}.tour-back{background:#f3f1f6;color:#1a1a1a}.tour-next{background:var(--pink,#D92C62);color:#fff}',
     '.tour-again{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;background:#fff;border-radius:18px;padding:18px 20px}.tour-again b{display:block;font-size:15px}.tour-again span{font-size:13px;color:#77727f}',
-    '@media (max-width:900px){.tour-card{left:12px!important;right:12px;width:auto;top:auto!important;bottom:12px}.tour-card.lit::before{display:none}.tour.cover .tour-card{top:50%!important;bottom:auto;transform:translateY(-50%)}}',
+    '@media (max-width:900px){.tour-card{left:12px!important;right:12px;width:auto;top:auto!important;bottom:12px}.tour-card.lit::before{display:none}.tour-card.up{top:12px!important;bottom:auto}.tour.cover .tour-card{top:50%!important;bottom:auto;transform:translateY(-50%)}}',
+    // Short screens, such as a phone on its side: a smaller header so the buttons stay on screen.
+    '@media (max-height:520px){.tour-top{padding-top:12px;padding-bottom:14px}.tour-ic{width:34px;height:34px}.tour-body{padding-top:12px;padding-bottom:14px}.tour-frames{margin:10px 0}.tour.cover .tour-top{padding:12px 22px 14px;gap:4px}.tour.cover .tour-ic{width:104px;height:auto}.tour-logo{height:16px}}',
     '@media (prefers-reduced-motion:reduce){.tour-hole,.tour-card,.tour-frames i{transition:none}}'
   ].join('');
   document.head.append(css);
@@ -33,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function steps() {
     var list = [
-      { cover: true, title: 'Welcome to Crew', name: CREW.me && CREW.me.first, text: 'This is where the 24fps team learns, makes things and talks. It takes under a minute to look round.' },
+      { cover: true, title: 'Welcome to Crew', name: CREW.me && CREW.me.first, text: 'This is where the 24FPS team learns, makes things and talks. It takes under a minute to look round.' },
       { at: 'classroom', title: 'Classroom', text: 'Lessons and challenges. Hand in your work here and get feedback on it.' },
       { at: 'messages', title: 'Crew chat', text: 'Talk to the whole crew, a group or one person.' },
       { at: 'productions', title: 'Productions', text: 'The films we are making, who is on them and what is due.' },
@@ -51,10 +53,10 @@ document.addEventListener('DOMContentLoaded', function () {
     return typeof stkSvg === 'function' ? stkSvg({ title: 'CREW' }).replaceAll('#ec2a5a', '#1dbfa9') : '';
   };
 
-  // The 24fps wordmark, small at the top right of the sticker, as on the menu.
+  // The 24FPS wordmark, small at the top right of the sticker, as on the menu.
   var logo = function () {
     var img = document.querySelector('aside .logo img');
-    return img ? '<img class="tour-logo" src="' + img.src + '" alt="24fps">' : '';
+    return img ? '<img class="tour-logo" src="' + img.src + '" alt="24FPS">' : '';
   };
 
   function start() {
@@ -81,6 +83,19 @@ document.addEventListener('DOMContentLoaded', function () {
       h.width = (r ? r.width + pad * 2 : 0) + 'px';
       h.height = (r ? r.height + pad * 2 : 0) + 'px';
       var w = card.offsetWidth, tall = card.offsetHeight;
+      // On a small screen the card sits at the bottom or the top, whichever leaves the list in view.
+      var up = false;
+      if (r && window.innerWidth <= 900) {
+        window.scrollBy({ top: r.top - 76, behavior: 'instant' });
+        r = el.getBoundingClientRect();
+        var room = window.innerHeight - tall - 24;
+        up = r.bottom + pad > room && r.top - pad >= tall + 20;
+        var from = r.top - pad, to = r.bottom + pad;
+        if (!up) to = Math.min(to, room + 4);
+        h.top = from + 'px';
+        h.height = Math.max(0, to - from) + 'px';
+      }
+      card.classList.toggle('up', up);
       var left = r ? r.right + 20 : (window.innerWidth - w) / 2;
       var fits = r && left + w < window.innerWidth - 8;
       if (!fits) left = (window.innerWidth - w) / 2;
@@ -98,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (s.cover && window.sparkle) window.sparkle(box.querySelector('.tour-ic'));
       var h2 = box.querySelector('h2');
       h2.textContent = s.title;
-      // Their own name, in the 24fps red.
+      // Their own name, in the 24FPS red.
       if (s.name) { var who = document.createElement('span'); who.className = 'tour-name'; who.textContent = s.name; h2.append(', ', who); }
       box.querySelector('p').textContent = s.text;
       box.querySelector('.tour-frames').innerHTML = list.map(function (_, i) { return '<i' + (i <= at ? ' class="done"' : '') + '></i>'; }).join('');

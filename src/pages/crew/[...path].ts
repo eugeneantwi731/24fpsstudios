@@ -99,12 +99,13 @@ export const GET: APIRoute = async (ctx) => {
       Object.assign(data, { CW, CW_DEL, CW_GROUPS, ANN, NTF, MB_NOTES, rule, DUES, staff, PJ });
       const who = await presence(db, (await classroomFor(db, account)).people);
       Object.assign(data, { presence: who.on, noReceipts: who.noReceipts });
-      data.members = members.map((m) => (m.id === mid ? { ...m, ...pm, uname: account.username, shown: true, lead: m.lead } : m));
+      const mine = members.find((m) => m.id === mid)?.photo || pm.photo;
+      data.members = members.map((m) => (m.id === mid ? { ...m, ...pm, photo: mine, uname: account.username, shown: true, lead: m.lead } : m));
       // Coordinators are known by name on these screens; members and faculty by number.
       const co = !!viewer.co, fac = !co && viewer.staff;
       // A title stays with the surname: "Dr Mensah".
       const first = fac && /^(Dr|Prof|Mr|Mrs|Ms)\.?$/i.test(pm.first) ? `${pm.first} ${pm.last}` : pm.nick || pm.first;
-      data.me = { mid: co ? null : mid, coord: co, fac, isAdmin: admin, name: co ? viewer.name : name, first, ini: initials(name), role: co ? 'Coordinator' : KIND[pm.cat] ?? 'Member', email: account.email };
+      data.me = { mid: co ? null : mid, coord: co, fac, isAdmin: admin, name: co ? viewer.name : name, first, ini: initials(name), role: co ? 'Coordinator' : KIND[pm.cat] ?? 'Member', email: account.email, photo: mine };
     }
   }
   const json = JSON.stringify(data).replace(/</g, '\\u003c');

@@ -344,7 +344,7 @@ swap('m.crew.off=ivDay(0);tmCrOff=false;', 'm.crew.off=ivDay(0);API.crew({op:"of
 swap('else{delete m.crew.off;', 'else{delete m.crew.off;API.crew({op:"on",uid:m.uid});');
 between('var TC=[', 'const TCHAT=', 'var TC=[];\n');
 chatSwaps(swap);
-swap('const TC_PEOPLE=staffPeople();', 'const TC_PEOPLE=DATA.chat.people.map(chatPerson);\nfunction chatPerson(p){const c=["c-pink","c-teal","c-purple","c-yellow"][p.i%4],ini=p.name.split(" ").filter(Boolean).map(w=>w[0]).filter((_,i,a)=>i===0||i===a.length-1).join("").toUpperCase();return {k:p.k,name:p.name,u:p.u,sub:p.role,staff:true,on:p.on,last:p.last,info:{status:p.role,tags:[]},pic:`<span class="ini ${c}">${esc(ini)}</span>`}}');
+swap('const TC_PEOPLE=staffPeople();', 'const TC_PEOPLE=DATA.chat.people.map(chatPerson);\nfunction chatPerson(p){const c=["c-pink","c-teal","c-purple","c-yellow"][p.i%4],ini=p.name.split(" ").filter(Boolean).map(w=>w[0]).filter((_,i,a)=>i===0||i===a.length-1).join("").toUpperCase();return {k:p.k,name:p.name,u:p.u,sub:p.role,staff:true,on:p.on,last:p.last,info:{status:p.role,tags:[]},pic:`<span class="ini ${c}">${esc(ini)}${p.photo?`<img src="${esc(p.photo)}" alt="">`:""}</span>`}}');
 swap('const tcSync=()=>{try{TCHAT.sync(staffPeople())}catch(_){}};', 'const tcSync=()=>{};');
 swap('me:"s:"+ME.name,people:TC_PEOPLE,', 'me:DATA.chat.me,people:TC_PEOPLE,rcptOff:new Set(DATA.chat.noReceipts),');
 // A shared card keeps the item's real id, so it still opens the right thing later.
@@ -457,5 +457,8 @@ s = s.replace(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)\.[a-z.]+/gi, 's
 const left = s.match(/[\w.+-]+@(gmail|eugeneantwi|yahoo|outlook|icloud)[\w.]*/gi);
 if (left) throw new Error('Real addresses left in the page: ' + left.length);
 fs.mkdirSync('src/admin-ui', { recursive: true });
+// The studio's name is written in capitals wherever people read it; addresses and file names stay as they are.
+s = s.replace(/(?<![\w/.\-@#+=])24fps(?![\w/\-+=]|\.[a-z])/g, '24FPS')
+  .replace(/("help","support","status"[^\]]*)"24FPS"/g, '$1"24fps"').replace(/(\["admin","crew",)"24FPS"/g, '$1"24fps"');
 fs.writeFileSync('src/admin-ui/admin.html', s);
 console.log('written', s.length);

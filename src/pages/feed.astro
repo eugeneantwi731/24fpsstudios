@@ -32,7 +32,7 @@ const rest = posts.filter((p) => p.id !== top?.id);
 const categoryLabel = (c: string | null) => BLOG_CATEGORIES.find((x) => x.value === c)?.label?.toUpperCase() || (c || 'article').toUpperCase();
 const initialsFor = (name: string | null) =>
   (name || '24').split(/\s+/).filter(Boolean).map((w) => w[0]?.toUpperCase()).slice(0, 2).join('');
-const firstName = (name: string | null) => (name || '24fps').split(/\s+/)[0];
+const firstName = (name: string | null) => (name || '24FPS').split(/\s+/)[0];
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const monthOf = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Earlier');
 
@@ -49,17 +49,17 @@ const UL = '<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="tr
 const arrow = '<svg aria-hidden="true"><use href="#fd-i-arrow"/></svg>';
 ---
 
-<BaseLayout title="The Frame Feed" description="Stories, ideas, and behind-the-scenes updates from the 24fps community.">
+<BaseLayout title="The Frame Feed" description="Stories, ideas, and behind-the-scenes updates from the 24FPS community.">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="fd-i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="fd-i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   </svg>
 
   <main class="fd-feed">
-    <h1 class="sr-only">The 24fps Frame Feed</h1>
+    <h1 class="sr-only">The 24FPS Frame Feed</h1>
     <header class="fd-head">
       <img src="/images/headings/feed.svg" alt="Feed" />
-      <p>Stories, ideas and what the crew is working on at <b>24fps</b>.</p>
+      <p>Stories, ideas and what the crew is working on at <b>24FPS</b>.</p>
     </header>
 
     {error && <p class="fd-empty" style="display:block">Couldn't load stories right now. Please try again shortly.</p>}

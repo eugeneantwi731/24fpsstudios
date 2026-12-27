@@ -63,8 +63,8 @@ const tags: string[] = Array.isArray(post.tags) ? post.tags : [];
     '@type': 'Article',
     headline: post.title,
     datePublished: post.published_at || undefined,
-    author: { '@type': post.author_name && post.author_name !== '24fps' ? 'Person' : 'Organization', name: post.author_name || '24fps' },
-    publisher: { '@type': 'Organization', name: '24fps', url: 'https://24fpsstudios.com/' },
+    author: { '@type': post.author_name && post.author_name.toLowerCase() !== '24fps' ? 'Person' : 'Organization', name: post.author_name || '24FPS' },
+    publisher: { '@type': 'Organization', name: '24FPS', url: 'https://24fpsstudios.com/' },
     image: /^https?:/.test(post.cover_image_url || '') ? post.cover_image_url : undefined,
   }}
 >
@@ -88,7 +88,7 @@ const tags: string[] = Array.isArray(post.tags) ? post.tags : [];
       <div class="post-meta">
         <span class="avatar-initials">{post.author_photo ? <img src={post.author_photo} alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover" /> : initialsFor(post.author_name)}</span>
         <div class="post-meta__text">
-          <span class="post-meta__author">{post.author_name || '24fps Team'}</span>
+          <span class="post-meta__author">{post.author_name || '24FPS Team'}</span>
           <span class="post-meta__date">
             {formatDate(post.published_at)}
             {post.read_minutes ? ` · ${post.read_minutes} min read` : ''}

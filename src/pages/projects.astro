@@ -12,7 +12,7 @@ const q = Astro.url.searchParams;
 const filters = { type: q.get('type') || 'All', tag: q.get('tag') || '', q: q.get('q') || '', sort: 'featured' };
 ---
 
-<BaseLayout title="Projects" description="Films, pilots, comics, illustrations and games made by the crew at 24fps.">
+<BaseLayout title="Projects" description="Films, pilots, comics, illustrations and games made by the crew at 24FPS.">
   <div class="pp">
     <ProjectIcons />
     <main id="app"><Fragment set:html={listHTML(data.list, data.mem, filters)} /></main>

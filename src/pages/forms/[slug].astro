@@ -39,7 +39,7 @@ const json = JSON.stringify({ form: gate ? { ...shared, fields: [] } : shared, g
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{form.title} · 24fps</title>
+  <title>{form.title} · 24FPS</title>
   <meta name="description" content={String(form.intro || form.title).replace(/<[^>]*>/g, ' ')} />
   <meta name="robots" content="noindex" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -48,7 +48,7 @@ const json = JSON.stringify({ form: gate ? { ...shared, fields: [] } : shared, g
 </head>
 <body>
   <Fragment set:html={sprite} />
-  <header><a href="/" aria-label="24fps home"><img src="/images/24fps-footer-logo.svg" alt="24fps" /></a></header>
+  <header><a href="/" aria-label="24FPS home"><img src="/images/24fps-footer-logo.svg" alt="24FPS" /></a></header>
   <main><div class="fsx" id="form"></div><p class="note" role="alert" id="note"></p><div id="robot"></div><p class="legal"><a href="/privacy">Privacy</a></p></main>
   <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <script type="application/json" id="data" is:inline set:html={json}></script>

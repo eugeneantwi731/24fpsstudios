@@ -86,9 +86,9 @@ export async function notify(db: any, send: Send, now = new Date(), changes?: st
       const items = (daily ? day : fresh).filter((i) => wantsMail(access, person, i.kind));
       if (!items.length) continue;
       const many = `${items.length} new thing${items.length === 1 ? '' : 's'}`;
-      if (daily) mails.push({ to: person.email, ...email(`Today on 24fps: ${many}`, items, base) });
+      if (daily) mails.push({ to: person.email, ...email(`Today on 24FPS: ${many}`, items, base) });
       // A burst becomes one email, so a flood of submissions cannot flood an inbox.
-      else if (items.length > 5) mails.push({ to: person.email, ...email(`${many} on 24fps`, items.slice(0, 30), base) });
+      else if (items.length > 5) mails.push({ to: person.email, ...email(`${many} on 24FPS`, items.slice(0, 30), base) });
       else items.forEach((i) => mails.push({ to: person.email, ...email(i.text, [i], base) }));
     }
     for (const mail of mails) {

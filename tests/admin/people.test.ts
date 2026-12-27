@@ -95,7 +95,7 @@ describe('your account', () => {
   const form = { name: 'A', roleLine: 'Lead', email: '' };
   it('asks for a name and a role', async () => {
     expect(await updateAccount(seed(), admin, { name: '', roleLine: '', email: '' })).toMatchObject({
-      ok: false, fields: [['name', 'Add your name.'], ['roleLine', 'Add your role at 24fps.']],
+      ok: false, fields: [['name', 'Add your name.'], ['roleLine', 'Add your role at 24FPS.']],
     });
   });
   it('blocks a password change without the current password', async () => {

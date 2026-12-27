@@ -11,8 +11,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('account emails', () => {
   it('uses the agreed subjects', () => {
-    expect(accountEmail('invite', person).subject).toBe('You have been added to the 24fps admin');
-    expect(accountEmail('reset', person).subject).toBe('Reset your 24fps admin password');
+    expect(accountEmail('invite', person).subject).toBe('You have been added to the 24FPS admin');
+    expect(accountEmail('reset', person).subject).toBe('Reset your 24FPS admin password');
   });
   it('escapes names and links the hosted logo', () => {
     const { html } = accountEmail('invite', person);
@@ -31,7 +31,7 @@ describe('account emails', () => {
     let body: any;
     vi.stubGlobal('fetch', async (_: string, init: any) => { body = JSON.parse(init.body); return new Response('{}', { status: 201 }); });
     expect(await sendEmail({ BREVO_API_KEY: 'k' }, message)).toEqual({ ok: true });
-    expect(body.sender).toEqual({ name: '24fps', email: 'info@24fpsstudios.com' });
+    expect(body.sender).toEqual({ name: '24FPS', email: 'info@24fpsstudios.com' });
     expect((await sendEmail({}, message)).ok).toBe(false);
   });
 });

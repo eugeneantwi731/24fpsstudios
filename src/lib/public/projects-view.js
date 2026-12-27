@@ -48,7 +48,7 @@ export function listHTML(PROJECTS,MEM,F){
   const types=Object.keys(TYPES).concat(PROJECTS.map(p=>p.type)).filter((t,i,a)=>a.indexOf(t)===i&&PROJECTS.some(p=>p.type===t));
   const tags=[...new Set(PROJECTS.flatMap(p=>p.tags||[]))].sort();
   return `<section class="list wrap">
-    <div class="list__head"><h1><img src="/images/headings/projects.svg" alt="Projects"></h1><p>Films, pilots, comics, illustrations and games made by the crew at <b>24fps</b>.</p></div>
+    <div class="list__head"><h1><img src="/images/headings/projects.svg" alt="Projects"></h1><p>Films, pilots, comics, illustrations and games made by the crew at <b>24FPS</b>.</p></div>
     ${PROJECTS.length?`<div class="find">
       <div class="search"><label>${I("search")}<input type="text" id="q" placeholder="Search projects or people" value="${esc(F.q)}" aria-label="Search projects" autocomplete="off"></label>
         <button type="button" class="search__x" aria-label="Clear search"${F.q?"":" hidden"}>${I("x")}</button><kbd${F.q?" hidden":""}>/</kbd></div>

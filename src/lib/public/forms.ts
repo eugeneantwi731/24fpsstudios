@@ -26,7 +26,7 @@ export function memberGate(form: any, member: { id: string; alumni: boolean } | 
 }
 
 export const GATE_SAYS = {
-  signin: 'This form is for 24fps Crew members. Sign in to answer it.',
+  signin: 'This form is for 24FPS Crew members. Sign in to answer it.',
   alumni: 'This form is for current members, not alumni.',
   done: 'You have already answered this form. Thank you.',
 };
@@ -89,7 +89,7 @@ export function copyEmail(form: any, answers: Record<string, any>): string {
   const first = list(form.fields).find((q) => q.type === 'name');
   const name = first ? answers[first.id]?.first : '';
   return `<div style="max-width:560px;font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A;padding:22px 22px 18px">
-  <img src="https://24fpsstudios.com/images/email/24fps-mark.png" width="64" height="64" alt="24fps" style="display:block;margin-bottom:14px">
+  <img src="https://24fpsstudios.com/images/email/24fps-mark.png" width="64" height="64" alt="24FPS" style="display:block;margin-bottom:14px">
   <h4 style="margin:0 0 6px;font-size:20px;font-weight:900">${escape(form.thanksTitle || 'Sent')}${name ? `, ${escape(name)}` : ''}</h4>
   <p style="margin:0;font-size:14px;line-height:1.55;color:#4a4752">${escape(form.thanks)}</p>
   <p style="margin:18px 0 6px;font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#a19dab">WHAT YOU SENT</p>

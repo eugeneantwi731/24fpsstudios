@@ -61,7 +61,7 @@ async function sendLink(db: any, env: Env, actorId: string, person: any, kind: '
     by: sender?.name || sender?.username || 'An admin',
     link: `${env.ADMIN_BASE_URL}/${kind}?token=${token}`,
     byAdmin: kind === 'reset',
-    sender: { name: sender?.name || '24fps', roleLine: sender?.role_line || 'Admin' },
+    sender: { name: sender?.name || '24FPS', roleLine: sender?.role_line || 'Admin' },
   });
   const sent = await sendEmail(env, { to: person.email, ...mail });
   if (!sent.ok) console.error('[people] email not sent:', sent.error);
@@ -216,7 +216,7 @@ export async function updateAccount(db: any, actor: Actor, input: AccountInput):
   const name = clean(input.name), roleLine = clean(input.roleLine), email = clean(input.email).toLowerCase() || null;
   const errors: FieldError[] = [];
   if (!name) errors.push(['name', 'Add your name.']);
-  if (!roleLine) errors.push(['roleLine', 'Add your role at 24fps.']);
+  if (!roleLine) errors.push(['roleLine', 'Add your role at 24FPS.']);
   if (email && !MAIL.test(email)) errors.push(['email', BAD_MAIL]);
   else if (email && (await taken(db, 'email', email, actor.id))) errors.push(['email', 'That email is already in use.']);
 

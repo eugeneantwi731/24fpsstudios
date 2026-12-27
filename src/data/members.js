@@ -1,5 +1,5 @@
 // ============================================================
-// Decode Animation Lab (24fps) — Members Data
+// Decode Animation Lab (24FPS) — Members Data
 // ============================================================
 // Single source of truth for all member information.
 // To add/update a member, edit this file only.
@@ -66,7 +66,7 @@ export const members = [
 
     expertise: ["VFX", "Compositing", "Look Development", "3D Animation", "Motion Design"],
 
-    bio: "Eugene Ampadu Antwi is the co-founder of 24fps and Technical & Creative Supervisor of the Decode Animation Lab. A designer, animator and look developer with professional industry experience, he co-founded 24fps after noticing that Ghana's emerging animation industry was struggling with a lack of professionals trained in real production workflows. He built the studio to simulate that environment for KNUST students before they graduate.",
+    bio: "Eugene Ampadu Antwi is the co-founder of 24FPS and Technical & Creative Supervisor of the Decode Animation Lab. A designer, animator and look developer with professional industry experience, he co-founded 24FPS after noticing that Ghana's emerging animation industry was struggling with a lack of professionals trained in real production workflows. He built the studio to simulate that environment for KNUST students before they graduate.",
 
     featuredWorks: [],
 
@@ -90,7 +90,7 @@ export const members = [
 
     expertise: ["Animation", "Production Management", "Editing", "Quality Control"],
 
-    bio: "Eshun Kofi Badu, known as Kobesh, is the co-founder of 24fps and Studio Supervisor of the Decode Animation Lab. He co-founded the studio alongside Eugene to give KNUST animation students hands-on experience in a structured production environment that mirrors the real industry.",
+    bio: "Eshun Kofi Badu, known as Kobesh, is the co-founder of 24FPS and Studio Supervisor of the Decode Animation Lab. He co-founded the studio alongside Eugene to give KNUST animation students hands-on experience in a structured production environment that mirrors the real industry.",
 
     featuredWorks: [],
 
@@ -116,7 +116,7 @@ export const members = [
 
     expertise: ["Story Development", "Scriptwriting"],
 
-    bio: "Lois works on story concept and script development, helping shape the narrative foundation of every 24fps production.",
+    bio: "Lois works on story concept and script development, helping shape the narrative foundation of every 24FPS production.",
 
     featuredWorks: [],
 

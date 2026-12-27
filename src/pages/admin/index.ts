@@ -262,7 +262,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     db.from('history').select('item_id, user_name, summary, created_at').eq('item_type', 'application').order('created_at', { ascending: true }),
     db.from('admin_users').select('*').eq('id', user.id).maybeSingle(),
     db.from('admin_store').select('key, data, version'),
-    db.from('admin_users').select('id, name, username, email, role, last_sign_in').order('created_at', { ascending: true }),
+    db.from('admin_users').select('id, name, username, email, role, last_sign_in, photo_url').order('created_at', { ascending: true }),
     db.from('history').select('*').order('created_at', { ascending: false }).limit(150),
   ]);
   const failed = results.find((r) => r.error);
@@ -279,12 +279,15 @@ export const GET: APIRoute = async ({ locals, url }) => {
   if (access.coord.includes(user.id) && user.role === 'editor') data.me.role = 'Coordinator';
   const chatKeys = accounts.map((p: any) => `a:${p.id}`);
   const online = await adminOnline(db, chatKeys);
+  // Each admin's own photo, or the one on their Team profile.
+  const ends = (name: string) => { const w = name.toLowerCase().split(/\s+/).filter(Boolean); return `${w[0]} ${w.at(-1)}`; };
+  const face = (p: any) => p.photo_url || data.members.find((m: any) => m.photo && (ends(`${m.first} ${m.last}`) === ends(p.name || p.username) || (p.email && m.email === p.email)))?.photo || '';
   (data as any).chat = {
     me: `a:${user.id}`,
     noReceipts: online.noReceipts,
     prefs: online.prefs[`a:${user.id}`] ?? { receipts: true, presence: true },
     people: accounts.map((p: any, i: number) => ({
-      k: `a:${p.id}`, i, name: p.name || p.username, u: p.username,
+      k: `a:${p.id}`, i, name: p.name || p.username, u: p.username, photo: face(p),
       role: p.role === 'admin' ? 'Admin' : access.coord.includes(p.id) ? 'Coordinator' : 'Editor',
       on: !!online.on[`a:${p.id}`]?.on, last: online.on[`a:${p.id}`]?.last ?? 0,
     })),

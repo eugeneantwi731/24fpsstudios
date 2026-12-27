@@ -186,5 +186,8 @@ page = chatHeader(page);
 page = page.replace('const hmGreet=()=>{const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"};', 'const hmGreet=()=>window.greeting();');
 
 page = cardTouches(page);
+// The studio's name is written in capitals wherever people read it; addresses and file names stay as they are.
+page = page.replace(/(?<![\w/.\-@#+=])24fps(?![\w/\-+=]|\.[a-z])/g, '24FPS')
+  .replace(/("help","support","status"[^\]]*)"24FPS"/g, '$1"24fps"').replace(/(\["admin","crew",)"24FPS"/g, '$1"24fps"');
 writeFileSync('src/crew-ui/crew.html', page);
 console.log('written', page.length);

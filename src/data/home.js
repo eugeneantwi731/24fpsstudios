@@ -25,11 +25,11 @@ export const zone = {
   },
 
   about: {
-    label: 'About 24fps',
+    label: 'About 24FPS',
     title: 'A creative home for',
     titleAccent: 'storytellers.',
     body:
-      "24fps is a student-led animation club and studio in KNUST's Department of Communication Design. " +
+      "24FPS is a student-led animation club and studio in KNUST's Department of Communication Design. " +
       'We give students hands-on experience in a production environment that mirrors the real industry: ' +
       'making original films together and building the skills to work in it.',
     cta: { label: 'Learn more', href: '/about' },
@@ -62,7 +62,7 @@ export const featuredWorks = [
   { still: "/images/featured/circuit.jpg", color: "teal", type: "3D Short", runtime: "3:12", year: "2026",
     title: "Circuit", log: "A repair bot learns that some things should stay broken.", credit: "Directed by Kojo Mensah", href: '/projects' },
   { still: "/images/featured/kiko-and-the-sparks.jpg", color: "yellow", type: "Pilot", runtime: "11:00", year: "2026",
-    title: "Kiko &amp; The Sparks", log: "Ten-year-old Kiko starts a band with three runaway sparks.", credit: "A 24fps group project", href: '/projects' },
+    title: "Kiko &amp; The Sparks", log: "Ten-year-old Kiko starts a band with three runaway sparks.", credit: "A 24FPS group project", href: '/projects' },
   { still: "/images/featured/beyond-the-baobab.jpg", color: "pink", type: "Grad Film", runtime: "6:33", year: "2025",
     title: "Beyond the Baobab", log: "Two brothers chase a spirit across the savanna to bring their father home.", credit: "Directed by Efua Asante", href: '/projects' },
 ];

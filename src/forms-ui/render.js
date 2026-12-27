@@ -7,7 +7,7 @@ const FQ_ACCEPT={cwany:["Your work","Video up to 100 MB, images and files up to 
 const fmVal=v=>Array.isArray(v)?v.join(", "):v&&typeof v==="object"?[v.first,v.other,v.last].filter(Boolean).join(" "):(v==null?"":String(v));
 const FM_HOLD=[["6","6 months after it closes"],["12","1 year after it closes"],["24","2 years after it closes"],["0","Until someone deletes them"]];
 const fmKeep=f=>f.keep==null||f.keep===""?"12":String(f.keep);
-const fmPrivacy=f=>{const k=fmKeep(f);return `We use your answers only for this form. ${k==="0"?"The 24fps team keeps them until they are no longer needed.":`They are deleted ${FM_HOLD.find(x=>x[0]===k)[1].replace("it closes","the form closes")}.`}`};
+const fmPrivacy=f=>{const k=fmKeep(f);return `We use your answers only for this form. ${k==="0"?"The 24FPS team keeps them until they are no longer needed.":`They are deleted ${FM_HOLD.find(x=>x[0]===k)[1].replace("it closes","the form closes")}.`}`};
 const FQ_IF=["choice","dropdown","check","yesno","scale"];
 const fqRange=q=>{const [a,b]=(q.range||"1-5").split("-").map(Number);return [a,b]};
 function fsHas(src,v,is){if(v==null||v==="")return false;const L=Array.isArray(v)?v:[v];

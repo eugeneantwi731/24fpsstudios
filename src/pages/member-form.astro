@@ -1,6 +1,6 @@
 ---
 // src/pages/member-form.astro
-// 24fps Decode Animation Lab - Member Profile Submission Form
+// 24FPS Decode Animation Lab - Member Profile Submission Form
 // No Navbar or Footer - standalone page shared via WhatsApp link
 import '../styles/member-form.css';
 import '../styles/closed.css';
@@ -20,7 +20,7 @@ const env = (Astro.locals as any).runtime?.env;
 // A link sent from the admin opens what they already sent, for them to change.
 const token = Astro.url.searchParams.get('edit');
 const row = token ? await openRequest(getAdminSupabase(env), token) : null;
-if (token && !row) return new Response('This link has closed. Please ask 24fps for a new one.', { status: 410 });
+if (token && !row) return new Response('This link has closed. Please ask 24FPS for a new one.', { status: 410 });
 const { view, open } = await built(env, 'member', Astro.url.searchParams.get('invite') ?? '');
 // Changing a profile the admin asked about still works while the form is closed.
 const closed = !row && !open;
@@ -36,9 +36,9 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-  <title>Member Profile Submission - 24fps</title>
-  <meta property="og:title" content="Member Profile Submission - 24fps Decode Animation Lab" />
-  <meta property="og:description" content="Fill in your official 24fps member profile. This is how the world sees you." />
+  <title>Member Profile Submission - 24FPS</title>
+  <meta property="og:title" content="Member Profile Submission - 24FPS Decode Animation Lab" />
+  <meta property="og:description" content="Fill in your official 24FPS member profile. This is how the world sees you." />
   <meta property="og:image" content="https://24fpsstudios.com/images/member-form-og.png" />
   <meta property="og:url" content="https://24fpsstudios.com/member-form" />
   <meta property="og:type" content="website" />
@@ -65,8 +65,8 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
       <img src="/images/cross-scribble-1.svg"      class="deco deco--cross1"    alt="" aria-hidden="true" />
       <img src="/images/line-scribble.svg"         class="deco deco--line"      alt="" aria-hidden="true" />
       <div class="hero__inner">
-        <a href="/" class="hero__logo" aria-label="24fps Home">
-          <img src="/images/24fps-header-logo.svg" alt="24fps Decode Animation Lab" />
+        <a href="/" class="hero__logo" aria-label="24FPS Home">
+          <img src="/images/24fps-header-logo.svg" alt="24FPS Decode Animation Lab" />
         </a>
 
         <div class="hero__title-wrap" id="hero-title-s1">
@@ -83,7 +83,7 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
 
         <p class="hero__sub" id="hero-sub-s1" hidden={closed}>
           This form collects the information that will appear on your official
-          profile page on the 24fps Decode Animation Lab website.
+          profile page on the 24FPS Decode Animation Lab website.
           Take your time, because this is how the world sees you.
         </p>
         <p class="hero__sub" id="hero-sub-s2" style="display:none">
@@ -282,7 +282,7 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
           <div class="field">
             <label class="label" for="bio">Bio <span class="req">*</span></label>
             <textarea class="input textarea" id="bio" name="bio" rows="5"
-              placeholder="Write 2–4 sentences about yourself: your role at 24fps, what you work on, and what drives your creative practice."
+              placeholder="Write 2–4 sentences about yourself: your role at 24FPS, what you work on, and what drives your creative practice."
               required></textarea>
             <div class="bio-footer">
               <span class="err" id="err-bio"></span>
@@ -436,7 +436,7 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
             </svg>
             <div class="review-consent__text">
               <p class="review-consent__title">Almost there!</p>
-              <p class="review-consent__body">By submitting, you confirm that all information provided is accurate and you give 24fps Decode Animation Lab permission to use it on our website and related platforms. <a href="/privacy" target="_blank" rel="noopener" style="color:var(--purple);font-weight:700">Privacy</a></p>
+              <p class="review-consent__body">By submitting, you confirm that all information provided is accurate and you give 24FPS Decode Animation Lab permission to use it on our website and related platforms. <a href="/privacy" target="_blank" rel="noopener" style="color:var(--purple);font-weight:700">Privacy</a></p>
             </div>
             <img src="/images/clapper-note.svg" class="review-consent__clapper" alt="" aria-hidden="true" />
           </div>
@@ -533,8 +533,8 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
           <p class="success-text">
             Thank you for submitting your profile.<br />
             Your information has been received and is now under review<br />
-            by the <span class="success-brand">24fps</span> (Decode Animation Lab) technical team. Once approved,
-            it will go live on the 24fps website. Keep creating.
+            by the <span class="success-brand">24FPS</span> (Decode Animation Lab) technical team. Once approved,
+            it will go live on the 24FPS website. Keep creating.
           </p>
 
         </div>
@@ -547,7 +547,7 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
       <img src="/images/cross-scribble-2.svg"     class="deco deco--cross2"    alt="" aria-hidden="true" />
       <img src="/images/star-line-scribble.svg"   class="deco deco--starline"  alt="" aria-hidden="true" />
       <img src="/images/comic-shade.svg"           class="deco deco--comicshade" alt="" aria-hidden="true" />
-      <img src="/images/24fps-footer-logo.svg" alt="24fps Decode Animation Lab" class="footer-logo" />
+      <img src="/images/24fps-footer-logo.svg" alt="24FPS Decode Animation Lab" class="footer-logo" />
     </footer>
 
   </main>

@@ -33,10 +33,10 @@ describe('what we send', () => {
 
 describe('what comes back', () => {
   it('drops the earlier text a mail app copies underneath', () => {
-    expect(stripQuoted('Friday works.\n\nOn Fri, 25 Dec 2026 at 10:00, 24fps <info@24fpsstudios.com> wrote:\n> Come over')).toBe('Friday works.');
-    expect(stripQuoted('Sure\n---- On Fri, 25 Dec 2026 24fps wrote ----\nCome over')).toBe('Sure');
+    expect(stripQuoted('Friday works.\n\nOn Fri, 25 Dec 2026 at 10:00, 24FPS <info@24fpsstudios.com> wrote:\n> Come over')).toBe('Friday works.');
+    expect(stripQuoted('Sure\n---- On Fri, 25 Dec 2026 24FPS wrote ----\nCome over')).toBe('Sure');
     expect(stripQuoted('Ok\n> old\n> older')).toBe('Ok');
-    expect(stripQuoted('See you\n-----Original Message-----\nFrom: 24fps')).toBe('See you');
+    expect(stripQuoted('See you\n-----Original Message-----\nFrom: 24FPS')).toBe('See you');
   });
   it('puts the answer under their message, marked new, at the top', async () => {
     const store = db();

@@ -11,7 +11,7 @@
     list.forEach(u=>{const b=document.createElement("button");b.type="button";b.textContent="@"+u;b.style.cssText="border:0;border-radius:999px;padding:6px 12px;font:700 12.5px Raleway,sans-serif;background:#F1EFF4;color:#1A1A1A;cursor:pointer";b.addEventListener("click",()=>{user.value=u;user.dispatchEvent(new Event("input",{bubbles:true}))});row.append(b)});
     if(list.length)user.closest(".l-field").after(row)}
   L.hidden=!!CREW.signedIn&&!CREW.newEmail&&!CREW.emailGone&&!CREW.pickName;
-  if(CREW.invite){card("w");{const fps=document.createElement("span");fps.textContent="24fps";fps.style.color="#E9295D";document.getElementById("w-h").replaceChildren("Welcome to the ",fps,` Crew, ${CREW.invite.first}`)}document.getElementById("w-mail").value=CREW.invite.email;document.getElementById("w-user").value=CREW.invite.uname;ideas(CREW.invite.ideas||[])}
+  if(CREW.invite){card("w");{const fps=document.createElement("span");fps.textContent="24FPS";fps.style.color="#E9295D";document.getElementById("w-h").replaceChildren("Welcome to the ",fps,` Crew, ${CREW.invite.first}`)}document.getElementById("w-mail").value=CREW.invite.email;document.getElementById("w-user").value=CREW.invite.uname;ideas(CREW.invite.ideas||[])}
   else if(CREW.newEmail){gone("Use this email?",`Press the button to sign in with ${CREW.newEmail} from now on.`,"Use this email");xc.dataset.email="1"}
   else if(CREW.emailGone)gone("This link has run out","Ask for the change again in Settings.","Back to sign in");
   else if(CREW.inviteGone)gone("This invite has run out","Invites work for 7 days. Ask a coordinator to send you a new one.","Back to sign in");
@@ -25,7 +25,7 @@
   const gn=CREW.googleNote;
   if(gn&&!CREW.signedIn){
     if(gn==="removed")card("n");
-    else err(CREW.invite?"w-err":"l-err",gn==="none"?"That Google account is not a 24fps member. You can apply on 24fpsstudios.com/join.":gn==="off"?"You disconnected Google. Sign in with your email and password, then connect it again in Settings.":gn==="mismatch"?`Use the Google account for ${CREW.invite?.email||"your invite"}.`:"Google sign-in did not work. Try again.")}
+    else err(CREW.invite?"w-err":"l-err",gn==="none"?"That Google account is not on 24FPS yet. Use the email you gave 24FPS, or sign in with your password.":gn==="off"?"You disconnected Google. Sign in with your email and password, then connect it again in Settings.":gn==="mismatch"?`Use the Google account for ${CREW.invite?.email||"your invite"}.`:"Google sign-in did not work. Try again.")}
   if(CREW.pickName){card("u");document.getElementById("u-user").value=CREW.pickName.uname;ideas(CREW.pickName.ideas||[],"u-user")}
   [lf,rf,wf,pf,uf].forEach(f=>f.addEventListener("submit",e=>e.preventDefault()));
   press("u-btn",async()=>{const u=val("u-user").trim().toLowerCase().replace(/^@/,"");
@@ -40,7 +40,7 @@
     try{await crewCall("signin",{email:m,password:p,keep:document.getElementById("l-keep").checked?"on":""});const back=new URLSearchParams(location.search).get("back")||"";if(/^https:\/\/(www\.)?24fpsstudios\.com(\/|$)/.test(back)||back.startsWith(location.origin+"/")){location.replace(back);return}location.replace(CREW.home+location.hash);location.reload()}catch(x){if(x.data&&x.data.removed)card("n");else err("l-err",x.message)}});
   press("r-btn",async()=>{const m=val("r-mail").trim();err("r-ok","");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return err("r-err",m?"This email does not look right.":"Enter your email.");err("r-err","");
-    try{await crewCall("forgot",{email:m});err("r-ok",`If ${m} is on a 24fps account, a reset link is on its way. It works for 24 hours.`)}catch(x){err("r-err",x.message)}});
+    try{await crewCall("forgot",{email:m});err("r-ok",`If ${m} is on a 24FPS account, a reset link is on its way. It works for 24 hours.`)}catch(x){err("r-err",x.message)}});
   press("p-btn",async()=>{const a=val("p-pass"),b=val("p-pass2");if(PW(a))return err("p-err",PW(a));if(a!==b)return err("p-err","The two passwords do not match.");err("p-err","");
     try{await crewCall("reset",{token:CREW.token,password:a});card("l");err("l-err","");const ok=document.createElement("p");ok.className="l-ok";ok.textContent="Password saved. Sign in with your new password.";lf.querySelector("h2").after(ok)}catch(x){err("p-err",x.message)}});
   document.getElementById("x-back").addEventListener("click",async()=>{if(xc.dataset.email){delete xc.dataset.email;try{await crewCall("email-confirm",{token:CREW.token});gone("Email changed",`Sign in with ${CREW.newEmail} from now on.`,"Continue")}catch(x){gone("That did not work",x.message,"Back to sign in")}return}if(CREW.newEmail||CREW.emailGone){location.replace(CREW.home);return}if(xc.dataset.reset){err("r-err","");err("r-ok","");card("r")}else card("l")});

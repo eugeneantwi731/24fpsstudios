@@ -19,7 +19,7 @@ export interface Sender {
 
 export function signature(u: Sender): string {
   return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Raleway,Arial,Helvetica,sans-serif;color:#1A1A1A;border-collapse:collapse"><tr>
-  <td style="padding:0 14px 0 0;vertical-align:middle"><a href="https://24fpsstudios.com"><img src="${LOGO}" width="56" height="56" alt="24fps" style="display:block;border:0;border-radius:12px"></a></td>
+  <td style="padding:0 14px 0 0;vertical-align:middle"><a href="https://24fpsstudios.com"><img src="${LOGO}" width="56" height="56" alt="24FPS" style="display:block;border:0;border-radius:12px"></a></td>
   <td style="vertical-align:middle">
     <div style="font-size:16px;font-weight:800;line-height:1.25">${esc(u.name)}</div>
     <div style="font-size:13px;font-weight:600;color:#6B6B73;margin-top:3px">${esc(u.roleLine)} · <a href="https://24fpsstudios.com" style="color:#E9295D;text-decoration:none;font-weight:800">24fpsstudios.com</a></div>
@@ -53,7 +53,7 @@ export interface AccountPerson {
 
 export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subject: string; html: string; from: string } {
   const invite = kind === 'invite';
-  const subject = invite ? 'You have been added to the 24fps admin' : 'Reset your 24fps admin password';
+  const subject = invite ? 'You have been added to the 24FPS admin' : 'Reset your 24FPS admin password';
   const access = p.role === 'coordinator'
     ? 'a <b>Coordinator</b>, so you can add and change content, publish it and handle join applications'
     : p.role === 'editor'
@@ -62,15 +62,15 @@ export function accountEmail(kind: 'invite' | 'reset', p: AccountPerson): { subj
   const body = invite
     ? heading(subject)
       + paragraph(`Hi ${esc(p.first)},`)
-      + paragraph(`${esc(p.by)} added you to the 24fps admin as ${access}.`)
+      + paragraph(`${esc(p.by)} added you to the 24FPS admin as ${access}.`)
       + paragraph(`Your username is <b>@${esc(p.user)}</b>.`)
       + button(p.link, 'Set your password')
       + paragraph('This link works for 7 days. If you were not expecting this email, you can ignore it.', SMALL)
     : heading('Reset your password')
       + paragraph(`Hi ${esc(p.first)},`)
       + paragraph(p.byAdmin
-        ? `${esc(p.by)} reset the password for <b>@${esc(p.user)}</b> on the 24fps admin. Your old password no longer works.`
-        : `Someone asked to reset the password for <b>@${esc(p.user)}</b> on the 24fps admin.`)
+        ? `${esc(p.by)} reset the password for <b>@${esc(p.user)}</b> on the 24FPS admin. Your old password no longer works.`
+        : `Someone asked to reset the password for <b>@${esc(p.user)}</b> on the 24FPS admin.`)
       + button(p.link, 'Choose a new password')
       + paragraph(p.byAdmin
         ? 'This link works for one hour. After that, use "Forgot it?" on the sign-in screen for a new one.'
@@ -90,7 +90,7 @@ export async function sendEmail(
       method: 'POST',
       headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        sender: { name: '24fps', email: message.from || 'info@24fpsstudios.com' },
+        sender: { name: '24FPS', email: message.from || 'info@24fpsstudios.com' },
         to: [{ email: message.to }],
         subject: message.subject,
         htmlContent: message.html,
@@ -131,7 +131,7 @@ async function sendWithZoho(
     }
     if (!mailer) return failed(refused);
     // Zoho turns away a sender that is not an alias of the mailbox yet.
-    await mailer.send({ from: { name: '24fps', email: message.from || user }, to: { email: message.to }, subject: message.subject, html: message.html, ...(message.replyTo ? { reply: { name: '24fps', email: message.replyTo } } : {}) });
+    await mailer.send({ from: { name: '24FPS', email: message.from || user }, to: { email: message.to }, subject: message.subject, html: message.html, ...(message.replyTo ? { reply: { name: '24FPS', email: message.replyTo } } : {}) });
     return { ok: true };
   } catch (err) {
     if (message.from) return sendWithZoho(env, { ...message, from: undefined });

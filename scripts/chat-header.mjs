@@ -32,6 +32,6 @@ export function chatHeader(page) {
   // The Everyone group is marked so it can wear the logo, and the viewer shows the picture it has.
   swap("<span class=\"ini c-purple ch-gi\"><svg", "<span class=\"ini c-purple ch-gi${c.all?\" ch-all\":\"\"}\"><svg");
   swap("(c.photo?'<img alt=\"Group photo\">':'<p>No photo yet.</p>')", "'<img alt=\"Group photo\" style=\"width:min(320px,80vw);border-radius:14px\">'");
-  swap("if(c.photo)o.querySelector(\"img\").src=c.photo;", "o.querySelector(\"img\").src=c.photo||(c.all?\"/images/everyone-\"+(/Crew/.test(document.title)?\"crew\":\"admin\")+\".svg\":\"/images/profile-avatar.svg\");");
+  swap("if(c.photo)o.querySelector(\"img\").src=c.photo;", "o.querySelector(\"img\").src=c.photo||(c.all?\"/images/everyone-\"+(/Crew/.test(document.title)?\"crew\":\"admin\")+\".svg\":\"\");");
   return page;
 }

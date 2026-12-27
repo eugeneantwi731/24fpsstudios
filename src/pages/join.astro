@@ -1,6 +1,6 @@
 ---
 // src/pages/join.astro
-// 24fps Decode Animation Lab - Join / Interest Form
+// 24FPS Decode Animation Lab - Join / Interest Form
 // Collects interest from prospective members ahead of Friday's intro
 // session. Applicants are vetted by an administrator before they're
 // sent the official Member Profile Submission form.
@@ -25,19 +25,19 @@ const closed = view ? !open : joinClosed(details);
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Join 24fps - Decode Animation Lab</title>
-  <meta name="description" content="Interested in joining 24fps? Tell us about yourself and we'll be in touch." />
+  <title>Join 24FPS - Decode Animation Lab</title>
+  <meta name="description" content="Interested in joining 24FPS? Tell us about yourself and we'll be in touch." />
   <link rel="canonical" href="https://24fpsstudios.com/join" />
-  <meta property="og:title" content="Join 24fps - Decode Animation Lab" />
-  <meta property="og:description" content="Interested in joining 24fps? Tell us about yourself and we'll be in touch." />
+  <meta property="og:title" content="Join 24FPS - Decode Animation Lab" />
+  <meta property="og:description" content="Interested in joining 24FPS? Tell us about yourself and we'll be in touch." />
   <meta property="og:image" content="https://24fpsstudios.com/images/join-form-og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:url" content="https://24fpsstudios.com/join" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Join 24fps - Decode Animation Lab" />
-  <meta name="twitter:description" content="Interested in joining 24fps? Tell us about yourself and we'll be in touch." />
+  <meta name="twitter:title" content="Join 24FPS - Decode Animation Lab" />
+  <meta name="twitter:description" content="Interested in joining 24FPS? Tell us about yourself and we'll be in touch." />
   <meta name="twitter:image" content="https://24fpsstudios.com/images/join-form-og.png" />
   <link rel="icon" type="image/svg+xml" href="/images/24fps-favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png" />
@@ -61,18 +61,18 @@ const closed = view ? !open : joinClosed(details);
       <img src="/images/cross-scribble-1.svg"      class="deco deco--cross1"    alt="" aria-hidden="true" />
       <img src="/images/line-scribble.svg"         class="deco deco--line"      alt="" aria-hidden="true" />
       <div class="hero__inner" id="hero-inner">
-        <a href="/" class="hero__logo" aria-label="24fps Home">
-          <img src="/images/24fps-header-logo.svg" alt="24fps Decode Animation Lab" />
+        <a href="/" class="hero__logo" aria-label="24FPS Home">
+          <img src="/images/24fps-header-logo.svg" alt="24FPS Decode Animation Lab" />
         </a>
 
         <div class="hero__title-wrap">
           <h1 class="hero__title">{closed
-            ? <span class="closed-stk" style="display:block"><img src="/images/headings/join-the-crew.svg" alt="Join the 24fps crew" style="display:block;width:clamp(260px,36vw,500px);height:auto;margin:0 auto" width="1110" height="470" /><Fragment set:html={stamp} /></span>
-            : <img src="/images/headings/join-the-crew.svg" alt="Join the 24fps crew" style="display:block;width:clamp(260px,36vw,500px);height:auto;margin:0 auto" width="1110" height="470" />}</h1>
+            ? <span class="closed-stk" style="display:block"><img src="/images/headings/join-the-crew.svg" alt="Join the 24FPS crew" style="display:block;width:clamp(260px,36vw,500px);height:auto;margin:0 auto" width="1110" height="470" /><Fragment set:html={stamp} /></span>
+            : <img src="/images/headings/join-the-crew.svg" alt="Join the 24FPS crew" style="display:block;width:clamp(260px,36vw,500px);height:auto;margin:0 auto" width="1110" height="470" />}</h1>
         </div>
 
         <p class="hero__sub" hidden={closed}>
-          Want to be part of 24fps? Fill this in and an administrator will reach out
+          Want to be part of 24FPS? Fill this in and an administrator will reach out
           to get to know you before you are officially welcomed in.
         </p>
       </div>
@@ -168,7 +168,7 @@ const closed = view ? !open : joinClosed(details);
               <span class="section__num" style="--clr: var(--teal)">02</span>
               <div class="section__title-wrap">
                 <div class="section__title-underline-wrap">
-                  <h2 class="section__title">Why 24fps</h2>
+                  <h2 class="section__title">Why 24FPS</h2>
                   <svg class="section__title-underline" viewBox="0 0 70.82 4.26" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><path d="M1.23 4.26c-1.11,0.11 -2.41,-2 0.49,-2.29 16.96,-1.66 44.64,-2.65 62.25,-1.38 0.87,0.06 6.9,0.29 6.84,1.21 -0.05,0.85 -5.65,0.51 -6.49,0.51 -8.2,-0.08 -14.21,-0.26 -22.66,-0.11 -13,0.24 -27.49,0.71 -40.44,2.06z" fill="#3FD3D5"/></svg>
                 </div>
                 <p class="section__sub">What is pulling you toward us?</p>
@@ -183,7 +183,7 @@ const closed = view ? !open : joinClosed(details);
             <div class="field">
               <label class="label" for="why-join">Why do you want to join? <span class="req">*</span></label>
               <textarea class="input textarea" id="why-join" name="why_join" rows="4"
-                        placeholder="Tell us what excites you about 24fps and what you hope to learn or contribute."></textarea>
+                        placeholder="Tell us what excites you about 24FPS and what you hope to learn or contribute."></textarea>
               <div class="char-count" id="why-join-count">0 / 300 words</div>
               <span class="err" id="err-why-join"></span>
             </div>
@@ -295,7 +295,7 @@ const closed = view ? !open : joinClosed(details);
               <svg viewBox="0 0 12 10" fill="none"><path d="M1 5l3.2 3.2L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
             <span class="consent-check__label">
-              I agree to be contacted by the 24fps Decode Animation Lab team for vetting and interview before acceptance.
+              I agree to be contacted by the 24FPS Decode Animation Lab team for vetting and interview before acceptance.
             </span>
           </label>
           <span class="err" id="err-consent"></span>
@@ -349,7 +349,7 @@ const closed = view ? !open : joinClosed(details);
 
           <p class="success-text">
             An administrator will contact you soon for the next steps.<br/><br/>
-            Thank you for your interest in joining <span class="success-brand">24fps</span> Decode Animation Lab.
+            Thank you for your interest in joining <span class="success-brand">24FPS</span> Decode Animation Lab.
             Our team will review your application and reach out to you soon.
           </p>
 
@@ -367,7 +367,7 @@ const closed = view ? !open : joinClosed(details);
       <img src="/images/cross-scribble-2.svg"     class="deco deco--cross2"    alt="" aria-hidden="true" />
       <img src="/images/star-line-scribble.svg"   class="deco deco--starline"  alt="" aria-hidden="true" />
       <img src="/images/comic-shade.svg"           class="deco deco--comicshade" alt="" aria-hidden="true" />
-      <img src="/images/24fps-footer-logo.svg" alt="24fps Decode Animation Lab" class="footer-logo" />
+      <img src="/images/24fps-footer-logo.svg" alt="24FPS Decode Animation Lab" class="footer-logo" />
     </footer>
 
   </main>

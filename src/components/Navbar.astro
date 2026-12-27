@@ -36,8 +36,8 @@ function isActive(href: string) {
   <nav class="navbar">
 
     <!-- ── LOGO SLOT ── -->
-    <a href="/" class="nav-logo" aria-label="24fps Home">
-      <img src="/images/24fps-nav.svg" alt="24fps" class="logo-img" />
+    <a href="/" class="nav-logo" aria-label="24FPS Home">
+      <img src="/images/24fps-nav.svg" alt="24FPS" class="logo-img" />
     </a>
 
     <!-- ── NAV LINKS ── -->
@@ -213,9 +213,9 @@ function isActive(href: string) {
     <div class="nav-acct">
       {viewer ? (
         <>
-          <button type="button" class="nav-av" id="nav-av" aria-haspopup="true" aria-expanded="false" aria-label={`Account: ${viewer.name}`}><span class="av">{viewer.initials}</span></button>
+          <button type="button" class="nav-av" id="nav-av" aria-haspopup="true" aria-expanded="false" aria-label={`Account: ${viewer.name}`}><span class="av">{viewer.photo ? <img src={viewer.photo} alt="" /> : viewer.initials}</span></button>
           <div class="acct-menu" id="acct-menu">
-            <div class="acct-head"><span class="av">{viewer.initials}</span><div><b>{viewer.name}</b><small>@{viewer.username} · {viewer.staff ? 'Coordinator' : 'Member'}</small></div></div>
+            <div class="acct-head"><span class="av">{viewer.photo ? <img src={viewer.photo} alt="" /> : viewer.initials}</span><div><b>{viewer.name}</b><small>@{viewer.username} · {viewer.staff ? 'Coordinator' : 'Member'}</small></div></div>
             {accountLinks.map((l) => <a class="acct-link" href={l.href} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={l.icon}/></svg><span>{l.label}</span></a>)}
             <div class="acct-sep"></div>
             <button type="button" class="acct-link acct-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={outIcon}/></svg><span>Sign out</span></button>
@@ -258,7 +258,7 @@ function isActive(href: string) {
   <div class="m-acct" style={`--i:${links.length}`}>
     {viewer ? (
       <>
-        <div class="m-who"><span class="av">{viewer.initials}</span><div><b>{viewer.name}</b><small>@{viewer.username} · {viewer.staff ? 'Coordinator' : 'Member'}</small></div></div>
+        <div class="m-who"><span class="av">{viewer.photo ? <img src={viewer.photo} alt="" /> : viewer.initials}</span><div><b>{viewer.name}</b><small>@{viewer.username} · {viewer.staff ? 'Coordinator' : 'Member'}</small></div></div>
         {accountLinks.map((l) => <a class="mobile-link" href={l.href}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={l.icon}/></svg>{l.label}</a>)}
         <button type="button" class="mobile-link acct-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={outIcon}/></svg>SIGN OUT</button>
       </>
@@ -288,7 +288,7 @@ function isActive(href: string) {
   .nav-signin svg{width:17px;height:17px}
   .nav-signin:hover{color:var(--pink)}
   .nav-av{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px;border-radius:999px;cursor:pointer}
-  .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#7A1F38;background:#FFD9E4;box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(232,56,109,.25)}
+  .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#7A1F38;background:#FFD9E4;box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(232,56,109,.25)}.av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
   .acct-menu{position:absolute;right:-12px;top:calc(100% + 18px);width:290px;background:#fff;border-radius:20px;padding:.9rem;display:flex;flex-direction:column;gap:.15rem;box-shadow:rgba(232,56,109,.12) 0 8px 32px,rgba(63,211,213,.08) 0 16px 48px,rgba(0,0,0,.08) 0 24px 64px;opacity:0;visibility:hidden;transform:translateY(-10px) scale(.96);transform-origin:right top;transition:opacity .2s,transform .3s cubic-bezier(.4,0,.6,1),visibility 0s linear .3s}
   .acct-menu.open{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .45s cubic-bezier(.34,1.5,.5,1),visibility 0s}
   .acct-head{display:flex;align-items:center;gap:12px;padding:.4rem .6rem .9rem;border-bottom:1px solid #F0ECEF;margin-bottom:.4rem}

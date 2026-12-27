@@ -28,9 +28,9 @@ interface Send { secret: string; via?: string; link: string; subject?: string; t
 /** The coordinator's own words when they wrote some, with the link as a button. */
 function mail(env: any, person: Person, kind: 'invite' | 'reset', send: Send) {
   if (!send.text?.trim()) return crewEmail(env, kind, person, send.link);
-  const body = heading(kind === 'invite' ? 'Welcome to the 24fps Crew' : 'Reset your password')
+  const body = heading(kind === 'invite' ? 'Welcome to the 24FPS Crew' : 'Reset your password')
     + paragraphs(send.text) + button(send.link, kind === 'invite' ? 'Join the Crew' : 'Set a new password');
-  return sendEmail(env, { to: person.email, subject: send.subject?.trim() || 'Your 24fps Crew account', html: layout(body, { name: '24fps', roleLine: 'Decode Animation Lab' }), from: ACCOUNTS_FROM });
+  return sendEmail(env, { to: person.email, subject: send.subject?.trim() || 'Your 24FPS Crew account', html: layout(body, { name: '24FPS', roleLine: 'Decode Animation Lab' }), from: ACCOUNTS_FROM });
 }
 
 /** Remembers the link the coordinator is sharing and, when they chose email, sends it. */

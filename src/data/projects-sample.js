@@ -142,7 +142,7 @@ export default [
   "credits": [
    [
     "Directed by",
-    "The 24fps crew"
+    "The 24FPS crew"
    ],
    [
     "Concept art",

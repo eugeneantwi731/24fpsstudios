@@ -13,7 +13,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     return jsonError(400, 'Add a subject and a message.');
   }
   const { data: who } = await auth.supabase.from('admin_users').select('name, username, role_line').eq('id', auth.admin.id).maybeSingle();
-  const html = paragraphs(String(body)) + signature({ name: who?.name || who?.username || '24fps', roleLine: who?.role_line || '24fps' });
+  const html = paragraphs(String(body)) + signature({ name: who?.name || who?.username || '24FPS', roleLine: who?.role_line || '24FPS' });
   const env = (locals as any).runtime?.env;
   // Answering a message: show what they wrote, and let their reply come back to it.
   let extra = '', replyTo: string | undefined;

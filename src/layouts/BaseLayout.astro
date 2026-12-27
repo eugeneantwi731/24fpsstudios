@@ -6,7 +6,7 @@ import Footer from '../components/Footer.astro';
 interface Props {
   title: string;
   description?: string;
-  /** Replaces "<title> | 24fps". */
+  /** Replaces "<title> | 24FPS". */
   fullTitle?: string;
   /** The picture shown when the page is shared. */
   image?: string | null;
@@ -17,14 +17,14 @@ interface Props {
 
 const {
   title,
-  description = "24fps is a student-run animation studio at KNUST's Department of Communication Design.",
+  description = "24FPS is a student-run animation studio at KNUST's Department of Communication Design.",
   fullTitle,
   image,
   type = 'website',
   schema,
 } = Astro.props;
 
-const pageTitle = fullTitle ?? `${title} | 24fps`;
+const pageTitle = fullTitle ?? `${title} | 24FPS`;
 const url = new URL(Astro.url.pathname.replace(/(.)\/+$/, '$1'), Astro.site).href;
 // Pictures pasted straight into the admin (data:) cannot be used for sharing.
 const shareImage = new URL(image && !image.startsWith('data:') ? image : '/images/og-default.png', Astro.site).href;
@@ -38,7 +38,7 @@ const shareImage = new URL(image && !image.startsWith('data:') ? image : '/image
   <meta name="description" content={description} />
   <title>{pageTitle}</title>
   <link rel="canonical" href={url} />
-  <meta property="og:site_name" content="24fps" />
+  <meta property="og:site_name" content="24FPS" />
   <meta property="og:type" content={type} />
   <meta property="og:title" content={pageTitle} />
   <meta property="og:description" content={description} />
