@@ -2970,7 +2970,7 @@ body.sc-full [data-view="showcase"]{margin:0;padding:0}
 .bk-up:hover{box-shadow:0 0 0 1.5px var(--black)}
 .bk-up:focus-within{box-shadow:0 0 0 2px var(--black)}
 .bk-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.bk-side{margin:0}
+.bk-side{margin:0}.bk-sw{display:inline-flex;align-items:center;gap:10px;padding:6px 2px;border:0;background:none;cursor:pointer;font:800 14px "Raleway",sans-serif;color:#1A1A1A}.bk-sw i{position:relative;width:46px;height:26px;border-radius:99px;background:#D92C62;transition:background .2s}.bk-sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.bk-sw[aria-checked="true"] i::after{transform:translateX(20px)}.bk-sw[aria-checked="false"] span:last-child,.bk-sw[aria-checked="true"] span:first-child{color:#8A8791}
 .bk-msg{margin:0;font-size:13.5px;font-weight:700;color:#B4123E}
 .bk-prev{position:sticky;top:96px;display:grid;gap:14px}
 .bk-stage{display:grid;place-items:center;padding:28px;border-radius:22px;background:#ECEAF0;box-shadow:inset 0 0 0 1px var(--line)}
@@ -6199,10 +6199,26 @@ function bkDissolve(x,ox,oy,reach,col,alpha,seed){const R=stkRand(seed),G=22;x.s
     x.globalAlpha=alpha*(1-loose*.7);x.save();x.translate(gx+jx,gy+jy);x.rotate((R()*2-1)*loose*.8);bkRR(x,-s/2,-s/2,s,s,s*.25);x.fill();x.restore()}
   x.restore()}
 const BK_IDW=1012,BK_IDH=638;
+// A loaded-brush edge: a torn lip, dry bristle streaks running along it and a few flecks. dir -1 faces up, 1 faces down.
+function bkBrush(x,edge,dir,colour,seed){const R=stkRand(seed),far=dir<0?BK_IDH:0,out=d=>edge+dir*d;x.save();x.fillStyle=x.strokeStyle=colour;x.lineCap="round";
+  x.beginPath();x.moveTo(0,far);for(let i=0;i<=BK_IDW+9;i+=9)x.lineTo(i,out(Math.sin(i/97+seed)*6+Math.sin(i/31)*3+R()*9-4));x.lineTo(BK_IDW,far);x.fill();
+  for(let n=0;n<95;n++){const sx=R()*(BK_IDW+120)-60,len=18+R()*R()*170,d=R()*R()*26-3,tilt=(R()-.5)*9;x.globalAlpha=.3+R()*.6;x.lineWidth=1.6+R()*R()*6;x.beginPath();x.moveTo(sx,out(d+Math.sin(sx/97+seed)*6));x.quadraticCurveTo(sx+len/2,out(d+tilt+3),sx+len,out(d*.4+Math.sin((sx+len)/97+seed)*6));x.stroke()}
+  for(let n=0;n<60;n++){x.globalAlpha=.3+R()*.6;x.beginPath();x.arc(R()*BK_IDW,out(12+R()*R()*34),.8+R()*R()*3.4,0,7);x.fill()}
+  x.restore()}
+// A ribbon of film along a curve: two rails, the frame lines between them and the sprocket holes.
+function bkFilm(x,p,colour,alpha){const at=t=>{const u=1-t,f=i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i],g=i=>3*u*u*(p[1][i]-p[0][i])+6*u*t*(p[2][i]-p[1][i])+3*t*t*(p[3][i]-p[2][i]),dx=g(0),dy=g(1),l=Math.hypot(dx,dy)||1;return [f(0),f(1),-dy/l,dx/l]};
+  const side=(q,o)=>[q[0]+q[2]*o,q[1]+q[3]*o],H=44;x.save();x.globalAlpha=alpha;x.strokeStyle=x.fillStyle=colour;x.lineWidth=4;x.lineJoin="round";
+  [-H,-H*.62,H*.62,H].forEach(o=>{x.lineWidth=Math.abs(o)===H?5:2;x.beginPath();for(let i=0;i<=60;i++){const [a,b]=side(at(i/60),o);i?x.lineTo(a,b):x.moveTo(a,b)}x.stroke()});
+  x.lineWidth=3;for(let i=0;i<=12;i++){const q=at(i/12);x.beginPath();x.moveTo(...side(q,-H*.62));x.lineTo(...side(q,H*.62));x.stroke()}
+  for(let i=0;i<34;i++){const q=at((i+.5)/34);[-H*.81,H*.81].forEach(o=>{const [a,b]=side(q,o);x.save();x.translate(a,b);x.rotate(Math.atan2(-q[2],q[3]));bkRR(x,-5,-4,10,8,2);x.fill();x.restore()})}
+  x.restore()}
+// The site's own hand-drawn marks, tinted to one colour.
+async function bkSketch(x,name,X,Y,W,colour,alpha){const img=await bkImg(`/images/${name}.svg`);if(!img||!img.width)return;const c=document.createElement("canvas");c.width=W;c.height=Math.round(W*img.height/img.width);const g=c.getContext("2d");
+  g.drawImage(img,0,0,c.width,c.height);g.globalCompositeOperation="source-in";g.fillStyle=colour;g.fillRect(0,0,c.width,c.height);x.save();x.globalAlpha=alpha;x.drawImage(c,X,Y);x.restore()}
 async function bkDrawId(cv,m,side,photo){const x=cv.getContext("2d");cv.width=BK_IDW;cv.height=BK_IDH;await bkFonts();
   const [logo,stk]=await Promise.all([bkImg(BK_ASSET.stacked),bkImg(BK_ASSET.crewSticker)]);const mc=BK_MC[m.color]||BK_MC.pink;x.textAlign="left";
   if(side==="back"){x.fillStyle="#F8F5F5";x.fillRect(0,0,BK_IDW,BK_IDH);bkDissolve(x,BK_IDW,BK_IDH-74,560,"#1A1A1A",.06,m.id*17+3);
-    x.fillStyle=mc;x.fillRect(0,0,BK_IDW,16);
+    bkBrush(x,16,1,mc,m.id*7+3);bkFilm(x,[[262,-60],[300,190],[470,70],[640,250]],"#9F6ACD",.38);await bkSketch(x,"crown-scribble",540,52,70,"#9F6ACD",0.85);await bkSketch(x,"cross-scribble-1",288,224,46,"#12897C",0.9);await bkSketch(x,"cross-scribble-2",604,330,30,"#D92C62",0.9);await bkSketch(x,"star-line-scribble",660,436,140,"#D92C62",0.5);await bkSketch(x,"line-scribble",420,398,104,"#9F6ACD",0.45);
     bkLogoBox(x,logo,64,64,150,"left");
     x.fillStyle="#1A1A1A";x.font="900 34px Raleway, Arial, sans-serif";x.fillText("24fps",64,290);
     x.fillStyle="#55525C";x.font="700 24px Raleway, Arial, sans-serif";
@@ -6213,12 +6229,13 @@ async function bkDrawId(cv,m,side,photo){const x=cv.getContext("2d");cv.width=BK
     x.fillStyle="#fff";bkRR(x,qx-18,qy-18,S+36,S+36,22);x.fill();x.fillStyle="#1A1A1A";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*cs,qy+r*cs,Math.ceil(cs),Math.ceil(cs));
     x.font="700 19px Raleway, Arial, sans-serif";x.fillStyle="#6B6773";x.textAlign="center";x.fillText(m.slug&&m.shown!==false?"My Team page":"24fps Crew",qx+S/2,qy+S+56);
-    x.textAlign="left";x.fillStyle="#1A1A1A";x.fillRect(0,BK_IDH-74,BK_IDW,74);x.fillStyle="#fff";x.font="800 22px Raleway, Arial, sans-serif";
+    x.textAlign="left";bkBrush(x,BK_IDH-74,-1,"#1A1A1A",m.id*5+9);x.fillStyle="#fff";x.font="800 22px Raleway, Arial, sans-serif";
     const vt=bkValidTo(m);x.fillText(vt?`Valid until ${vt}`:CAT[m.cat]||"Member",64,BK_IDH-29);
     x.textAlign="right";x.font="700 22px 'DM Mono', monospace";x.fillText(bkCardNo(m),BK_IDW-64,BK_IDH-29);return}
   x.fillStyle="#1A1A1A";x.fillRect(0,0,BK_IDW,BK_IDH);
   bkDissolve(x,BK_IDW,0,640,"#ffffff",.08,m.id*31+5);
   bkSpark(x,BK_IDW-150,190,16,"#9F6ACD");bkSpark(x,BK_IDW-40,250,11,"#F5C842");bkSpark(x,520,60,10,"#3FD3D5");
+  bkFilm(x,[[BK_IDW+50,290],[850,300],[860,560],[500,548]],"#9F6ACD",.5);await bkSketch(x,"crown-scribble",436,30,64,"#9F6ACD",0.95);await bkSketch(x,"star-line-scribble",566,66,120,"#F5C842",0.8);await bkSketch(x,"cross-scribble-1",900,452,46,"#3FD3D5",0.9);await bkSketch(x,"cross-scribble-2",300,44,34,"#E8386D",0.9);await bkSketch(x,"line-scribble",396,462,96,"#3FD3D5",0.55);
   if(logo){const lg=bkHalo(logo,120,6);x.drawImage(lg,50,38)}if(stk)bkLogoBox(x,stk,BK_IDW-56,40,118,"right");
   const PX=56,PY=196,PW=284,PH=284;x.fillStyle=mc;bkRR(x,PX-8,PY-8,PW+16,PH+16,36);x.fill();await bkPhoto(x,m,photo,PX,PY,PW,PH,28);
   const tx=PX+PW+48,tw=BK_IDW-tx-56;x.fillStyle="#fff";const nm=tmName(m);
@@ -6227,7 +6244,7 @@ async function bkDrawId(cv,m,side,photo){const x=cv.getContext("2d");cv.width=BK
   x.fillStyle="#C9C5CF";bkFit(x,m.role||"",`700 $px Raleway, Arial, sans-serif`,28,tw,18);x.fillText(m.role||"",tx,y+12);
   x.fillStyle=mc;x.font="800 22px Raleway, Arial, sans-serif";const st=[(CAT[m.cat]||"Member").toUpperCase(),typeof lvlTxt==="function"?lvlTxt(m).toUpperCase():""].filter(Boolean).join("  ·  ");bkTrack(x,st,tx,y+62,2.5);
   x.strokeStyle=mc;x.lineWidth=6;x.lineCap="round";x.beginPath();x.moveTo(tx,y+92);x.quadraticCurveTo(tx+tw*.4,y+84,tx+Math.min(tw,360),y+88);x.stroke();
-  x.fillStyle=mc;x.beginPath();x.moveTo(0,BK_IDH);for(let i=0,s=m.id*91+17;i<=BK_IDW+14;i+=14){s=s*48271%2147483647;x.lineTo(i,BK_IDH-74-(s%9)-Math.sin(i/150)*4)}x.lineTo(BK_IDW,BK_IDH);x.fill();x.fillStyle="#1A1A1A";x.font="800 22px Raleway, Arial, sans-serif";x.fillText("24fpsstudios.com",56,BK_IDH-29);
+  bkBrush(x,BK_IDH-74,-1,mc,m.id*91+17);x.fillStyle="#1A1A1A";x.font="800 22px Raleway, Arial, sans-serif";x.fillText("24fpsstudios.com",56,BK_IDH-29);
   x.textAlign="right";x.font="700 22px 'DM Mono', monospace";x.fillText(bkCardNo(m),BK_IDW-56,BK_IDH-29);x.textAlign="left"}
 
 // ── email signature (same table as the Zoho ones, so it pastes cleanly into Zoho Mail and Gmail) ──
@@ -6389,7 +6406,7 @@ function bkFormHtml(){const me=bkMe(),can=bkCan();
   if(bkTab==="id"){const m=MEMBERS.find(z=>z.id===BK.id.mid)||me;BK.id.mid=m&&m.id;if(!m)return `<div class="panel"><p class="empty">You need a Team page profile to make an ID card.</p></div>`;
     return bkWork(`${can?bkSel("bk-id-m","Card for",bkPeople(),m.id):`<div class="bk-f"><span class="lab">Card for</span><p class="bk-who">${esc(tmName(m))}</p></div>`}
       <div class="bk-f"><span class="lab">Photo</span>${bkPh(BK.id.photo,m,"id",BK.id.use)}</div>
-      <div class="ap-tabs bk-side" role="tablist" aria-label="Card side"><button type="button" role="tab" class="ap-tab" data-bk-side="front" aria-selected="${BK.id.side==="front"}">Front</button><button type="button" role="tab" class="ap-tab" data-bk-side="back" aria-selected="${BK.id.side==="back"}">Back</button></div>`,
+      <button type="button" class="bk-side bk-sw" role="switch" aria-checked="${BK.id.side==="back"}" aria-label="Show the back of the card" data-bk-side="${BK.id.side==="back"?"front":"back"}"><span>Front</span><i></i><span>Back</span></button>`,
       `<button type="button" class="btn2 ghost" data-bk-id-dl><svg class="i"><use href="#dl"/></svg>Download both sides</button><button type="button" class="btn2 pink" data-bk-id-print>Print the card</button>`,"bk-p-id")}
   if(bkTab==="sig"){const m=(BK.sig.mid==="team"?null:MEMBERS.find(z=>z.id===BK.sig.mid))||(BK.sig.mid==="team"?null:me);if(BK.sig.mid==null)BK.sig.mid=me?me.id:"team";
     const team=BK.sig.mid==="team";const s=BK.sig.d||(BK.sig.d=team?{name:"The 24fps team",role:"",email:"info@24fpsstudios.com",phone:""}:{name:m?tmName(m):"",role:m?m.role:"",email:m&&m.email||"",phone:""});
@@ -6434,7 +6451,7 @@ function bkDraw(){const box=document.getElementById("bk-main");if(!box)return;co
 
 document.addEventListener("click",async e=>{const b=e.target.closest("#bk-main [data-bk-tab],#bk-main button,#bk-main [data-bk-copy]");if(!b||b.closest(".sk-ed:not(.so-ed)")&&!b.dataset.bkTab)return;
   if(b.dataset.bkTab){bkRead();bkTab=b.dataset.bkTab;bkDraw();return}
-  if(b.dataset.bkSide){BK.id.side=b.dataset.bkSide;document.querySelectorAll("#bk-main [data-bk-side]").forEach(x=>x.setAttribute("aria-selected",x===b));bkPreview();return}
+  if(b.dataset.bkSide){BK.id.side=b.dataset.bkSide;const back=BK.id.side==="back";b.dataset.bkSide=back?"front":"back";b.setAttribute("aria-checked",back);bkPreview();return}
   if(b.dataset.bkCopy){try{await navigator.clipboard.writeText(b.dataset.bkCopy);const em=b.querySelector("em");em.textContent="Copied";setTimeout(()=>em.textContent="Copy",1400)}catch(_){}return}
   if(b.dataset.bkSvg){bkDl(BK_ASSET[b.dataset.bkSvg],b.dataset.n+".svg");return}
   if(b.dataset.bkPng){bkSvgPng(BK_ASSET[b.dataset.bkPng],2000,b.dataset.n+".png");return}
