@@ -5772,13 +5772,14 @@ addEventListener("hashchange",()=>{const h=location.hash;if(h==="#dues")obMark("
 if(new URLSearchParams(location.search).has("fresh")){try{Object.keys(localStorage).filter(k=>k.startsWith("fps-ob-")||k==="fps-crew-start-hide").forEach(k=>localStorage.removeItem(k))}catch(_){}}
 function obSteps(){if(coCan()||ME.mid==null)return null;const m=MEMBERS.find(x=>x.id===ME.mid)||ME.pm||{};let said=false;try{said=CH.some(c=>c.kind==="group"&&c.msgs.some(x=>x.from===CH_ME&&!x.sys))}catch(_){}
   const owes=DUES.periods.some(p=>duPayersFor(p).some(x=>x.id===ME.mid));let push=false,app=false;try{push=!!ST_PUSH.on||(typeof Notification!=="undefined"&&Notification.permission==="granted")}catch(_){}try{app=isApp()}catch(_){app=matchMedia("(display-mode: standalone)").matches}
-  return [["prof",!!(m.photo&&m.bio),"Finish your profile",m.photo?"#profile/bio":"#profile/photo"],
-    ["hello",said,"Say hello in All members","#messages"],
-    ...(CW.some(c=>c.state==="live")?[["cw",obSeen("cw")||CW.some(c=>c.subs.some(x=>x.m===ME.mid)),"Look at your first challenge","#classroom"]]:[]),
-    ...(owes?[["dues",obSeen("dues"),"See your dues","#dues"]]:[]),
+  // A finished profile is not listed again. Notifications come first, so replies to their hello reach them.
+  return [...(m.photo&&m.bio?[]:[["prof",false,"Finish your profile",m.photo?"#profile/bio":"#profile/photo"]]),
     // iPhone: one step, Home Screen first, because push only works from there; Android: install and push; computer: push only
     ...(isIOS()?[["iosapp",app&&push,app?"Turn on notifications":"Add Crew to your Home Screen",app?"#settings/push":"#settings/install"]]
-      :[["push",push,"Turn on notifications","#settings/push"],...(isAndroid()?[["app",app,"Install Crew on your phone","#settings/install"]]:[])])]}
+      :[["push",push,"Turn on notifications","#settings/push"],...(isAndroid()?[["app",app,"Install Crew on your phone","#settings/install"]]:[])]),
+    ["hello",said,"Say hello in All members","#messages"],
+    ...(CW.some(c=>c.state==="live")?[["cw",obSeen("cw")||CW.some(c=>c.subs.some(x=>x.m===ME.mid)),"Look at your first challenge","#classroom"]]:[]),
+    ...(owes?[["dues",obSeen("dues"),"See your dues","#dues"]]:[])]}
 const obHidden=()=>!!CREW.prefs.startHidden;
 // the avatar in the sidebar shows how far setup is, and the account menu can bring Start here back after Hide
 function obMark2(){const S=obSteps(),av=document.getElementById("me-av"),mm=document.getElementById("memenu");if(!av)return;let it=document.getElementById("mm-ob");
@@ -7054,7 +7055,7 @@ function goSpot(k){// the spot is the control itself (the button or the box), so
 (()=>{const L=document.getElementById("login"),lf=document.getElementById("l-form"),rf=document.getElementById("r-form"),nc=document.getElementById("n-card");
   const wf=document.getElementById("w-form"),uf=document.getElementById("u-form"),xc=document.getElementById("x-card"),pf=document.getElementById("p-form"),C={l:lf,r:rf,n:nc,w:wf,x:xc,p:pf,u:uf};
   const card=k=>{Object.entries(C).forEach(([q,el])=>el.hidden=q!==k);const f=C[k].querySelector("input:not([readonly]),button");f?.focus()};
-  const err=(id,t)=>{document.getElementById(id).textContent=t};
+  const err=(id,t)=>{const e=document.getElementById(id);e.textContent=t;e.classList.toggle("show",!!t)};
   const PW=v=>v.length<8?"Use at least 8 characters.":"";
   const val=id=>document.getElementById(id).value;
   const gone=(h,sub,back)=>{document.getElementById("x-h").textContent=h;document.getElementById("x-sub").textContent=sub;document.getElementById("x-back").textContent=back;card("x")};

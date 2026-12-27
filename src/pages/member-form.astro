@@ -442,6 +442,10 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
           </div>
         </div>
 
+        {!row && (
+          <label class="copy-ask"><input type="checkbox" id="send-copy" checked />Send me a copy of my answers</label>
+        )}
+
         <div class="review-actions-bar">
           <button type="button" class="btn-back" id="btn-back">
             <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
@@ -457,7 +461,6 @@ const supabaseAnon = env?.PUBLIC_SUPABASE_ANON_KEY ?? import.meta.env.PUBLIC_SUP
             <span class="btn-confirm-label">Confirm &amp; Submit</span>
           </button>
         </div>
-        <p class="review-security-note">We'll email a copy of your answers to the address you gave.</p>
         <p class="review-security-note">
           <svg viewBox="-4 0 32 32" width="13" height="13" xmlns="http://www.w3.org/2000/svg">
             <g transform="translate(-4)">

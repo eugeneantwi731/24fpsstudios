@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (row && Date.now() - Date.parse(row.created_at) < 10 * 60_000) {
       const grad = text(input.grad, 7);
       if (grad && !(await readRow(db, 'grad'))?.[row.id]) await setGrad(db, row.id, grad);
-      if (await claimCopy(db, row)) await later(locals, mail((locals as any).runtime?.env, 'form-copy', { email: row.email, first: String(row.name).split(' ')[0] }, answers(row, grad)));
+      if (input.copy !== false && await claimCopy(db, row)) await later(locals, mail((locals as any).runtime?.env, 'form-copy', { email: row.email, first: String(row.name).split(' ')[0] }, answers(row, grad)));
     }
     return reply(200, { ok: true });
   }

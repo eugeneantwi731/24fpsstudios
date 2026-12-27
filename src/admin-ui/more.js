@@ -242,8 +242,8 @@ window.greeting = (function () {
   css.textContent = '.spk{transform-box:fill-box;transform-origin:center;animation:spk 1.8s ease-in-out infinite}.spk.s1{animation-delay:-.6s}.spk.s2{animation-delay:-1.2s}@keyframes spk{0%,100%{scale:1;rotate:0deg;opacity:1}50%{scale:.4;rotate:60deg;opacity:.5}}@media (prefers-reduced-motion:reduce){.spk{animation:none}}';
   document.head.append(css);
   // A star is placed by its own transform, so that moves to a wrapper and the star is free to turn in place.
-  function add() {
-    document.querySelectorAll('.fsx-stk path[transform]').forEach(function (star, i) {
+  function add(root) {
+    (root || document).querySelectorAll('.fsx-stk path[transform]').forEach(function (star, i) {
       var holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       holder.setAttribute('transform', star.getAttribute('transform'));
       star.removeAttribute('transform');
@@ -252,6 +252,8 @@ window.greeting = (function () {
       holder.append(star);
     });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(add); });
-  else setTimeout(add);
+  // For a sticker drawn later, such as the one on the Crew tour.
+  window.sparkle = add;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { add(); }); });
+  else setTimeout(function () { add(); });
 })();

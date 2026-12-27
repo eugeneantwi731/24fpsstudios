@@ -2,7 +2,7 @@
 (()=>{const L=document.getElementById("login"),lf=document.getElementById("l-form"),rf=document.getElementById("r-form"),nc=document.getElementById("n-card");
   const wf=document.getElementById("w-form"),uf=document.getElementById("u-form"),xc=document.getElementById("x-card"),pf=document.getElementById("p-form"),C={l:lf,r:rf,n:nc,w:wf,x:xc,p:pf,u:uf};
   const card=k=>{Object.entries(C).forEach(([q,el])=>el.hidden=q!==k);const f=C[k].querySelector("input:not([readonly]),button");f?.focus()};
-  const err=(id,t)=>{document.getElementById(id).textContent=t};
+  const err=(id,t)=>{const e=document.getElementById(id);e.textContent=t;e.classList.toggle("show",!!t)};
   const PW=v=>v.length<8?"Use at least 8 characters.":"";
   const val=id=>document.getElementById(id).value;
   const gone=(h,sub,back)=>{document.getElementById("x-h").textContent=h;document.getElementById("x-sub").textContent=sub;document.getElementById("x-back").textContent=back;card("x")};

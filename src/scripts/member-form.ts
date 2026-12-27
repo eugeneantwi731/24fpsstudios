@@ -832,7 +832,7 @@ import { gradProblem } from '../lib/public/grad';
     }
 
     // Keeps their graduation beside the profile and emails them a copy of what they sent.
-    const saveGrad = () => fetch('/api/member-edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newFor: email, grad: ['student', 'alumni'].includes(v('category')) ? v('grad') : '' }) }).catch(() => null);
+    const saveGrad = () => fetch('/api/member-edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newFor: email, copy: (document.getElementById('send-copy') as HTMLInputElement | null)?.checked !== false, grad: ['student', 'alumni'].includes(v('category')) ? v('grad') : '' }) }).catch(() => null);
 
     try {
       const photoUrl = await uploadPhoto(croppedBlob, v('full-name'));
