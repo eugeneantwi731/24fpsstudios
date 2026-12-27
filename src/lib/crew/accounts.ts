@@ -129,6 +129,8 @@ export async function invite(
     reset: null, joinedAt: null, renamedAt: null, off: false,
   };
   await save(db, account);
+  // An invite sent to an address since corrected is taken back.
+  for (const stale of all.filter((a) => account.memberId && a.memberId === account.memberId && a.id !== id && !a.joinedAt)) await removeInvite(db, stale.id);
   return { ok: true, token: secret, account };
 }
 
@@ -136,7 +138,14 @@ async function fromToken(db: any, token: string, kind: 'invite' | 'reset', now: 
   if (!SECRET.test(String(token ?? ''))) return null;
   const hash = await sha256(token);
   const account = (await listAccounts(db)).find((a) => a[kind]?.hash === hash);
-  return account && !account.off && Date.parse(account[kind]!.expires) > now.getTime() ? account : null;
+  if (!account || account.off || Date.parse(account[kind]!.expires) <= now.getTime()) return null;
+  // Their email on the Team page was changed after this invite went out, so it may be in the wrong hands.
+  if (kind === 'invite' && account.memberId) {
+    const { data, error } = await db.from('members').select('email').eq('id', account.memberId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (data?.email && clean(data.email) !== account.email) return null;
+  }
+  return account;
 }
 
 export const openInvite = (db: any, token: string, now = new Date()) => fromToken(db, token, 'invite', now);

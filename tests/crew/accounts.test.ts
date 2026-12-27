@@ -80,3 +80,24 @@ describe('crew accounts', () => {
     expect((await changeUsername(db, account.id, 'abena.kk')).ok).toBe(false);
   });
 });
+
+describe('a corrected email', () => {
+  const member = { ...abena, memberId: 'm1' };
+
+  it('stops the link sent to the old address', async () => {
+    const db = fakeDb({ members: [{ id: 'm1', email: 'abena@example.com' }] });
+    const first = await invite(db, member);
+    const token = first.ok ? first.token : '';
+    expect(await openInvite(db, token)).not.toBeNull();
+    db.tables.members[0].email = 'right@example.com';
+    expect(await openInvite(db, token)).toBeNull();
+  });
+
+  it('leaves one invite behind when sent again', async () => {
+    const db = fakeDb({ members: [{ id: 'm1', email: 'right@example.com' }] });
+    await invite(db, member);
+    const again = await invite(db, { ...member, email: 'right@example.com' });
+    expect(db.tables.admin_store).toHaveLength(1);
+    expect(again.ok && (await openInvite(db, again.token))?.email).toBe('right@example.com');
+  });
+});
