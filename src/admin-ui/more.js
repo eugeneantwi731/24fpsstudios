@@ -386,7 +386,19 @@ window.greeting = (function () {
     '@media (max-width:700px){html.ch-open main>.top{display:none}}' +
     // A phone on its side has little height: the typing tools give up their room.
     '@media (max-width:900px) and (max-height:520px){html.ch-open .ch-head{padding-bottom:6px}html.ch-open .ch-hrow .ini{width:34px;height:34px}html.ch-open .ch-msgs{padding:6px 2px}}';
+  // With the keyboard up the chat takes all the space above it, and the text is large enough that phones do not zoom in.
+  css.textContent += '@media (max-width:900px){html.ch-open [contenteditable],html.ch-open input,html.ch-open textarea{font-size:16px!important}' +
+    'html.ch-open.ch-typing .ch-wrap.show-detail .ap-detail{z-index:60;padding-top:4px!important;padding-bottom:6px!important}' +
+    'html.ch-open.ch-typing .ap-detail .ad-back{display:none!important}html.ch-open.ch-typing .ch-head{padding-bottom:6px}html.ch-open.ch-typing .ch-hrow .ini{width:32px;height:32px}html.ch-open.ch-typing .ch-msgs{padding:6px 2px}}';
   document.head.append(css);
+  // Android shrinks the page for the keyboard instead of covering it.
+  var meta = document.querySelector('meta[name="viewport"]');
+  if (meta && meta.content.indexOf('interactive-widget') < 0) meta.content += ', interactive-widget=resizes-content';
+  var touch = window.matchMedia('(pointer:coarse)');
+  function typingIn(open) {
+    var el = document.activeElement;
+    return touch.matches && !!el && open.contains(el) && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName));
+  }
   var waiting = false;
   function fit() {
     waiting = false;
@@ -396,17 +408,27 @@ window.greeting = (function () {
       if (on) window.scrollTo(0, 0);
       root.classList.toggle('ch-open', on);
     }
-    if (!on) return;
+    if (!on) { root.classList.remove('ch-typing'); return; }
+    var typing = typingIn(open), list = open.querySelector('.ch-msgs');
+    // Someone reading the latest messages stays on them when the room changes.
+    var atEnd = list && list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    root.classList.toggle('ch-typing', typing);
     // Below the bar at the top, and above the keyboard when it is up.
     var bar = document.querySelector('.mbar') || document.querySelector('main>.top'), view = window.visualViewport;
     var top = bar && bar.offsetParent !== null ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
-    root.style.setProperty('--ch-top', top + 'px');
-    root.style.setProperty('--ch-h', Math.round((view ? view.height + view.offsetTop : window.innerHeight) - top) + 'px');
+    var from = view ? Math.round(view.offsetTop) : 0, height = view ? Math.round(view.height) : window.innerHeight;
+    // While typing the bar at the top gives up its room too.
+    root.style.setProperty('--ch-top', (typing ? from : top) + 'px');
+    root.style.setProperty('--ch-h', (typing ? height : from + height - top) + 'px');
+    if (atEnd) requestAnimationFrame(function () { list.scrollTop = list.scrollHeight; });
   }
   function soon() { if (!waiting) { waiting = true; requestAnimationFrame(fit); } }
   new MutationObserver(soon).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   window.addEventListener('resize', soon);
   window.addEventListener('hashchange', soon);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', soon); window.visualViewport.addEventListener('scroll', soon); }
+  document.addEventListener('focusin', soon);
+  // A moment later, so that pressing Send does not make the chat jump before the press lands.
+  document.addEventListener('focusout', function () { setTimeout(soon, 250); });
   soon();
 })();

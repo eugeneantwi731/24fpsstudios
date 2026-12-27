@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function start() {
     if (document.querySelector('.tour')) return;
-    var list = steps(), at = 0;
+    var list = steps(), at = 0, later = 0;
     var box = document.createElement('div');
     box.className = 'tour';
     box.innerHTML = '<div class="tour-hole"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-t"><div class="tour-top"><span class="tour-ic"></span><h2 id="tour-t"></h2></div><div class="tour-body"><p></p><div class="tour-frames" aria-hidden="true"></div><div class="tour-foot"><button type="button" class="tour-skip">Skip</button><button type="button" class="tour-back">Back</button><button type="button" class="tour-next"></button></div></div></div>';
@@ -71,9 +71,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function target() {
       var s = list[at];
       if (s.el) return document.querySelector(s.el);
-      // On a phone the menu is tucked away, so there is nothing in it to point at.
-      return s.at && window.innerWidth > 900 ? link(s.at) : null;
+      return s.at ? link(s.at) : null;
     }
+    // On a phone the menu is tucked away: it opens for the steps that point into it.
+    var phone = function () { return window.innerWidth <= 700; };
+    function menu() { document.body.classList.toggle('nav-open', phone() && !!list[at].at); }
     function place() {
       var el = target(), r = null;
       if (el) { el.scrollIntoView({ block: 'nearest' }); r = el.getBoundingClientRect(); }
@@ -85,7 +87,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var w = card.offsetWidth, tall = card.offsetHeight;
       // On a small screen the card sits at the bottom or the top, whichever leaves the list in view.
       var up = false;
-      if (r && window.innerWidth <= 900) {
+      if (r && window.innerWidth <= 900 && list[at].at) {
+        // Beside an item in the open menu, the card takes whichever end of the screen is clear of it.
+        up = r.bottom > window.innerHeight - tall - 24;
+      } else if (r && window.innerWidth <= 900 && list[at].el) {
         window.scrollBy({ top: r.top - 76, behavior: 'instant' });
         r = el.getBoundingClientRect();
         var room = window.innerHeight - tall - 24;
@@ -97,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       card.classList.toggle('up', up);
       var left = r ? r.right + 20 : (window.innerWidth - w) / 2;
-      var fits = r && left + w < window.innerWidth - 8;
+      var fits = r && !phone() && left + w < window.innerWidth - 8;
       if (!fits) left = (window.innerWidth - w) / 2;
       var top = fits ? Math.max(12, Math.min(r.top - 14, window.innerHeight - tall - 12))
         : r ? Math.max(12, window.innerHeight - tall - 12) : Math.max(12, (window.innerHeight - tall) / 2);
@@ -120,13 +125,19 @@ document.addEventListener('DOMContentLoaded', function () {
       box.querySelector('.tour-back').hidden = !at;
       box.querySelector('.tour-skip').hidden = at === list.length - 1;
       next.textContent = at === 0 ? 'Show me round' : at === list.length - 1 ? 'Get started' : 'Next';
+      menu();
       place();
       next.focus({ preventScroll: true });
+      // Once more when the menu has finished sliding in or out.
+      clearTimeout(later);
+      later = setTimeout(place, 320);
     }
     function end() {
       window.removeEventListener('resize', place);
       document.removeEventListener('keydown', key, true);
       box.remove();
+      clearTimeout(later);
+      document.body.classList.remove('nav-open');
       if (typeof obMark === 'function') obMark('tour');
     }
     function key(e) {
