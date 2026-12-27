@@ -1,5 +1,6 @@
 ---
 import AdminHead from './AdminHead.astro';
+import sticker from './admin-sticker.svg?raw';
 import { adminHref } from '../../lib/admin/routing';
 const { title } = Astro.props;
 const home = adminHref(Astro.url.hostname, '/');
@@ -13,6 +14,7 @@ const doodles = ['left:18%;top:16%;width:54px', 'right:20%;top:30%;width:34px', 
     <div class="login">
       <div class="l-art">
         <img class="l-logo-img" src="/images/admin/login-logo.svg" alt="24fps" />
+        <span class="l-stk" set:html={sticker} />
         <h1>Behind the frames</h1>
         <p class="l-line">Admin management system for the 24fps website</p>
       </div>
@@ -22,3 +24,9 @@ const doodles = ['left:18%;top:16%;width:54px', 'right:20%;top:30%;width:34px', 
     <script>import '../../scripts/admin/auth';</script>
   </body>
 </html>
+
+<style is:global>
+  .login{justify-content:safe center}
+  .l-stk{display:block;width:170px;margin:-4px auto 10px;transform:rotate(-4deg)}
+  .l-stk svg{display:block;width:100%;height:auto}
+</style>

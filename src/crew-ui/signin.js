@@ -11,7 +11,7 @@
     list.forEach(u=>{const b=document.createElement("button");b.type="button";b.textContent="@"+u;b.style.cssText="border:0;border-radius:999px;padding:6px 12px;font:700 12.5px Raleway,sans-serif;background:#F1EFF4;color:#1A1A1A;cursor:pointer";b.addEventListener("click",()=>{user.value=u;user.dispatchEvent(new Event("input",{bubbles:true}))});row.append(b)});
     if(list.length)user.closest(".l-field").after(row)}
   L.hidden=!!CREW.signedIn&&!CREW.newEmail&&!CREW.emailGone;
-  if(CREW.invite){card("w");document.getElementById("w-h").textContent=`Welcome to the 24fps Crew, ${CREW.invite.first}`;document.getElementById("w-mail").value=CREW.invite.email;document.getElementById("w-user").value=CREW.invite.uname;ideas(CREW.invite.ideas||[])}
+  if(CREW.invite){card("w");{const fps=document.createElement("span");fps.textContent="24fps";fps.style.color="#E9295D";document.getElementById("w-h").replaceChildren("Welcome to the ",fps,` Crew, ${CREW.invite.first}`)}document.getElementById("w-mail").value=CREW.invite.email;document.getElementById("w-user").value=CREW.invite.uname;ideas(CREW.invite.ideas||[])}
   else if(CREW.newEmail){gone("Use this email?",`Press the button to sign in with ${CREW.newEmail} from now on.`,"Use this email");xc.dataset.email="1"}
   else if(CREW.emailGone)gone("This link has run out","Ask for the change again in Settings.","Back to sign in");
   else if(CREW.inviteGone)gone("This invite has run out","Invites work for 7 days. Ask a coordinator to send you a new one.","Back to sign in");

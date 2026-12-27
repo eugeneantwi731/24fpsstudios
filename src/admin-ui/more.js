@@ -214,3 +214,24 @@ window.greeting = (function () {
   new MutationObserver(add).observe(document.documentElement, { childList: true, subtree: true });
   add();
 })();
+
+// Which of the two you are signing in to: its sticker under the 24fps logo, the one the sidebar wears.
+(function () {
+  var crew = /Crew/.test(document.title);
+  var css = document.createElement('style');
+  // Centred, but a tall card starts at the top, so the logo is never cut off.
+  css.textContent = '.login{justify-content:safe center!important}.l-stk{display:block;width:170px;margin:-4px auto 10px;transform:rotate(-4deg)}.l-stk svg{display:block;width:100%;height:auto}';
+  document.head.append(css);
+  function add() {
+    var title = document.querySelector('.l-art h1');
+    if (!title || typeof stkSvg !== 'function' || document.querySelector('.l-stk')) return;
+    var sticker = document.createElement('span');
+    sticker.className = 'l-stk';
+    sticker.setAttribute('role', 'img');
+    sticker.setAttribute('aria-label', crew ? 'Crew' : 'Admin');
+    sticker.innerHTML = stkSvg({ title: crew ? 'CREW' : 'ADMIN' }).replaceAll('#ec2a5a', crew ? '#1dbfa9' : '#ec2a5a');
+    title.before(sticker);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
+})();

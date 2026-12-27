@@ -831,9 +831,8 @@ import { gradProblem } from '../lib/public/grad';
       return;
     }
 
-    const saveGrad = () => ['student', 'alumni'].includes(v('category'))
-      ? fetch('/api/member-edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newFor: email, grad: v('grad') }) }).catch(() => null)
-      : null;
+    // Keeps their graduation beside the profile and emails them a copy of what they sent.
+    const saveGrad = () => fetch('/api/member-edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newFor: email, grad: ['student', 'alumni'].includes(v('category')) ? v('grad') : '' }) }).catch(() => null);
 
     try {
       const photoUrl = await uploadPhoto(croppedBlob, v('full-name'));

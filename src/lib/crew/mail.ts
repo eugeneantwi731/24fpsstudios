@@ -48,6 +48,7 @@ const monthName = (ym = '', later = 0) => new Date(Date.UTC(+ym.slice(0, 4), +ym
 
 const MAKE: Record<string, (d: D) => Made> = {
   'grad-soon': (d) => ({ subject: `${d.name} graduates in ${monthName(d.grad)}`, html: h1(`${esc(d.name)} graduates in ${monthName(d.grad)}`) + p(`Hi ${esc(d.first)},`) + p(`${esc(d.name)} moves to Alumni on 1 ${monthName(d.grad, 1)}. Right now ${esc(String(d.name ?? '').split(' ')[0])} is ${esc(((d.jobs ?? []) as string[]).join(' and '))}.`) + p('Hand these over before then, so nothing is left without someone in charge.'), button: ['Open Crew', '/#home'] }),
+  'form-copy': (d) => ({ subject: 'We have your 24fps member form', html: h1('We have your form') + p(`Hi ${esc(d.first)},`) + p('Thank you. This is what you sent. It appears on the Team page once it has been approved.') + facts(([['NAME', d.name], ['NICKNAME', d.nickname], ['STATUS', d.status], ['PROGRAMME', d.program], ['GRADUATION', d.grad ? monthName(d.grad) : ''], ['ROLE', d.role], ['SKILLS', d.skills], ['EMAIL', d.email], ['PORTFOLIO', d.portfolio], ['SOCIALS', d.socials]] as [string, string][]).map(([k, v]) => [k, esc(v).replace(/\n/g, '<br>')])) + box(esc(d.bio)), after: small(`Something wrong? Write to ${INFO}. If you did not fill in this form, you can ignore this email.`) }),
   'email-confirm': (d) => ({ subject: 'Confirm your new 24fps sign-in email', html: h1('Confirm your new email') + p(`Hi ${esc(d.first)},`) + p('You asked to sign in to 24fps Crew with this address. Press the button to finish.'), button: ['Use this email', d.link], after: small('This link works once, for 24 hours. If you did not ask for this, you can ignore this email.') }),
   'email-changing': (d) => ({ subject: 'Your 24fps sign-in email is being changed', html: h1('Your sign-in email is being changed') + p(`Hi ${esc(d.first)},`) + p(`Someone signed in to your account asked to move it to <b>${esc(d.to)}</b>.`) + where(d) + p('If this was you, there is nothing to do here: open the email sent to the new address.', 'margin-top:20px') + p(`If it was not you, change your password now, which stops the change, and tell us at ${INFO}.`), button: reset }),
   // Google is offered only once it has been set up.
@@ -98,7 +99,8 @@ export function build(kind: string, data: D, base = CREW): { subject: string; ht
     : '';
   const sw = SWITCH[kind];
   const link = (href: string, t: string) => `<a href="${esc(base + href)}" style="color:#6B6B73;font-weight:800">${t}</a>`;
-  const why = SECURITY.includes(kind) ? `We send emails like this one to keep your account safe, so they cannot be turned off. Questions? Write to ${INFO}.`
+  const why = kind === 'form-copy' ? `You get this because this address was put on the 24fps member form. Questions? Write to ${INFO}.`
+    : SECURITY.includes(kind) ? `We send emails like this one to keep your account safe, so they cannot be turned off. Questions? Write to ${INFO}.`
     : sw ? `You get this because &ldquo;${sw[1]}&rdquo; is on in your Crew email settings. ${link(`/settings?off=${sw[0]}`, 'Turn these emails off')} · ${link('/settings#emails', 'All email settings')}<br>Replies to this address are not read. To reach us, write to ${INFO}.`
     : kind === 'app-received' ? `You get this because you applied to join 24fps. Replies to this address are not read. To reach us, write to ${INFO}.`
     : `Questions? Write to ${INFO}.`;

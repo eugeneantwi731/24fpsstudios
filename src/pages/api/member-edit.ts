@@ -1,6 +1,9 @@
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../lib/supabase-admin';
 import { resubmit } from '../../lib/admin/team';
+import { answers, claimCopy } from '../../lib/public/form-copy';
+import { later } from '../../lib/crew/later';
+import { mail } from '../../lib/crew/mail';
 import { setGrad } from '../../lib/admin/grad';
 import { readRow } from '../../lib/admin/access';
 
@@ -19,10 +22,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   // A new profile has just been sent: keep its graduation beside it, once.
   if (input.newFor) {
-    const { data } = await db.from('member_submissions').select('id, created_at').eq('email', text(input.newFor)).order('created_at', { ascending: false }).limit(1);
+    const { data } = await db.from('member_submissions').select('*').eq('email', text(input.newFor)).order('created_at', { ascending: false }).limit(1);
     const row = data?.[0];
-    if (row && Date.now() - Date.parse(row.created_at) < 10 * 60_000 && !(await readRow(db, 'grad'))?.[row.id])
-      await setGrad(db, row.id, text(input.grad, 7));
+    if (row && Date.now() - Date.parse(row.created_at) < 10 * 60_000) {
+      const grad = text(input.grad, 7);
+      if (grad && !(await readRow(db, 'grad'))?.[row.id]) await setGrad(db, row.id, grad);
+      if (await claimCopy(db, row)) await later(locals, mail((locals as any).runtime?.env, 'form-copy', { email: row.email, first: String(row.name).split(' ')[0] }, answers(row, grad)));
+    }
     return reply(200, { ok: true });
   }
   const result = await resubmit(db, text(input.token, 32), {
