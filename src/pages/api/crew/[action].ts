@@ -81,7 +81,7 @@ export const POST: APIRoute = async (ctx) => {
     const res = await requestEmailChange(db, me.id, field('email'), field('password'));
     if (!res.ok) return refuse(res.error);
     const sent = await mail(env, 'email-confirm', { email: res.to, first: me.first }, { link: crewUrl(url, `/email?token=${res.token}`) });
-    if (!sent.ok) return refuse('The email could not be sent. Please try again in a minute.', 502);
+    if (!sent) return refuse('The email could not be sent. Please try again in a minute.', 502);
     await later(locals, mail(env, 'email-changing', { email: res.from, first: me.first }, { to: res.to, ...about(request) }));
     return reply({ ok: true, to: res.to });
   }
