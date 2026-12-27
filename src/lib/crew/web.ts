@@ -1,6 +1,7 @@
 // Shared by the Crew pages and calls: who is signed in, the cookie and replies.
 
 import { device } from '../admin/activity';
+import { sharedDomain } from '../admin/both';
 import { readRow } from '../admin/access';
 import { later } from './later';
 import { mail } from './mail';
@@ -15,7 +16,7 @@ export const COOKIE = 'crew_session';
 export const CREW_HOST = 'crew.24fpsstudios.com';
 
 /** One sign-in for every 24fps address. */
-const shared = (request: Request) => (new URL(request.url).hostname.endsWith('24fpsstudios.com') ? { domain: '24fpsstudios.com' } : {});
+const shared = sharedDomain;
 
 type Ctx = Pick<APIContext, 'cookies' | 'locals' | 'request'>;
 

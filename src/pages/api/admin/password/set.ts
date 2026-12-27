@@ -4,14 +4,15 @@ import { jsonOk, jsonError } from '../../../../lib/admin-auth';
 import { rateLimit, clientIp, tooManyRequests } from '../../../../lib/rate-limit';
 import { useToken } from '../../../../lib/admin/tokens';
 import { passwordError, setPassword } from '../../../../lib/admin/password';
-import { note } from '../../../../lib/admin/activity';
-import { createSession, resolveSession } from '../../../../lib/admin/sessions';
+import { dropOldCookie, openAdmin } from '../../../../lib/admin/enter';
+import { resolveSession } from '../../../../lib/admin/sessions';
 
 export const prerender = false;
 
 // Three ways in: an invite link, a reset link, or a first sign-in with a
 // password somebody else typed (no token, already signed in).
-export const POST: APIRoute = async ({ request, cookies, locals }) => {
+export const POST: APIRoute = async (ctx) => {
+  const { request, cookies, locals } = ctx;
   if (!rateLimit(`setpw:ip:${clientIp(request)}`, 10, 15 * 60_000)) return tooManyRequests();
 
   const form = await request.formData();
@@ -35,8 +36,6 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const saved = userId ? await setPassword(db, userId, password) : null;
   if (!saved) return jsonError(410, 'expired');
 
-  const session = await createSession(env.SESSIONS, saved, false);
-  await note(env, db, 'admin', saved.id, session, 'in', request);
-  cookies.set('admin_session', session, { path: '/', httpOnly: true, secure: true, sameSite: 'lax' });
-  return jsonOk();
+  await openAdmin(ctx, saved, false);
+  return dropOldCookie(jsonOk(), request);
 };

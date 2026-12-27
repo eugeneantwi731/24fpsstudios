@@ -2,6 +2,7 @@
 import type { APIRoute } from 'astro';
 import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
 import { authorizeUrl, claims, connectGoogle, enterWithGoogle, googleReady, idToken } from '../../../lib/crew/google';
+import { openOther } from '../../../lib/admin/enter';
 import { openInvite } from '../../../lib/crew/accounts';
 import { later } from '../../../lib/crew/later';
 import { mail } from '../../../lib/crew/mail';
@@ -58,5 +59,6 @@ export const GET: APIRoute = async (ctx) => {
   const res = await enterWithGoogle(db, email, { username: ask.username });
   if (!res.ok) return note(res.reason);
   await keepSignedIn(ctx, res.account, ask.keep);
+  await openOther(ctx, 'crew', { id: res.account.id, email }, true, ask.keep);
   return redirect(SITE.test(ask.back) ? ask.back : home);
 };

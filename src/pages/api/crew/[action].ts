@@ -11,7 +11,8 @@ import { dropSubscription, saveSubscription, validSubscription } from '../../../
 import { openReset } from '../../../lib/crew/accounts';
 import { listDevices, signOutDevice, signOutOthers } from '../../../lib/crew/devices';
 import { askDelete, changePassword, downloadData, savePrefs } from '../../../lib/crew/settings';
-import { crewUrl, COOKIE, keepSignedIn, about, refuse, reply, setup, sidOf, signOut, signedIn } from '../../../lib/crew/web';
+import { crewUrl, COOKIE, keepSignedIn, about, refuse, reply, setup, sidOf, signedIn } from '../../../lib/crew/web';
+import { openOther, signOutEverywhere } from '../../../lib/admin/enter';
 
 export const prerender = false;
 
@@ -32,10 +33,11 @@ export const POST: APIRoute = async (ctx) => {
       return res.reason === 'wait' ? refuse('Too many wrong passwords. Wait 15 minutes, then try again.', 429) : refuse('That email and password do not match.', 401);
     }
     await keepSignedIn(ctx, res.account, field('keep') === 'on');
+    await openOther(ctx, 'crew', res.account, false, field('keep') === 'on');
     return reply({ ok: true });
   }
   if (action === 'signout') {
-    await signOut(ctx);
+    await signOutEverywhere(ctx);
     return reply({ ok: true });
   }
   if (action === 'welcome') {

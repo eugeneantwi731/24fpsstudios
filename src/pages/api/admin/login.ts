@@ -1,14 +1,14 @@
 import type { APIRoute } from 'astro';
 import { getAdminSupabase } from '../../../lib/supabase-admin';
 import { verifyPassword } from '../../../lib/auth';
-import { note } from '../../../lib/admin/activity';
-import { createSession, LONG_SESSION } from '../../../lib/admin/sessions';
+import { dropOldCookie, openAdmin, openOther } from '../../../lib/admin/enter';
 import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
 import { wasRemoved } from '../../../lib/admin/people';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request, cookies, locals }) => {
+export const POST: APIRoute = async (ctx) => {
+  const { request, locals } = ctx;
   const form = await request.formData();
   const username = form.get('username')?.toString().trim().toLowerCase();
   const password = form.get('password')?.toString();
@@ -55,21 +55,10 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     });
   }
 
-  const env = (locals as any).runtime?.env;
-  const token = await createSession(env.SESSIONS, user, persistent);
-  await supabase.from('admin_users').update({ last_sign_in: new Date().toISOString() }).eq('id', user.id);
-  await note(env, supabase, 'admin', user.id, token, 'in', request);
+  await openAdmin(ctx, user, persistent);
+  await openOther(ctx, 'admin', user, false, persistent);
 
-  // Without "Keep me signed in" the cookie ends with the browser session.
-  cookies.set('admin_session', token, {
-    path:     '/',
-    httpOnly: true,
-    secure:   true,
-    sameSite: 'lax',
-    ...(persistent ? { maxAge: LONG_SESSION } : {}),
-  });
-
-  return new Response(JSON.stringify({ success: true, mustChangePassword: Boolean(user.must_change_password) }), {
+  return dropOldCookie(new Response(JSON.stringify({ success: true, mustChangePassword: Boolean(user.must_change_password) }), {
     status: 200, headers: { 'Content-Type': 'application/json' },
-  });
+  }), request);
 };

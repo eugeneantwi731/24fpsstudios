@@ -15,7 +15,7 @@ function jobs(locals: any) {
 }
 
 const PUBLIC_PAGES = ['/admin/sign-in', '/admin/invite', '/admin/reset'];
-const PUBLIC_API = ['/api/admin/login', '/api/admin/logout', '/api/admin/password/request', '/api/admin/password/set'];
+const PUBLIC_API = ['/api/admin/login', '/api/admin/logout', '/api/admin/password/request', '/api/admin/password/set', '/api/admin/google'];
 
 const clean = (path: string) => path.replace(/\/+$/, '') || '/';
 

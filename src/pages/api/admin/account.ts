@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { requireRole, jsonOk, jsonError } from '../../../lib/admin-auth';
 import { updateAccount } from '../../../lib/admin/people';
 import { MAILS, changeRow, withDefaults } from '../../../lib/admin/access';
+import { adminCookie, dropOldCookie } from '../../../lib/admin/enter';
 import { createSession } from '../../../lib/admin/sessions';
 
 export const prerender = false;
@@ -27,7 +28,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   if (result.session) {
     const env = (locals as any).runtime?.env;
     const token = await createSession(env.SESSIONS, result.session, false);
-    cookies.set('admin_session', token, { path: '/', httpOnly: true, secure: true, sameSite: 'lax' });
+    cookies.set('admin_session', token, adminCookie(request, false));
   }
-  return jsonOk({ passwordChanged: Boolean(result.session) });
+  const done = jsonOk({ passwordChanged: Boolean(result.session) });
+  return result.session ? dropOldCookie(done, request) : done;
 };
