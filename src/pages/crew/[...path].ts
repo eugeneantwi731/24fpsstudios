@@ -4,7 +4,8 @@ import type { APIRoute } from 'astro';
 import page from '../../crew-ui/crew.html?raw';
 import notice from '../../admin-ui/notice.js?raw';
 import more from '../../admin-ui/more.js?raw';
-import { openInvite, openReset } from '../../lib/crew/accounts';
+import { openEmailChange } from '../../lib/crew/email-change';
+import { listAccounts, usernameIdeas, openInvite, openReset } from '../../lib/crew/accounts';
 import { myProfile } from '../../lib/crew/profile';
 import { classroomFor, screenFor } from '../../lib/crew/roster';
 import { presence } from '../../lib/crew/chat-room';
@@ -44,6 +45,15 @@ export const GET: APIRoute = async (ctx) => {
     const account = await openInvite(db, token);
     if (account) data.invite = { first: account.first, last: account.last, email: account.email, cat: account.cat, program: account.program, grad: account.grad, uname: account.username };
     else data.inviteGone = true;
+    if (account) {
+      const { data: card } = account.memberId ? await db.from('members').select('nickname').eq('id', account.memberId).maybeSingle() : { data: null };
+      data.invite.ideas = usernameIdeas(account.first, account.last, card?.nickname ?? '', (await listAccounts(db)).filter((a) => a.id !== account.id).map((a) => a.username));
+    }
+  } else if (path === 'email') {
+    // Opening the link changes nothing: they press the button, so a mail scanner cannot.
+    const found = await openEmailChange(db, token);
+    if (found) data.newEmail = found.to;
+    else data.emailGone = true;
   } else if (path === 'reset') {
     if (await openReset(db, token)) data.reset = true;
     else data.resetGone = true;

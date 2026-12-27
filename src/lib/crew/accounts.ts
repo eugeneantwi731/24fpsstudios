@@ -39,6 +39,8 @@ export interface Account {
   submissionId: string | null;
   invite: { hash: string; expires: string; sentAt: string; via?: string } | null;
   reset: { hash: string; expires: string } | null;
+  /** A new sign-in email waiting for its link to be used. */
+  emailChange?: { to: string; hash: string; expires: string; version: number } | null;
   joinedAt: string | null;
   renamedAt: string | null;
   off: boolean;
@@ -53,12 +55,12 @@ const fail = (error: string): Fail => ({ ok: false, error });
 const clean = (email: string) => String(email ?? '').trim().toLowerCase();
 const key = (id: string) => `crew:${id}`;
 
-async function sha256(text: string): Promise<string> {
+export async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 const SECRET = /^[0-9a-f]{32,80}$/;
-const newSecret = () => `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, '');
+export const newSecret = () => `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, '');
 
 async function row(db: any, id: string): Promise<{ data: Account; version: number } | null> {
   const { data, error } = await db.from('admin_store').select('data, version').eq('key', key(id)).maybeSingle();
@@ -93,6 +95,14 @@ export function usernameError(name: string, taken: Iterable<string>): string | n
   if (!/^[a-z0-9._]{3,20}$/.test(name)) return 'Usernames are 3 to 20 small letters, numbers, dots or underscores.';
   if (RESERVED.includes(name) || new Set(taken).has(name)) return `@${name} is taken.`;
   return null;
+}
+
+/** A few usernames to pick from when setting up, the nickname among them. */
+export function usernameIdeas(first: string, last: string, nick: string, taken: Iterable<string>): string[] {
+  const word = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const one = word(first.replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '').split(/\s+/)[0] ?? ''), family = word(last.split(/\s+/).pop() ?? '');
+  const used = new Set(taken);
+  return [...new Set([`${one}${family}`, word(nick), `${one}.${family}`, one])].filter((name) => !usernameError(name, used)).slice(0, 4);
 }
 
 function suggest(first: string, last: string, taken: Set<string>): string {

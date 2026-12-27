@@ -34,7 +34,7 @@ const SWITCH: Record<string, [string, string]> = {
   'feedback-update': ['feedback', 'Feedback: answers to what you sent'],
   'grad-soon': ['grad', 'People with a job who graduate soon'],
 };
-const SECURITY = ['invite', 'reset', 'pw-changed', 'google-on', 'google-off', 'username', 'new-signin', 'access-off', 'access-on'];
+const SECURITY = ['email-confirm', 'email-changing', 'invite', 'reset', 'pw-changed', 'google-on', 'google-off', 'username', 'new-signin', 'access-off', 'access-on'];
 const FROM_ACCOUNTS = SECURITY;
 
 type D = Record<string, any>;
@@ -48,6 +48,8 @@ const monthName = (ym = '', later = 0) => new Date(Date.UTC(+ym.slice(0, 4), +ym
 
 const MAKE: Record<string, (d: D) => Made> = {
   'grad-soon': (d) => ({ subject: `${d.name} graduates in ${monthName(d.grad)}`, html: h1(`${esc(d.name)} graduates in ${monthName(d.grad)}`) + p(`Hi ${esc(d.first)},`) + p(`${esc(d.name)} moves to Alumni on 1 ${monthName(d.grad, 1)}. Right now ${esc(String(d.name ?? '').split(' ')[0])} is ${esc(((d.jobs ?? []) as string[]).join(' and '))}.`) + p('Hand these over before then, so nothing is left without someone in charge.'), button: ['Open Crew', '/#home'] }),
+  'email-confirm': (d) => ({ subject: 'Confirm your new 24fps sign-in email', html: h1('Confirm your new email') + p(`Hi ${esc(d.first)},`) + p('You asked to sign in to 24fps Crew with this address. Press the button to finish.'), button: ['Use this email', d.link], after: small('This link works once, for 24 hours. If you did not ask for this, you can ignore this email.') }),
+  'email-changing': (d) => ({ subject: 'Your 24fps sign-in email is being changed', html: h1('Your sign-in email is being changed') + p(`Hi ${esc(d.first)},`) + p(`Someone signed in to your account asked to move it to <b>${esc(d.to)}</b>.`) + where(d) + p('If this was you, there is nothing to do here: open the email sent to the new address.', 'margin-top:20px') + p(`If it was not you, change your password now, which stops the change, and tell us at ${INFO}.`), button: reset }),
   // Google is offered only once it has been set up.
   invite: (d) => ({ subject: 'Welcome to the 24fps Crew', html: h1('Welcome to the 24fps Crew') + p(`Hi ${esc(d.first)},`) + p(`${d.accepted ? 'Your application was accepted. ' : ''}Set up your Crew account to get to the challenges, Crew chat, productions and dues.`) + p(`${d.google ? 'Sign in with Google or choose a password' : 'Choose a password'}. After that, fill in your profile so you appear on our Team page.`), button: ['Set up my account', d.link], after: small(`This link is only for ${esc(d.email)} and works for 7 days. If you were not expecting this email, you can ignore it.`) }),
   reset: (d) => ({ subject: 'Reset your 24fps Crew password', html: h1('Reset your password') + p(`Hi ${esc(d.first)},`) + p(`Someone asked to reset the password${d.user ? ` for <b>@${esc(d.user)}</b>` : ''} on 24fps Crew.`), button: ['Choose a new password', d.link], after: small('This link works once and for 24 hours. If you did not ask for this, you can ignore this email and your password stays the same.') }),

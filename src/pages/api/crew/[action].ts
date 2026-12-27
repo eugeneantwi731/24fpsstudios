@@ -3,6 +3,7 @@ import { rateLimit, clientIp, tooManyRequests } from '../../../lib/rate-limit';
 import { profileInput } from '../../../lib/admin/team-input';
 import { acceptInvite, changeUsername, getAccount, requestReset, signIn, useReset } from '../../../lib/crew/accounts';
 import { sendProfile, takeBack } from '../../../lib/crew/profile';
+import { confirmEmailChange, requestEmailChange } from '../../../lib/crew/email-change';
 import { crewEmail } from '../../../lib/crew/email';
 import { later } from '../../../lib/crew/later';
 import { mail } from '../../../lib/crew/mail';
@@ -67,8 +68,23 @@ export const POST: APIRoute = async (ctx) => {
     return res.ok ? reply({ ok: true }) : refuse(res.error);
   }
 
+  if (action === 'email-confirm') {
+    if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    const res = await confirmEmailChange(db, field('token'));
+    return res.ok ? reply({ ok: true }) : refuse(res.error);
+  }
+
   const me = await signedIn(ctx);
   if (!me) return refuse('Sign in again.', 401);
+  if (action === 'email-change') {
+    if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    const res = await requestEmailChange(db, me.id, field('email'), field('password'));
+    if (!res.ok) return refuse(res.error);
+    const sent = await mail(env, 'email-confirm', { email: res.to, first: me.first }, { link: crewUrl(url, `/email?token=${res.token}`) });
+    if (!sent.ok) return refuse('The email could not be sent. Please try again in a minute.', 502);
+    await later(locals, mail(env, 'email-changing', { email: res.from, first: me.first }, { to: res.to, ...about(request) }));
+    return reply({ ok: true, to: res.to });
+  }
   if (action === 'profile') {
     const res = await sendProfile(db, me.id, profileInput(form), field('grad'));
     return res.ok ? reply({ ok: true }) : refuse(res.error);

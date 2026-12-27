@@ -7,8 +7,13 @@
   const val=id=>document.getElementById(id).value;
   const gone=(h,sub,back)=>{document.getElementById("x-h").textContent=h;document.getElementById("x-sub").textContent=sub;document.getElementById("x-back").textContent=back;card("x")};
   const press=(id,run)=>document.getElementById(id).addEventListener("click",async e=>{e.preventDefault();const b=e.currentTarget;b.disabled=true;try{await run()}finally{b.disabled=false}});
-  L.hidden=!!CREW.signedIn;
-  if(CREW.invite){card("w");document.getElementById("w-h").textContent=`Welcome to the 24fps Crew, ${CREW.invite.first}`;document.getElementById("w-mail").value=CREW.invite.email;document.getElementById("w-user").value=CREW.invite.uname}
+  function ideas(list){const user=document.getElementById("w-user"),row=document.createElement("div");row.id="w-ideas";row.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px";
+    list.forEach(u=>{const b=document.createElement("button");b.type="button";b.textContent="@"+u;b.style.cssText="border:0;border-radius:999px;padding:6px 12px;font:700 12.5px Raleway,sans-serif;background:#F1EFF4;color:#1A1A1A;cursor:pointer";b.addEventListener("click",()=>{user.value=u;user.dispatchEvent(new Event("input",{bubbles:true}))});row.append(b)});
+    if(list.length)user.closest(".l-field").after(row)}
+  L.hidden=!!CREW.signedIn&&!CREW.newEmail&&!CREW.emailGone;
+  if(CREW.invite){card("w");document.getElementById("w-h").textContent=`Welcome to the 24fps Crew, ${CREW.invite.first}`;document.getElementById("w-mail").value=CREW.invite.email;document.getElementById("w-user").value=CREW.invite.uname;ideas(CREW.invite.ideas||[])}
+  else if(CREW.newEmail){gone("Use this email?",`Press the button to sign in with ${CREW.newEmail} from now on.`,"Use this email");xc.dataset.email="1"}
+  else if(CREW.emailGone)gone("This link has run out","Ask for the change again in Settings.","Back to sign in");
   else if(CREW.inviteGone)gone("This invite has run out","Invites work for 7 days. Ask a coordinator to send you a new one.","Back to sign in");
   else if(CREW.reset)card("p");
   else if(CREW.resetGone){gone("This link has run out","Reset links work once and for 24 hours. You can ask for a new one.","Send me a new link");xc.dataset.reset="1"}
@@ -34,7 +39,7 @@
     try{await crewCall("forgot",{email:m});err("r-ok",`If ${m} is on a 24fps account, a reset link is on its way. It works for 24 hours.`)}catch(x){err("r-err",x.message)}});
   press("p-btn",async()=>{const a=val("p-pass"),b=val("p-pass2");if(PW(a))return err("p-err",PW(a));if(a!==b)return err("p-err","The two passwords do not match.");err("p-err","");
     try{await crewCall("reset",{token:CREW.token,password:a});card("l");err("l-err","");const ok=document.createElement("p");ok.className="l-ok";ok.textContent="Password saved. Sign in with your new password.";lf.querySelector("h2").after(ok)}catch(x){err("p-err",x.message)}});
-  document.getElementById("x-back").addEventListener("click",()=>{if(xc.dataset.reset){err("r-err","");err("r-ok","");card("r")}else card("l")});
+  document.getElementById("x-back").addEventListener("click",async()=>{if(xc.dataset.email){delete xc.dataset.email;try{await crewCall("email-confirm",{token:CREW.token});gone("Email changed",`Sign in with ${CREW.newEmail} from now on.`,"Continue")}catch(x){gone("That did not work",x.message,"Back to sign in")}return}if(CREW.newEmail||CREW.emailGone){location.replace(CREW.home);return}if(xc.dataset.reset){err("r-err","");err("r-ok","");card("r")}else card("l")});
   document.getElementById("l-peek").addEventListener("click",e=>{const p=document.getElementById("l-pass"),sh=p.type==="password";p.type=sh?"text":"password";e.target.textContent=sh?"Hide":"Show"});
   document.getElementById("l-forgot").addEventListener("click",e=>{e.preventDefault();err("r-err","");err("r-ok","");document.getElementById("r-mail").value=val("l-mail");card("r")});
   document.getElementById("r-back").addEventListener("click",()=>card("l"));
