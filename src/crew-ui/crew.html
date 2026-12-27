@@ -2970,7 +2970,7 @@ body.sc-full [data-view="showcase"]{margin:0;padding:0}
 .bk-up:hover{box-shadow:0 0 0 1.5px var(--black)}
 .bk-up:focus-within{box-shadow:0 0 0 2px var(--black)}
 .bk-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.bk-side{margin:0}.bk-sw{display:inline-flex;align-items:center;gap:10px;padding:6px 2px;border:0;background:none;cursor:pointer;font:800 14px "Raleway",sans-serif;color:#1A1A1A}.bk-sw i{position:relative;width:46px;height:26px;border-radius:99px;background:#D92C62;transition:background .2s}.bk-sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.bk-sw[aria-checked="true"] i::after{transform:translateX(20px)}.bk-sw[aria-checked="false"] span:last-child,.bk-sw[aria-checked="true"] span:first-child{color:#8A8791}
+.bk-p-idp .bk-stage canvas{width:auto;max-width:100%;max-height:calc(100vh - 390px);min-height:420px;border-radius:16px}.bk-p-qr .bk-stage canvas{width:100%;max-width:360px;border-radius:18px;box-shadow:0 14px 34px -18px rgba(26,26,26,.4)}.bk-side{margin:0}.bk-sw{display:inline-flex;align-items:center;gap:10px;padding:6px 2px;border:0;background:none;cursor:pointer;font:800 14px "Raleway",sans-serif;color:#1A1A1A}.bk-sw i{position:relative;width:46px;height:26px;border-radius:99px;background:#D92C62;transition:background .2s}.bk-sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.bk-sw[aria-checked="true"] i::after{transform:translateX(20px)}.bk-sw[aria-checked="false"] span:last-child,.bk-sw[aria-checked="true"] span:first-child{color:#8A8791}
 .bk-msg{margin:0;font-size:13.5px;font-weight:700;color:#B4123E}
 .bk-prev{position:sticky;top:96px;display:grid;gap:14px}
 .bk-stage{display:grid;place-items:center;padding:28px;border-radius:22px;background:#ECEAF0;box-shadow:inset 0 0 0 1px var(--line)}
@@ -6158,7 +6158,7 @@ const BK_COL=[["Pink","#E8386D"],["Teal","#3FD3D5"],["Yellow","#F5C842"],["Purpl
 const BK_MC={pink:"#E8386D",teal:"#3FD3D5",yellow:"#F5C842",purple:"#9F6ACD"};
 const BK_SPARK="M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z";
 const BK_LOGO_MAIL="https://24fpsstudios.com/images/email/24fps-email-logo.png";
-const BK_TABS=[["brand","Brand"],["id","ID card"],["sig","Email signature"],["social","Social posts"],["sticker","Sticker maker"],["cert","Certificates",1],["letter","Letterhead",1]];
+const BK_TABS=[["brand","Brand"],["id","ID card"],["qr","QR code",2],["sig","Email signature"],["social","Social posts"],["sticker","Sticker maker"],["cert","Certificates",1],["letter","Letterhead",1]];
 let bkTab="brand";
 const BK={id:{mid:null,side:"front",photo:""},sig:{mid:null},social:{t:"announce",size:"square",col:"pink",img:""},cert:{t:"participation",col:"pink"},letter:{}};
 const bkVal=id=>{const e=document.getElementById(id);return e?e.value.trim():""};
@@ -6192,42 +6192,76 @@ async function bkPhoto(x,m,src,X,Y,W,H,r){const img=await bkImg(src||m&&m.photo)
 
 // ── ID card (85.6 × 54 mm, drawn at 300 dpi) ──
 // a faint grid of film-frame squares, solid in one corner, breaking up and drifting apart as it moves away
-function bkDissolve(x,ox,oy,reach,col,alpha,seed){const R=stkRand(seed),G=22;x.save();x.fillStyle=col;
-  for(let gy=0;gy<BK_IDH+G;gy+=G)for(let gx=0;gx<BK_IDW+G;gx+=G){const d=Math.hypot(gx-ox,gy-oy)/reach;if(d>1.15)continue;
+function bkDissolve(x,ox,oy,reach,col,alpha,seed,W,H){W=W||BK_IDW;H=H||BK_IDH;const R=stkRand(seed),G=22;x.save();x.fillStyle=col;
+  for(let gy=0;gy<H+G;gy+=G)for(let gx=0;gx<W+G;gx+=G){const d=Math.hypot(gx-ox,gy-oy)/reach;if(d>1.15)continue;
     const keep=1-Math.min(1,Math.max(0,(d-.25)/.8));if(R()>keep*keep+.04)continue;
     const loose=Math.max(0,d-.3),s=9*(1-loose*.6),jx=(R()*2-1)*loose*14,jy=(R()*2-1)*loose*14;
     x.globalAlpha=alpha*(1-loose*.7);x.save();x.translate(gx+jx,gy+jy);x.rotate((R()*2-1)*loose*.8);bkRR(x,-s/2,-s/2,s,s,s*.25);x.fill();x.restore()}
   x.restore()}
 const BK_IDW=1012,BK_IDH=638;
 // A loaded-brush edge: a torn lip, dry bristle streaks running along it and a few flecks. dir -1 faces up, 1 faces down.
-function bkBrush(x,edge,dir,colour,seed){const R=stkRand(seed),far=dir<0?BK_IDH:0,out=d=>edge+dir*d;x.save();x.fillStyle=x.strokeStyle=colour;x.lineCap="round";
-  x.beginPath();x.moveTo(0,far);for(let i=0;i<=BK_IDW+9;i+=9)x.lineTo(i,out(Math.sin(i/97+seed)*6+Math.sin(i/31)*3+R()*9-4));x.lineTo(BK_IDW,far);x.fill();
-  for(let n=0;n<95;n++){const sx=R()*(BK_IDW+120)-60,len=18+R()*R()*170,d=R()*R()*26-3,tilt=(R()-.5)*9;x.globalAlpha=.3+R()*.6;x.lineWidth=1.6+R()*R()*6;x.beginPath();x.moveTo(sx,out(d+Math.sin(sx/97+seed)*6));x.quadraticCurveTo(sx+len/2,out(d+tilt+3),sx+len,out(d*.4+Math.sin((sx+len)/97+seed)*6));x.stroke()}
-  for(let n=0;n<60;n++){x.globalAlpha=.3+R()*.6;x.beginPath();x.arc(R()*BK_IDW,out(12+R()*R()*34),.8+R()*R()*3.4,0,7);x.fill()}
+function bkBrush(x,edge,dir,colour,seed,W,H){W=W||BK_IDW;H=H||BK_IDH;const R=stkRand(seed),far=dir<0?H:0,out=d=>edge+dir*d;x.save();x.fillStyle=x.strokeStyle=colour;x.lineCap="round";
+  x.beginPath();x.moveTo(0,far);for(let i=0;i<=W+9;i+=9)x.lineTo(i,out(Math.sin(i/97+seed)*6+Math.sin(i/31)*3+R()*9-4));x.lineTo(W,far);x.fill();
+  for(let n=0;n<95;n++){const sx=R()*(W+120)-60,len=18+R()*R()*170,d=R()*R()*26-3,tilt=(R()-.5)*9;x.globalAlpha=.3+R()*.6;x.lineWidth=1.6+R()*R()*6;x.beginPath();x.moveTo(sx,out(d+Math.sin(sx/97+seed)*6));x.quadraticCurveTo(sx+len/2,out(d+tilt+3),sx+len,out(d*.4+Math.sin((sx+len)/97+seed)*6));x.stroke()}
+  for(let n=0;n<60;n++){x.globalAlpha=.3+R()*.6;x.beginPath();x.arc(R()*W,out(12+R()*R()*34),.8+R()*R()*3.4,0,7);x.fill()}
   x.restore()}
-// A ribbon of film along a curve: two rails, the frame lines between them and the sprocket holes.
-function bkFilm(x,p,colour,alpha){const at=t=>{const u=1-t,f=i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i],g=i=>3*u*u*(p[1][i]-p[0][i])+6*u*t*(p[2][i]-p[1][i])+3*t*t*(p[3][i]-p[2][i]),dx=g(0),dy=g(1),l=Math.hypot(dx,dy)||1;return [f(0),f(1),-dy/l,dx/l]};
-  const side=(q,o)=>[q[0]+q[2]*o,q[1]+q[3]*o],H=44;x.save();x.globalAlpha=alpha;x.strokeStyle=x.fillStyle=colour;x.lineWidth=4;x.lineJoin="round";
-  [-H,-H*.62,H*.62,H].forEach(o=>{x.lineWidth=Math.abs(o)===H?5:2;x.beginPath();for(let i=0;i<=60;i++){const [a,b]=side(at(i/60),o);i?x.lineTo(a,b):x.moveTo(a,b)}x.stroke()});
-  x.lineWidth=3;for(let i=0;i<=12;i++){const q=at(i/12);x.beginPath();x.moveTo(...side(q,-H*.62));x.lineTo(...side(q,H*.62));x.stroke()}
-  for(let i=0;i<34;i++){const q=at((i+.5)/34);[-H*.81,H*.81].forEach(o=>{const [a,b]=side(q,o);x.save();x.translate(a,b);x.rotate(Math.atan2(-q[2],q[3]));bkRR(x,-5,-4,10,8,2);x.fill();x.restore()})}
+// A strip of film as faint line art, a shade above the black: two rails, frame lines and sprocket holes.
+function bkFilm(x,p){const at=t=>{const u=1-t,f=i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i],g=i=>3*u*u*(p[1][i]-p[0][i])+6*u*t*(p[2][i]-p[1][i])+3*t*t*(p[3][i]-p[2][i]),dx=g(0),dy=g(1),l=Math.hypot(dx,dy)||1;return [f(0),f(1),-dy/l,dx/l]};
+  const side=(q,o)=>[q[0]+q[2]*o,q[1]+q[3]*o],H=38;x.save();x.globalAlpha=.13;x.strokeStyle=x.fillStyle="#ffffff";x.lineJoin="round";
+  [-H,-H*.6,H*.6,H].forEach(o=>{x.lineWidth=Math.abs(o)===H?4:2;x.beginPath();for(let i=0;i<=60;i++){const [a,b]=side(at(i/60),o);i?x.lineTo(a,b):x.moveTo(a,b)}x.stroke()});
+  x.lineWidth=3;for(let i=0;i<=9;i++){const q=at(i/9);x.beginPath();x.moveTo(...side(q,-H*.6));x.lineTo(...side(q,H*.6));x.stroke()}
+  for(let i=0;i<30;i++){const q=at((i+.5)/30);[-H*.8,H*.8].forEach(o=>{const [a,b]=side(q,o);x.save();x.translate(a,b);x.rotate(Math.atan2(-q[2],q[3]));bkRR(x,-4.5,-3.5,9,7,1.5);x.fill();x.restore()})}
   x.restore()}
+// The same QR design as the forms: round joined dots, pink-ringed corners and the logo in the middle.
+function bkQr(x,url,X,Y,S,logo){const q=qrcode(0,"H");q.addData(url);q.make();const n=q.getModuleCount(),L=Math.round(n*.3)|1,a=(n-L)/2,hole=(r,c)=>r>=a&&r<a+L&&c>=a&&c<a+L;
+  const eye=(r,c)=>(r<7&&c<7)||(r<7&&c>=n-7)||(r>=n-7&&c<7),on=(r,c)=>r>=0&&c>=0&&r<n&&c<n&&q.isDark(r,c)&&!hole(r,c)&&!eye(r,c);
+  x.save();x.translate(X,Y);x.scale(S/n,S/n);x.fillStyle="#1A1A1A";x.beginPath();
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(on(r,c)){const u=c+.08,v=r+.08;x.moveTo(u+.84,v+.42);x.arc(u+.42,v+.42,.42,0,7);if(on(r,c+1))x.rect(u+.42,v,1,.84);if(on(r+1,c))x.rect(u,v+.42,.84,1)}
+  x.fill();[[0,0],[n-7,0],[0,n-7]].forEach(([u,v])=>{x.strokeStyle="#E9295D";x.lineWidth=1;bkRR(x,u+.5,v+.5,6,6,2);x.stroke();bkRR(x,u+2,v+2,3,3,1);x.fill()});
+  if(logo){const w=L*.9,h=w*logo.height/logo.width;x.drawImage(logo,a+(L-w)/2,a+(L-h)/2,w,h)}x.restore()}
 // The site's own hand-drawn marks, tinted to one colour.
 async function bkSketch(x,name,X,Y,W,colour,alpha){const img=await bkImg(`/images/${name}.svg`);if(!img||!img.width)return;const c=document.createElement("canvas");c.width=W;c.height=Math.round(W*img.height/img.width);const g=c.getContext("2d");
   g.drawImage(img,0,0,c.width,c.height);g.globalCompositeOperation="source-in";g.fillStyle=colour;g.fillRect(0,0,c.width,c.height);x.save();x.globalAlpha=alpha;x.drawImage(c,X,Y);x.restore()}
-async function bkDrawId(cv,m,side,photo){const x=cv.getContext("2d");cv.width=BK_IDW;cv.height=BK_IDH;await bkFonts();
+// portrait badge, the kind hung on a lanyard: 54 × 85.6 mm at 300 dpi, with the slot for the clip marked at the top
+async function bkDrawIdP(cv,m,side,photo){const W=638,H=1012,x=cv.getContext("2d");cv.width=W;cv.height=H;await bkFonts();const logo=await bkImg(BK_ASSET.stacked);const mc=BK_MC[m.color]||BK_MC.pink,dark=side!=="back";
+  x.fillStyle=dark?"#1A1A1A":"#F8F5F5";x.fillRect(0,0,W,H);bkDissolve(x,W,0,620,dark?"#ffffff":"#1A1A1A",dark?.08:.06,m.id*31+(dark?5:3),W,H);
+  const slot=()=>{x.save();bkRR(x,W/2-62,36,124,24,12);x.fillStyle=dark?"#000":"#e4e0e8";x.fill();x.setLineDash([6,5]);x.lineWidth=2;x.strokeStyle=dark?"rgba(255,255,255,.35)":"rgba(26,26,26,.3)";x.stroke();x.restore()};slot();
+  x.textAlign="center";
+  if(dark){bkFilm(x,[[W+60,640],[540,690],[540,880],[130,960]]);await bkSketch(x,"crown-scribble",54,120,76,"#ffffff",0.16);await bkSketch(x,"cross-scribble-1",530,206,40,"#ffffff",0.16);await bkSketch(x,"star-line-scribble",30,600,150,"#ffffff",0.13);await bkSketch(x,"line-scribble",48,850,110,"#ffffff",0.14);await bkSketch(x,"cross-scribble-2",556,862,34,"#ffffff",0.16);
+    bkBrush(x,H-74,-1,mc,m.id*91+17,W,H);
+    if(logo){const lg=bkHalo(logo,104,6);x.drawImage(lg,W/2-lg.width/2,86)}
+    bkSpark(x,90,250,13,"#9F6ACD");bkSpark(x,W-80,140,10,"#F5C842");bkSpark(x,W-110,300,8,"#3FD3D5");
+    const S=380,PX=(W-S)/2,PY=238;x.fillStyle=mc;bkRR(x,PX-9,PY-9,S+18,S+18,38);x.fill();await bkPhoto(x,m,photo,PX,PY,S,S,30);
+    let y=PY+S+84;x.fillStyle="#fff";const nm=tmName(m);let fs=bkFit(x,nm,"900 $px Raleway, Arial, sans-serif",52,W-90,38);let ln=[nm];if(fs<=38){x.font="900 42px Raleway, Arial, sans-serif";ln=bkWrap(x,nm,W-90).slice(0,2);fs=42}
+    ln.forEach((l,i)=>{const at=l.lastIndexOf(" ");if(i===ln.length-1&&at>0){const a=l.slice(0,at+1),b=l.slice(at+1),left=W/2-x.measureText(l).width/2;x.textAlign="left";x.fillText(a,left,y);x.fillStyle=mc;x.fillText(b,left+x.measureText(a).width,y);x.fillStyle="#fff";x.textAlign="center"}else x.fillText(l,W/2,y);y+=fs*1.12});x.fillStyle="#C9C5CF";bkFit(x,m.role||"","700 $px Raleway, Arial, sans-serif",26,W-90,18);x.fillText(m.role||"",W/2,y+6);
+    x.fillStyle=mc;x.font="800 20px Raleway, Arial, sans-serif";const st=[(CAT[m.cat]||"Member").toUpperCase(),typeof lvlTxt==="function"?lvlTxt(m).toUpperCase():""].filter(Boolean).join("  ·  ");bkTrack(x,st,W/2,y+50,2.5,"center");
+    x.fillStyle="#1A1A1A";x.font="800 22px Raleway, Arial, sans-serif";x.fillText("24fpsstudios.com",W/2,H-29);
+    x.textAlign="left";return}
+  bkBrush(x,14,1,mc,m.id*7+3,W,H);if(logo)bkLogoBox(x,logo,W/2,90,110,"center");
+  const url=m.slug&&m.shown!==false?`https://24fpsstudios.com/team/${m.slug}`:"https://crew.24fpsstudios.com";const S=300,qx=(W-S)/2,qy=250;
+  x.fillStyle="#fff";bkRR(x,qx-20,qy-20,S+40,S+40,24);x.fill();bkQr(x,url,qx,qy,S,logo);
+  x.fillStyle="#6B6773";x.font="700 19px Raleway, Arial, sans-serif";x.fillText(m.slug&&m.shown!==false?"My Team page":"24fps Crew",W/2,qy+S+52);
+  x.fillStyle="#1A1A1A";x.font="900 32px Raleway, Arial, sans-serif";x.fillText("24fps",W/2,700);x.fillStyle="#55525C";x.font="700 22px Raleway, Arial, sans-serif";
+  ["Faculty of Arts","Department of Communication Design","KNUST, Kumasi","info@24fpsstudios.com"].forEach((t,i)=>x.fillText(t,W/2,742+i*34));
+  x.font="900 28px Raleway, Arial, sans-serif";x.textAlign="left";const words=[["Decode.","#8A4FBF"],["Create.","#12897C"],["Inspire.","#D92C62"]];let dx=(W-words.reduce((n,[t])=>n+x.measureText(t).width+12,-12))/2;words.forEach(([t,c])=>{x.fillStyle=c;x.fillText(t,dx,892);dx+=x.measureText(t).width+12});
+  bkBrush(x,H-74,-1,"#1A1A1A",m.id*5+9,W,H);x.fillStyle="#fff";x.font="800 21px Raleway, Arial, sans-serif";x.textAlign="left";const vt=bkValidTo(m);x.fillText(vt?`Valid until ${vt}`:CAT[m.cat]||"Member",44,H-29);
+  x.textAlign="right";x.font="700 21px 'DM Mono', monospace";x.fillText(bkCardNo(m),W-44,H-29);x.textAlign="left"}
+// A QR code for any link, in the same design as the forms, with a line of words under it.
+async function bkDrawQr(cv,o){await bkFonts();const logo=await bkImg(BK_ASSET.stacked),W=1000,H=o.label?1120:1000,x=cv.getContext("2d");cv.width=W;cv.height=H;
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);try{bkQr(x,o.url||"https://24fpsstudios.com",70,70,860,logo)}catch(_){x.fillStyle="#1A1A1A";x.font="800 34px Raleway, Arial, sans-serif";x.textAlign="center";x.fillText("That link is too long for a QR code.",W/2,H/2);x.textAlign="left";return}
+  if(o.label){x.fillStyle="#1A1A1A";x.textAlign="center";bkFit(x,o.label,"900 $px Raleway, Arial, sans-serif",60,W-100,28);x.fillText(o.label,W/2,1040);x.textAlign="left"}}
+async function bkDrawId(cv,m,side,photo){if(BK.id.layout==="portrait")return bkDrawIdP(cv,m,side,photo);const x=cv.getContext("2d");cv.width=BK_IDW;cv.height=BK_IDH;await bkFonts();
   const [logo,stk]=await Promise.all([bkImg(BK_ASSET.stacked),bkImg(BK_ASSET.crewSticker)]);const mc=BK_MC[m.color]||BK_MC.pink;x.textAlign="left";
   if(side==="back"){x.fillStyle="#F8F5F5";x.fillRect(0,0,BK_IDW,BK_IDH);bkDissolve(x,BK_IDW,BK_IDH-74,560,"#1A1A1A",.06,m.id*17+3);
-    bkBrush(x,16,1,mc,m.id*7+3);bkFilm(x,[[262,-60],[300,190],[470,70],[640,250]],"#9F6ACD",.38);await bkSketch(x,"crown-scribble",540,52,70,"#9F6ACD",0.85);await bkSketch(x,"cross-scribble-1",288,224,46,"#12897C",0.9);await bkSketch(x,"cross-scribble-2",604,330,30,"#D92C62",0.9);await bkSketch(x,"star-line-scribble",660,436,140,"#D92C62",0.5);await bkSketch(x,"line-scribble",420,398,104,"#9F6ACD",0.45);
+    bkBrush(x,16,1,mc,m.id*7+3);
     bkLogoBox(x,logo,64,64,150,"left");
     x.fillStyle="#1A1A1A";x.font="900 34px Raleway, Arial, sans-serif";x.fillText("24fps",64,290);
     x.fillStyle="#55525C";x.font="700 24px Raleway, Arial, sans-serif";
     ["Faculty of Arts","Department of Communication Design","KNUST, Kumasi","info@24fpsstudios.com"].forEach((t,i)=>x.fillText(t,64,334+i*36));
     x.font="900 30px Raleway, Arial, sans-serif";let dx=64;[["Decode.","#8A4FBF"],["Create.","#12897C"],["Inspire.","#D92C62"]].forEach(([t,c])=>{x.fillStyle=c;x.fillText(t,dx,516);dx+=x.measureText(t).width+12});
     const url=m.slug&&m.shown!==false?`https://24fpsstudios.com/team/${m.slug}`:"https://crew.24fpsstudios.com";
-    const q=qrcode(0,"M");q.addData(url);q.make();const n=q.getModuleCount(),S=250,cs=S/n,qx=BK_IDW-64-S,qy=96;
-    x.fillStyle="#fff";bkRR(x,qx-18,qy-18,S+36,S+36,22);x.fill();x.fillStyle="#1A1A1A";
-    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*cs,qy+r*cs,Math.ceil(cs),Math.ceil(cs));
+    const S=250,qx=BK_IDW-64-S,qy=96;
+    x.fillStyle="#fff";bkRR(x,qx-18,qy-18,S+36,S+36,22);x.fill();bkQr(x,url,qx,qy,S,logo);x.fillStyle="#1A1A1A";
     x.font="700 19px Raleway, Arial, sans-serif";x.fillStyle="#6B6773";x.textAlign="center";x.fillText(m.slug&&m.shown!==false?"My Team page":"24fps Crew",qx+S/2,qy+S+56);
     x.textAlign="left";bkBrush(x,BK_IDH-74,-1,"#1A1A1A",m.id*5+9);x.fillStyle="#fff";x.font="800 22px Raleway, Arial, sans-serif";
     const vt=bkValidTo(m);x.fillText(vt?`Valid until ${vt}`:CAT[m.cat]||"Member",64,BK_IDH-29);
@@ -6235,7 +6269,7 @@ async function bkDrawId(cv,m,side,photo){const x=cv.getContext("2d");cv.width=BK
   x.fillStyle="#1A1A1A";x.fillRect(0,0,BK_IDW,BK_IDH);
   bkDissolve(x,BK_IDW,0,640,"#ffffff",.08,m.id*31+5);
   bkSpark(x,BK_IDW-150,190,16,"#9F6ACD");bkSpark(x,BK_IDW-40,250,11,"#F5C842");bkSpark(x,520,60,10,"#3FD3D5");
-  bkFilm(x,[[BK_IDW+50,290],[850,300],[860,560],[500,548]],"#9F6ACD",.5);await bkSketch(x,"crown-scribble",436,30,64,"#9F6ACD",0.95);await bkSketch(x,"star-line-scribble",566,66,120,"#F5C842",0.8);await bkSketch(x,"cross-scribble-1",900,452,46,"#3FD3D5",0.9);await bkSketch(x,"cross-scribble-2",300,44,34,"#E8386D",0.9);await bkSketch(x,"line-scribble",396,462,96,"#3FD3D5",0.55);
+  bkFilm(x,[[BK_IDW+50,290],[860,310],[870,540],[540,575]]);await bkSketch(x,"crown-scribble",420,26,92,"#ffffff",0.16);await bkSketch(x,"star-line-scribble",590,400,190,"#ffffff",0.13);await bkSketch(x,"cross-scribble-1",300,48,44,"#ffffff",0.16);await bkSketch(x,"cross-scribble-2",905,452,40,"#ffffff",0.16);await bkSketch(x,"line-scribble",380,462,120,"#ffffff",0.14);await bkSketch(x,"star-line-scribble",610,28,130,"#ffffff",0.13);
   if(logo){const lg=bkHalo(logo,120,6);x.drawImage(lg,50,38)}if(stk)bkLogoBox(x,stk,BK_IDW-56,40,118,"right");
   const PX=56,PY=196,PW=284,PH=284;x.fillStyle=mc;bkRR(x,PX-8,PY-8,PW+16,PH+16,36);x.fill();await bkPhoto(x,m,photo,PX,PY,PW,PH,28);
   const tx=PX+PW+48,tw=BK_IDW-tx-56;x.fillStyle="#fff";const nm=tmName(m);
@@ -6403,11 +6437,15 @@ function bkBrandHtml(){
 function bkWork(form,actions,prevCls){return `<div class="bk-work"><section class="panel bk-form">${form}<p class="bk-msg" role="status" hidden></p></section><section class="bk-prev ${prevCls||""}"><div class="bk-stage"></div><div class="bk-acts">${actions}</div></section></div>`}
 
 function bkFormHtml(){const me=bkMe(),can=bkCan();
+  if(bkTab==="qr"){const o=BK.qr||(BK.qr={url:"https://24fpsstudios.com",label:""});
+    return bkWork(`${bkIn("bk-qr-u","Link",o.url,"Paste the link people should open")}${bkIn("bk-qr-l","Words under it",o.label,"For example, Scan to join")}`,
+      `<button type="button" class="btn2 pink" data-bk-qr-dl><svg class="i"><use href="#dl"/></svg>Download</button>`,"bk-p-qr")}
   if(bkTab==="id"){const m=MEMBERS.find(z=>z.id===BK.id.mid)||me;BK.id.mid=m&&m.id;if(!m)return `<div class="panel"><p class="empty">You need a Team page profile to make an ID card.</p></div>`;
     return bkWork(`${can?bkSel("bk-id-m","Card for",bkPeople(),m.id):`<div class="bk-f"><span class="lab">Card for</span><p class="bk-who">${esc(tmName(m))}</p></div>`}
+      <div class="bk-f"><span class="lab">Shape</span><div class="sk-seg" role="radiogroup" aria-label="Shape"><button type="button" role="radio" data-bk-shape="landscape" aria-checked="${BK.id.layout!=="portrait"}">Landscape card</button><button type="button" role="radio" data-bk-shape="portrait" aria-checked="${BK.id.layout==="portrait"}">Lanyard badge</button></div></div>
       <div class="bk-f"><span class="lab">Photo</span>${bkPh(BK.id.photo,m,"id",BK.id.use)}</div>
       <button type="button" class="bk-side bk-sw" role="switch" aria-checked="${BK.id.side==="back"}" aria-label="Show the back of the card" data-bk-side="${BK.id.side==="back"?"front":"back"}"><span>Front</span><i></i><span>Back</span></button>`,
-      `<button type="button" class="btn2 ghost" data-bk-id-dl><svg class="i"><use href="#dl"/></svg>Download both sides</button><button type="button" class="btn2 pink" data-bk-id-print>Print the card</button>`,"bk-p-id")}
+      `<button type="button" class="btn2 ghost" data-bk-id-dl><svg class="i"><use href="#dl"/></svg>Download both sides</button><button type="button" class="btn2 pink" data-bk-id-print>Print the card</button>`,BK.id.layout==="portrait"?"bk-p-id bk-p-idp":"bk-p-id")}
   if(bkTab==="sig"){const m=(BK.sig.mid==="team"?null:MEMBERS.find(z=>z.id===BK.sig.mid))||(BK.sig.mid==="team"?null:me);if(BK.sig.mid==null)BK.sig.mid=me?me.id:"team";
     const team=BK.sig.mid==="team";const s=BK.sig.d||(BK.sig.d=team?{name:"The 24fps team",role:"",email:"info@24fpsstudios.com",phone:""}:{name:m?tmName(m):"",role:m?m.role:"",email:m&&m.email||"",phone:""});
     return bkWork(`${can?bkSel("bk-sig-m","Signature for",[["team","The 24fps team"]].concat(bkPeople()),BK.sig.mid):""}${bkIn("bk-sig-n","Name",s.name)}${bkIn("bk-sig-r","Role",s.role,"For example, Animation lead")}${bkIn("bk-sig-e","Email",s.email)}${bkIn("bk-sig-p","Phone",s.phone,"Leave empty to hide it")}`,
@@ -6423,6 +6461,7 @@ function bkFormHtml(){const me=bkMe(),can=bkCan();
   return ""}
 
 function bkRead(){const v=bkVal;
+  if(bkTab==="qr"){BK.qr={url:v("bk-qr-u"),label:v("bk-qr-l")};return}
   if(bkTab==="sig"&&BK.sig.d)Object.assign(BK.sig.d,{name:v("bk-sig-n"),role:v("bk-sig-r"),email:v("bk-sig-e"),phone:v("bk-sig-p")});
   if(bkTab==="social"){const o=BK.social;[["title","bk-so-ti"],["body","bk-so-b"],["kind","bk-so-k"],["date","bk-so-d"],["time","bk-so-tm"],["place","bk-so-pl"],["week","bk-so-w"],["due","bk-so-du"]].forEach(([k,id])=>{if(document.getElementById(id))o[k]=v(id)})}
   if(bkTab==="cert"){const o=BK.cert;[["name","bk-ce-n"],["reason","bk-ce-r"],["date","bk-ce-d"],["s1n","bk-ce-s1n"],["s1r","bk-ce-s1r"],["s2n","bk-ce-s2n"],["s2r","bk-ce-s2r"]].forEach(([k,id])=>o[k]=v(id))}
@@ -6435,6 +6474,7 @@ async function bkPreview(){const st=document.querySelector("#bk-main .bk-stage")
   let cv=st.querySelector("canvas");if(!cv){st.innerHTML="<canvas></canvas>";cv=st.querySelector("canvas")}
   const off=document.createElement("canvas");
   if(bkTab==="id"){const m=MEMBERS.find(z=>z.id===BK.id.mid);if(!m)return;await bkDrawId(off,m,BK.id.side,BK.id.use==="own"?BK.id.photo:"");cv.setAttribute("aria-label",`${BK.id.side==="front"?"Front":"Back"} of ${tmName(m)}'s ID card`)}
+  if(bkTab==="qr"){await bkDrawQr(off,BK.qr);cv.setAttribute("aria-label",`QR code for ${BK.qr.url}`)}
   if(bkTab==="social"){await bkDrawPost(off,BK.social);cv.setAttribute("aria-label","Social post preview")}
   if(bkTab==="cert"){await bkDrawCert(off,BK.cert);cv.setAttribute("aria-label","Certificate preview")}
   if(n!==bkSeq)return;cv.width=off.width;cv.height=off.height;cv.getContext("2d").drawImage(off,0,0);cv.setAttribute("role","img")}
@@ -6442,15 +6482,16 @@ function bkScalePage(){const p=document.querySelector("#bk-main .bk-page");if(!p
 let bkRaf=0;const bkSoon=()=>{cancelAnimationFrame(bkRaf);bkRaf=requestAnimationFrame(()=>bkPreview())};
 
 function bkDraw(){const box=document.getElementById("bk-main");if(!box)return;const can=bkCan();
-  if(!BK_TABS.some(t=>t[0]===bkTab&&(!t[2]||can)))bkTab="brand";
+  const may=t=>!t[2]||(t[2]===2?coCan():can);if(!BK_TABS.some(t=>t[0]===bkTab&&may(t)))bkTab="brand";
   box.innerHTML=`<div class="page-h"><h1>Brand kit</h1></div>
-  <div class="ap-tabs bk-tabs" role="tablist" aria-label="Brand kit">${BK_TABS.filter(t=>!t[2]||can).map(([k,l])=>`<button type="button" role="tab" class="ap-tab" data-bk-tab="${k}" aria-selected="${bkTab===k}">${l}</button>`).join("")}</div>
+  <div class="ap-tabs bk-tabs" role="tablist" aria-label="Brand kit">${BK_TABS.filter(may).map(([k,l])=>`<button type="button" role="tab" class="ap-tab" data-bk-tab="${k}" aria-selected="${bkTab===k}">${l}</button>`).join("")}</div>
   <div class="bk-body">${bkTab==="brand"?bkBrandHtml():bkFormHtml()}</div>`;
   box.querySelectorAll(".box select").forEach(s=>{try{ddMake(s)}catch(_){}});
   if(bkTab==="sticker")skStage();else if(bkTab!=="brand")bkPreview();if(bkTab==="social"&&BK.social.tab==="template")soThumbs()}
 
 document.addEventListener("click",async e=>{const b=e.target.closest("#bk-main [data-bk-tab],#bk-main button,#bk-main [data-bk-copy]");if(!b||b.closest(".sk-ed:not(.so-ed)")&&!b.dataset.bkTab)return;
   if(b.dataset.bkTab){bkRead();bkTab=b.dataset.bkTab;bkDraw();return}
+  if(b.dataset.bkShape){BK.id.layout=b.dataset.bkShape;bkDraw();return}
   if(b.dataset.bkSide){BK.id.side=b.dataset.bkSide;const back=BK.id.side==="back";b.dataset.bkSide=back?"front":"back";b.setAttribute("aria-checked",back);bkPreview();return}
   if(b.dataset.bkCopy){try{await navigator.clipboard.writeText(b.dataset.bkCopy);const em=b.querySelector("em");em.textContent="Copied";setTimeout(()=>em.textContent="Copy",1400)}catch(_){}return}
   if(b.dataset.bkSvg){bkDl(BK_ASSET[b.dataset.bkSvg],b.dataset.n+".svg");return}
@@ -6459,7 +6500,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#bk-main [
     const nm=(m.slug||"member")+"-id-card";
     if(b.hasAttribute("data-bk-id-dl")){bkSave(f,nm+"-front.png");setTimeout(()=>bkSave(k,nm+"-back.png"),400);return}
     let fu,ku;try{fu=f.toDataURL();ku=k.toDataURL()}catch(_){bkMsg("This photo cannot be printed from here. Upload the photo instead.");return}
-    bkPrint(`<div class="sheet"><img src="${fu}"><img src="${ku}"></div>`,`.sheet{display:flex;flex-direction:column;gap:8mm;padding:15mm}.sheet img{width:85.6mm;height:54mm;border-radius:3.2mm;outline:.2mm dashed #bbb;outline-offset:1mm}`,"A4 portrait");return}
+    const pt=BK.id.layout==="portrait";bkPrint(`<div class="sheet"><img src="${fu}"><img src="${ku}"></div>`,`.sheet{display:flex;flex-direction:${pt?"row":"column"};gap:8mm;padding:15mm}.sheet img{width:${pt?"54mm":"85.6mm"};height:${pt?"85.6mm":"54mm"};border-radius:3.2mm;outline:.2mm dashed #bbb;outline-offset:1mm}`,"A4 portrait");return}
+  if(b.hasAttribute("data-bk-qr-dl")){bkRead();const c=document.createElement("canvas");await bkDrawQr(c,BK.qr);bkSave(c,"24fps-qr-code.png");return}
   if(b.hasAttribute("data-bk-sig-copy")){bkRead();const h=bkSigHtml(BK.sig.d);try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([BK.sig.d.name],{type:"text/plain"})})]);b.textContent="Copied"}catch(_){const st=document.querySelector("#bk-main .bk-stage table");if(st){const r=document.createRange();r.selectNode(st);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("copy");s.removeAllRanges();b.textContent="Copied"}}setTimeout(()=>b.textContent="Copy signature",1600);return}
   if(b.hasAttribute("data-bk-sig-code")){bkRead();try{await navigator.clipboard.writeText(bkSigHtml(BK.sig.d));b.lastChild.textContent="Copied"}catch(_){}setTimeout(()=>b.lastChild.textContent="Copy the code",1600);return}
   if(b.hasAttribute("data-bk-so-dl")){bkRead();const c=document.createElement("canvas");await bkDrawPost(c,BK.social);bkSave(c,`24fps-${BK.social.t}-${BK.social.size}.png`);return}
