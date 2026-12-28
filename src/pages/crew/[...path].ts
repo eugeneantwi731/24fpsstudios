@@ -37,11 +37,16 @@ export const prerender = false;
 const shells: Record<string, string> = {};
 export const crewShell = (isIn: boolean) => shells[String(isIn)] ??= externalise(
   sendIcons(isIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page)
-    .replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${keepPlace}</script><script>${bounce}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
+    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${keepPlace}</script><script>${bounce}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
 
 const KIND: Record<string, string> = { student: 'Student', alumni: 'Alumni', faculty: 'Faculty' };
 const COLOURS = ['pink', 'teal', 'yellow', 'purple'];
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase();
+
+/** What a shared link to the Crew app shows. Added here because crew.html is rebuilt from the design. */
+const SHARE = '<meta property="og:site_name" content="24FPS"><meta property="og:title" content="24FPS Crew">'
+  + '<meta property="og:description" content="The app for members of 24FPS, the animation studio at KNUST.">'
+  + '<meta property="og:image" content="https://24fpsstudios.com/images/og/crew.png"><meta name="twitter:card" content="summary_large_image">';
 
 /** A stored profile as the screen holds it. */
 function shape(row: any, grad: string, fallback: any) {
