@@ -382,6 +382,6 @@ export const GET: APIRoute = async ({ locals, url }) => {
     return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
   adminShell();
-  const whole = withLoader(shell, 'Opening the admin', '/images/everyone-admin.svg');
+  const whole = withLoader(shell, 'Opening the admin', '/images/admin/apple-touch-icon.png', '/images/sticker-admin.svg');
   return streamPage(whole, '/*DATA*/', async () => (await load()).script);
 };

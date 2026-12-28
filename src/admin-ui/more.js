@@ -510,7 +510,10 @@ window.greeting = (function () {
     if (deleting && !box.textContent.replace(/\u200b/g, '') && !box.querySelector('img')) {
       // An empty bullet, quote or bold left behind would otherwise stay for every message after.
       if (box.innerHTML) box.innerHTML = '';
-      if (!box.textContent && document.queryCommandState) ['bold', 'italic', 'strikeThrough'].forEach(function (c) { if (document.queryCommandState(c)) document.execCommand(c); });
+      // A moment later: the browser will not change styles while it is still deleting.
+      if (document.queryCommandState) setTimeout(function () {
+        if (!box.textContent && box.contains(getSelection().anchorNode)) ['bold', 'italic', 'strikeThrough'].forEach(function (c) { if (document.queryCommandState(c)) document.execCommand(c); });
+      }, 0);
       return;
     }
     box.querySelectorAll('[data-md]').forEach(function (sign) {
@@ -525,11 +528,20 @@ window.greeting = (function () {
       if (node && node.nodeType === 3 && box.contains(node)) s.collapse(node, Math.min(at, node.length));
     });
   }
+  // The first sign put in last, in front of words that already end in one: the pair, and where it starts and ends.
+  function opened(node, before, at) {
+    var lead = /(^|[\s\u00a0(])(```|[*_~])$/.exec(before);
+    if (!lead) return null;
+    var sign = lead[2], close = sign.replace(/\*/g, '\\*');
+    var rest = new RegExp('^(?![\\s\\u00a0])([^*_~`]*[^\\s\\u00a0*_~`])' + close + '(?=$|[\\s\\u00a0\\u200b).,!?:;])').exec(node.textContent.slice(at));
+    return rest ? [sign, rest[1], at - sign.length, at + rest[0].length] : null;
+  }
   function shortcut(typed) {
     var s = getSelection(), node = s.anchorNode, at = s.anchorOffset;
     if (!s.isCollapsed || !node || node.nodeType !== 3 || node.parentNode.closest('code,a,[data-md]')) return;
     var before = node.textContent.slice(0, at);
     busy = true;
+    var pair;
     var start = /^(1\.|-|\*|>)[ \u00a0]$/.exec(before);
     var first = !node.previousSibling || node.previousSibling.nodeName === 'BR';
     var found = /(^|[\s\u00a0(])(```|[*_~])(?![\s\u00a0])([^*_~`]*[^\s\u00a0*_~`])\2$/.exec(before);
@@ -538,12 +550,13 @@ window.greeting = (function () {
       document.execCommand('delete');
       if (start[1] === '>') document.execCommand('formatBlock', false, '<blockquote>');
       else document.execCommand(start[1] === '1.' ? 'insertOrderedList' : 'insertUnorderedList');
-    } else if (found) {
-      var words = found[3].replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      var tag = marks[found[2]];
-      select(node, at - found[0].length + found[1].length, at);
+    } else if (found || (pair = opened(node, before, at))) {
+      var used = found ? [found[2], found[3], at - found[0].length + found[1].length, at] : pair;
+      var words = used[1].replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      var tag = marks[used[0]];
+      select(node, used[2], used[3]);
       // In a chat the signs stay, faded, and come off when the message is sent.
-      var sign = node.parentNode.closest('[data-ch-ed]') ? '<span data-md="' + found[2] + '">' + found[2] + '</span>' : '';
+      var sign = node.parentNode.closest('[data-ch-ed]') ? '<span data-md="' + used[0] + '">' + used[0] + '</span>' : '';
       // The empty space after it keeps what is typed next plain.
       document.execCommand('insertHTML', false, '<' + tag + '>' + sign + words + sign + '</' + tag + '>\u200b');
     }

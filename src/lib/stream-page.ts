@@ -8,7 +8,7 @@ import { RELEASE } from './version';
 const bar = (at: number, to: number) => `linear-gradient(transparent ${at}px,#ECEAF0 ${at}px ${to}px,transparent ${to}px)`;
 const rows = `background:radial-gradient(circle at 34px 34px,#ECEAF0 20px,transparent 21px) 0 0/100% 68px,${bar(20, 31)} 66px 0/42% 68px,${bar(42, 51)} 66px 0/66% 68px;background-repeat:repeat-y`;
 
-const loader = (label: string, logo: string) => `<style>.sk-wait .ap-list .empty{display:none}.sk-wait .ap-list::before{content:"";display:block;height:408px;${rows};animation:skPulse 1.2s ease-in-out infinite}@keyframes skPulse{50%{opacity:.45}}</style><div id="boot" role="status"><style>
+const loader = (label: string, logo: string, sticker: string) => `<style>.sk-wait .ap-list .empty{display:none}.sk-wait .ap-list::before{content:"";display:block;height:408px;${rows};animation:skPulse 1.2s ease-in-out infinite}@keyframes skPulse{50%{opacity:.45}}</style><div id="boot" role="status"><style>
 #boot{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:248px minmax(0,1fr);background:#F7F6F9;font:800 15px/1.4 Raleway,system-ui,sans-serif;overflow:hidden}
 #boot.min{grid-template-columns:84px minmax(0,1fr)}
 #boot-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -37,13 +37,15 @@ const loader = (label: string, logo: string) => `<style>.sk-wait .ap-list .empty
 #boot[data-kind=open]{display:flex;background:#1a1a1a;color:#fff;text-align:center}
 #boot[data-kind=open]>.sk-side,#boot[data-kind=open]>.sk-main{display:none}
 #boot[data-kind=open] .boot-open{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
-.boot-open img{width:96px;height:96px;border-radius:24px;animation:bootHop 1.1s ease-in-out infinite}
+.boot-open b{position:relative;display:block;margin-bottom:30px;animation:bootHop 1.1s ease-in-out infinite}
+.boot-open img{display:block;width:96px;height:96px;border-radius:24px;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.boot-open img.stk{position:absolute;left:50%;bottom:-38px;width:124px;height:auto;border-radius:0;box-shadow:none;transform:translateX(-50%) rotate(-6deg)}
 .boot-open i{display:block;width:150px;height:5px;border-radius:3px;background:#34313a;overflow:hidden}
 .boot-open i::after{content:"";display:block;width:45%;height:100%;border-radius:3px;background:#D92C62;animation:bootRun 1.1s ease-in-out infinite}
 #boot .boot-open small{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));font-size:12.5px;font-weight:700;color:#8F8A99}
 @keyframes bootHop{50%{transform:translateY(-10px)}}@keyframes bootRun{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
-@media (prefers-reduced-motion:reduce){#boot i,#boot i::after,.sk-rows,.boot-open img{animation:none!important}}
-</style><span id="boot-say">${label}</span><div class="boot-open" aria-hidden="true"><img src="${logo}" alt=""><span>${label}</span><i></i><small>Version ${RELEASE.version}</small></div><div class="sk-side" aria-hidden="true"><img src="${logo}" alt="">${'<i></i>'.repeat(7)}</div>
+@media (prefers-reduced-motion:reduce){#boot i,#boot i::after,.sk-rows,.boot-open b{animation:none!important}}
+</style><span id="boot-say">${label}</span><div class="boot-open" aria-hidden="true"><b><img src="${logo}" alt="">${sticker ? `<img class="stk" src="${sticker}" alt="">` : ''}</b><span>${label}</span><i></i><small>Version ${RELEASE.version}</small></div><div class="sk-side" aria-hidden="true"><img src="${logo}" alt="">${'<i></i>'.repeat(7)}</div>
 <div class="sk-main" aria-hidden="true"><div class="sk-top"><i></i><i></i><i></i></div><i class="sk-title"></i>
 <div class="sk-split"><div class="sk-panel sk-list"><div class="sk-rows"></div></div><div class="sk-panel sk-chat"><div class="who"><i></i><i></i></div><i class="msg"></i><i class="msg me"></i><i class="msg tall"></i><i class="msg me"></i><i class="msg"></i><i class="box"></i></div></div>
 <div class="sk-cards">${'<i></i>'.repeat(6)}</div></div><div class="sk-stuck"></div><script>
@@ -62,8 +64,8 @@ if(window.__bootHold){window.__bootDone=done;setTimeout(done,15000)}else done()}
 </script></div>`;
 
 /** Puts the loading screen first thing in the page's body. */
-export const withLoader = (page: string, label: string, logo: string): string =>
-  page.replace(/<\/head>\s*<body[^>]*>/, (open) => open + loader(label, logo));
+export const withLoader = (page: string, label: string, logo: string, sticker = ''): string =>
+  page.replace(/<\/head>\s*<body[^>]*>/, (open) => open + loader(label, logo, sticker));
 
 /** Sends everything before the marker at once, then what fills it, then the rest. */
 export function streamPage(page: string, marker: string, fill: () => Promise<string>): Response {

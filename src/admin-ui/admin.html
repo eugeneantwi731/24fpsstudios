@@ -6762,7 +6762,7 @@ function chatMount(cfg){
       ${askDel===m.id?`<div class="cw-delq"><span>Delete this message for everyone?</span><button type="button" class="btn2 ghost" data-ch-keep>Keep it</button><button type="button" class="btn2 danger" data-ch-delok="${m.id}">Delete</button></div>`:""}
       ${askRep===m.id?`<div class="ch-repf"><b>Report this message to the coordinators?</b><span>They will see it with the messages around it.</span><textarea data-ch-repnote placeholder="Tell them what happened (optional)" aria-label="What happened" maxlength="500">${esc(repNote)}</textarea><div><button type="button" class="btn2 ghost" data-ch-keep>Cancel</button><button type="button" class="btn2 danger" data-ch-repok="${m.id}">Report</button></div></div>`:""}
       ${(m.reported||[]).includes(ME_K)?`<p class="ch-flag"><svg class="i"><use href="#flag"/></svg>You reported this message</p>`:""}
-      </div>${!selM&&!m.fail&&((m.img||[]).length||(m.files||[]).length)?`<button type="button" class="ch-fwdb" data-ch-fwd="${m.id}" aria-label="Forward" title="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.2C8.5 14.8 5.2 16.4 3 19c.6-6 4-9.6 11-10z"/></svg></button>`:""}${acts}</div>`}
+      </div>${me&&!selM&&!m.fail&&((m.img||[]).length||(m.files||[]).length)?`<button type="button" class="ch-fwdb" data-ch-fwd="${m.id}" aria-label="Forward" title="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7-7 7v-4.2C8.5 14.8 5.2 16.4 3 19c.6-6 4-9.6 11-10z"/></svg></button>`:""}${acts}</div>`}
   // ── one conversation ──
   function thread(c){const s=(c._q||"").trim(),isDm=c.kind==="dm",ok=isDm?P(other(c)):null,bl=isDm&&blocked.has(other(c));
     if(selIn!==c.id){selIn=c.id;selM=null}

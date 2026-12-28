@@ -142,10 +142,11 @@
 .ch-pin img.ch-qt,.ch-row img.ch-qt,.ch-mfile img.ch-qt,.ch-pc-h img.ch-qt{width:18px;height:18px;margin-right:4px;border-radius:4px;object-fit:cover;vertical-align:-4px}
 .ch-qg img.ch-qt{width:30px;height:30px;flex:none;border-radius:6px;object-fit:cover}
 
-/* Forward, beside a sent photo, video, file or voice note: on the side facing the middle of the chat. */
+/* Forward, beside a sent photo, video, file or voice note: on its left. Only your own messages have it. */
 .ch-fwdb{display:grid;place-items:center;width:32px;height:32px;flex:none;align-self:center;padding:0;border:0;border-radius:50%;background:#F1EFF4;color:#57535e;cursor:pointer}
 .ch-fwdb:hover{background:#E8E5ED;color:#1A1A1A}.ch-fwdb svg{width:17px;height:17px;fill:currentColor}
-.ch-m.ch-mine .ch-fwdb{order:-1}
+/* Your own rows run right to left, so "last" is leftmost there. */
+.ch-m.ch-mine .ch-fwdb{order:1}
 /* Ticks are circles. */
 input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input){-webkit-appearance:none;appearance:none;width:20px;height:20px;flex:none;border:2px solid #C9C5D1;border-radius:50%;background:#fff center/12px no-repeat;cursor:pointer}
 input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input):checked{border-color:#E9295D;background-color:#E9295D;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500'/%3E%3C/svg%3E")}

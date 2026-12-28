@@ -133,7 +133,7 @@ export const GET: APIRoute = async (ctx) => {
       };
     }
   }
-  const whole = withLoader(crewShell(!!data.signedIn), 'Opening Crew', '/images/crew-icon-192.png');
+  const whole = withLoader(crewShell(!!data.signedIn), 'Opening Crew', '/images/crew-icon-192.png', '/images/sticker-crew.svg');
   return streamPage(whole, '/*CREW*/', async () => {
     await gather();
     return JSON.stringify(data).replace(/</g, '\\u003c');

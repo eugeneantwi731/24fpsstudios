@@ -15,6 +15,7 @@ export const RELEASE = {
     'Screens fit small phones better.',
     'About and update notices, so you know which version you have.',
     'Signs like *bold* fade as you type, and formatting no longer sticks.',
+    'Forward sits on the left of your media, and loading screens show Crew or Admin.',
   ],
 };
 
