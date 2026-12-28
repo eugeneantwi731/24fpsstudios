@@ -40,3 +40,6 @@ a   { text-decoration: none; color: inherit; }
 
 /* Headings for search engines and screen readers where the artwork is the visible title. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* No blue fill on boxes the browser filled in from what you saved. */
+input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{transition:background-color 100000s ease 0s,color 100000s ease 0s}

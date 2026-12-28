@@ -20,6 +20,18 @@ export async function linkCrew(db: any, adminId: string, email: string): Promise
   return true;
 }
 
+/**
+ * Pairs the two accounts of someone signed in to both at once with the same email. Holding both
+ * sessions proves both are theirs; an email typed into one of them alone never would.
+ */
+export async function pairSignedIn(db: any, adminId: string, adminEmail: string, crew: { id: string; email: string }): Promise<void> {
+  const same = adminEmail?.trim().toLowerCase();
+  if (!same || same !== crew.email?.trim().toLowerCase()) return;
+  const rows = await readRow(db, 'links');
+  if ((Array.isArray(rows) ? rows : []).some((l: any) => l.admin === adminId || l.crew === crew.id)) return;
+  await changeRow(db, 'links', (now: any) => [...(Array.isArray(now) ? now : []), { admin: adminId, crew: crew.id }]);
+}
+
 /** Carries a new password across to the other account of the same person. */
 export async function passwordChanged(db: any, from: 'admin' | 'crew', id: string, hash: string): Promise<void> {
   const rows = await readRow(db, 'links');

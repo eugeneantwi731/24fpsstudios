@@ -81,6 +81,13 @@ export async function listAccounts(db: any): Promise<Account[]> {
 export const getAccount = async (db: any, id: string) => (await row(db, id))?.data ?? null;
 export const findByEmail = async (db: any, email: string) => (await listAccounts(db)).find((a) => a.email === clean(email)) ?? null;
 
+/** The account someone means by what they typed: its email, or its username. */
+export async function findByLogin(db: any, who: string) {
+  const wanted = clean(who);
+  const all = await listAccounts(db);
+  return all.find((a) => a.email === wanted) ?? all.find((a) => a.username && a.username.toLowerCase() === wanted.replace(/^@/, '')) ?? null;
+}
+
 async function save(db: any, account: Account): Promise<Account> {
   const before = await row(db, account.id);
   const next = { key: key(account.id), data: account, version: (before?.version ?? 0) + 1, updated_at: new Date().toISOString() };
@@ -178,10 +185,11 @@ export async function acceptInvite(db: any, token: string, chosen: { username: s
 
 export async function signIn(db: any, kv: KvStore, email: string, password: string):
   Promise<{ ok: true; account: Account } | { ok: false; reason: 'wrong' | 'wait' | 'removed' }> {
-  const counter = `crew:wrong:${clean(email)}`;
+  const account = await findByLogin(db, email);
+  // Counted against the account, so switching between its email and username buys no extra tries.
+  const counter = `crew:wrong:${account?.email ?? clean(email)}`;
   const tries = Number(await kv.get(counter)) || 0;
   if (tries >= WRONG_TRIES) return { ok: false, reason: 'wait' };
-  const account = await findByEmail(db, email);
   const right = await verifyPassword(password, account?.passwordHash ?? `${'0'.repeat(32)}:${'0'.repeat(64)}`);
   if (!account?.passwordHash || !right) {
     await kv.put(counter, String(tries + 1), { expirationTtl: WAIT_SECONDS });
@@ -220,7 +228,7 @@ export async function setAccess(db: any, id: string, on: boolean): Promise<boole
 
 /** Null when there is nobody to send it to. Callers answer the same either way. */
 export async function requestReset(db: any, email: string, now = new Date(), given?: string): Promise<{ token: string; account: Account } | null> {
-  const account = await findByEmail(db, email);
+  const account = await findByLogin(db, email);
   if (!account || account.off || !account.joinedAt) return null;
   const secret = given && SECRET.test(given) ? given : newSecret();
   await save(db, { ...account, reset: { hash: await sha256(secret), expires: new Date(now.getTime() + RESET_HOURS * 3_600_000).toISOString() } });

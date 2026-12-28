@@ -1,4 +1,5 @@
 import { readRow } from '../../lib/admin/access';
+import { resolveSession } from '../../lib/admin/sessions';
 // Crew: one page for signing in, the welcome link, new passwords and My profile.
 import type { APIRoute } from 'astro';
 import page from '../../crew-ui/crew.html?raw';
@@ -8,6 +9,7 @@ import camera from '../../admin-ui/chat-camera.js?raw';
 import more from '../../admin-ui/more.js?raw';
 import calls from '../../admin-ui/calls.js?raw';
 import bounce from '../../admin-ui/bounce.js?raw';
+import password from '../../admin-ui/password.js?raw';
 import about from '../../admin-ui/about.js?raw';
 import { releaseScript } from '../../lib/version';
 import empty from '../../admin-ui/empty.css?raw';
@@ -37,7 +39,7 @@ export const prerender = false;
 const shells: Record<string, string> = {};
 export const crewShell = (isIn: boolean) => shells[String(isIn)] ??= externalise(
   sendIcons(isIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page)
-    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${keepPlace}</script><script>${bounce}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
+    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
 
 const KIND: Record<string, string> = { student: 'Student', alumni: 'Alumni', faculty: 'Faculty' };
 const COLOURS = ['pink', 'teal', 'yellow', 'purple'];
@@ -116,6 +118,13 @@ export const GET: APIRoute = async (ctx) => {
       }
       data.prefs = account.prefs ?? {};
       data.auth = { google: !!account.google, pw: !!account.passwordHash };
+      // Signed in to the admin with the same email: they may well have a password there already.
+      const staffToken = ctx.cookies.get('admin_session')?.value;
+      const signedStaff = !account.passwordHash && staffToken ? await resolveSession(db, env.SESSIONS, staffToken) : null;
+      if (signedStaff) {
+        const { data: row } = await db.from('admin_users').select('email').eq('id', signedStaff.id).maybeSingle();
+        data.auth.staff = row?.email?.trim().toLowerCase() === account.email;
+      }
       data.year = (await readRow(db, 'year'))?.month ?? 8;
       data.vapid = pushReady(env) ? env.VAPID_PUBLIC_KEY : '';
       data.asked = account.deleteAsked ? new Date(account.deleteAsked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;

@@ -101,3 +101,16 @@ describe('a corrected email', () => {
     expect(again.ok && (await openInvite(db, again.token))?.email).toBe('right@example.com');
   });
 });
+
+describe('signing in with a username', () => {
+  it('takes the username as well as the email, and counts wrong tries for both together', async () => {
+    const { db } = await joined();
+    expect((await signIn(db, fakeKv(), 'AbenaKusi', 'a long password')).ok).toBe(true);
+    expect((await signIn(db, fakeKv(), '@abenakusi', 'a long password')).ok).toBe(true);
+    expect((await requestReset(db, 'abenakusi'))?.account.email).toBe('abena@example.com');
+    const kv = fakeKv();
+    for (let n = 0; n < 5; n++) await signIn(db, kv, n % 2 ? 'abenakusi' : 'abena@example.com', 'wrong password');
+    const res = await signIn(db, kv, 'abenakusi', 'a long password');
+    expect(!res.ok && res.reason).toBe('wait');
+  });
+});

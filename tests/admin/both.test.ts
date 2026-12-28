@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adminByEmail, sharedDomain, theOtherSide } from '../../src/lib/admin/both';
+import { pairSignedIn } from '../../src/lib/admin/link';
 import { fakeDb } from './fakes';
 
 const crew = (patch: Record<string, unknown> = {}) => ({ key: 'crew:c1', version: 1, data: { id: 'c1', email: 'ama@example.test', joinedAt: '2026-01-01', off: false, ...patch } });
@@ -31,5 +32,21 @@ describe('one sign-in for the admin and Crew', () => {
     expect(sharedDomain(new Request('https://admin.24fpsstudios.com/'))).toEqual({ domain: '24fpsstudios.com' });
     expect(sharedDomain(new Request('http://localhost:4321/'))).toEqual({});
     expect(sharedDomain(new Request('https://evil24fpsstudios.com/'))).toEqual({});
+  });
+});
+
+describe('one password for both', () => {
+  const links = (db: any) => db.tables.admin_store.find((r: any) => r.key === 'links').data;
+  it('pairs someone signed in to both with the same email, once', async () => {
+    const db = seed();
+    await pairSignedIn(db, 'a1', 'Ama@Example.test', { id: 'c1', email: 'ama@example.test' });
+    await pairSignedIn(db, 'a1', 'Ama@Example.test', { id: 'c1', email: 'ama@example.test' });
+    expect(links(db)).toEqual([{ admin: 'a1', crew: 'c1' }]);
+  });
+  it('never pairs two different emails', async () => {
+    const db = seed();
+    await pairSignedIn(db, 'a1', 'ama@example.test', { id: 'c1', email: 'kofi@example.test' });
+    await pairSignedIn(db, 'a1', '', { id: 'c1', email: '' });
+    expect(links(db)).toEqual([]);
   });
 });

@@ -3197,7 +3197,7 @@ body.sc-full [data-view="showcase"]{margin:0;padding:0}
   <div class="l-form">
     <form class="l-card" id="l-form" novalidate>
       <h2>Sign in</h2>
-      <div class="l-field"><label for="l-mail">Email</label><span class="box"><input id="l-mail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></span></div>
+      <div class="l-field"><label for="l-mail">Username or email</label><span class="box"><input id="l-mail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username or you@example.com"></span></div>
       <div class="l-field"><label for="l-pass">Password <a href="#" id="l-forgot">Forgot it?</a></label><span class="box"><input id="l-pass" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="peek" id="l-peek">Show</button></span></div>
       <label class="l-keep"><input type="checkbox" id="l-keep" checked>Keep me signed in on this device</label>
       <p class="l-err" id="l-err" role="alert"></p>
@@ -3207,8 +3207,8 @@ body.sc-full [data-view="showcase"]{margin:0;padding:0}
     </form>
     <form class="l-card" id="r-form" novalidate hidden>
       <h2>Reset your password</h2>
-      <p class="sub">Enter the email you use for 24FPS. We will send a reset link to it.</p>
-      <div class="l-field"><label for="r-mail">Email</label><span class="box"><input id="r-mail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></span></div>
+      <p class="sub">Enter your username or the email you use for 24FPS. We will send a reset link to your email.</p>
+      <div class="l-field"><label for="r-mail">Username or email</label><span class="box"><input id="r-mail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username or you@example.com"></span></div>
       <p class="l-err" id="r-err" role="alert"></p>
       <p class="l-ok" id="r-ok" role="status"></p>
       <button class="l-btn" id="r-btn">Send reset link</button>
@@ -3293,7 +3293,7 @@ body.sc-full [data-view="showcase"]{margin:0;padding:0}
   <span id="mbar-end"></span>
 </header>
 <main>
-  <div class="top crew-top"><div class="srch"><label class="search"><svg class="i"><use href="#search"/></svg><input id="cq" placeholder="Search challenges, people, announcements and chat" autocomplete="off" aria-controls="cq-res"><kbd>Ctrl K</kbd></label><div class="q-res" id="cq-res" hidden></div></div><span id="top-end"></span></div>
+  <div class="top crew-top"><div class="srch"><label class="search"><svg class="i"><use href="#search"/></svg><input id="cq" type="search" name="search" placeholder="Search challenges, people, announcements and chat" autocomplete="off" aria-controls="cq-res"><kbd>Ctrl K</kbd></label><div class="q-res" id="cq-res" hidden></div></div><span id="top-end"></span></div>
 
   <section class="view" data-view="home"><div class="hello"><div class="hello-t">
     <h1 id="hm-h"></h1>
@@ -5033,8 +5033,8 @@ function stDraw(){const box=document.getElementById("st");setTimeout(stPushSync,
     </section><section class="wk-sec"><h2 class="wk-h">SIGN-IN AND SECURITY</h2>
     <div class="field"><span class="lab">Sign-in email</span><div><span class="box locked">${esc(ME.email)}</span><button type="button" class="btn2" id="st-em-btn" style="margin-top:10px">Change email</button><div class="stack" id="st-em" hidden style="margin-top:12px;max-width:440px"><label class="box"><input id="st-em-new" type="email" placeholder="New email address" aria-label="New email address"></label><label class="box"><input id="st-em-pw" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password"></label><p class="l-err" id="st-em-err" role="alert"></p><div style="display:flex;gap:10px"><button type="button" class="btn2 ghost" id="st-em-cancel">Cancel</button><button type="button" class="btn2 pink" id="st-em-save">Send the link</button></div></div><p class="cw-ok" id="st-em-ok" hidden></p></div></div>
     <div class="field"><span class="lab">Google</span><div id="st-g"></div></div>
-    <div class="field"><span class="lab">Password</span><div><button type="button" class="btn2" id="st-pw-btn">${ME.auth.pw?"Change password":"Set a password"}</button>
-      <div class="stack" id="st-pw" hidden style="margin-top:12px;max-width:440px"><label class="box"><input id="st-cur" type="password" placeholder="Current password" aria-label="Current password"></label><label class="box"><input id="st-new" type="password" placeholder="New password, at least 8 characters" aria-label="New password"></label><label class="box"><input id="st-again" type="password" placeholder="Confirm password" aria-label="Confirm password"></label>
+    <div class="field"><span class="lab">Password</span><div><button type="button" class="btn2" id="st-pw-btn">${ME.auth.pw?"Change password":ME.auth.staff?"Use my admin password":"Set a password"}</button>${ME.auth.staff&&!ME.auth.pw?`<p class="set-s" style="margin-top:8px">You already sign in to the admin. Type that password here and it works for Crew too. A different one replaces it in both.</p>`:""}
+      <div class="stack" id="st-pw" hidden style="margin-top:12px;max-width:440px"><input type="text" class="pw-user" autocomplete="username" tabindex="-1" aria-hidden="true" readonly value="${esc(ME.email)}"><label class="box"><input id="st-cur" type="password" autocomplete="current-password" placeholder="Current password" aria-label="Current password"></label><label class="box"><input id="st-new" type="password" autocomplete="new-password" placeholder="New password, at least 8 characters" aria-label="New password"></label><label class="box"><input id="st-again" type="password" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm password"></label>
       <p class="l-err" id="st-err" role="alert"></p><div style="display:flex;gap:10px"><button type="button" class="btn2 ghost" id="st-cancel">Cancel</button><button type="button" class="btn2 pink" id="st-save">Save password</button></div></div>
       <p class="cw-ok" id="st-ok" hidden>Password changed.</p></div></div>
     <div class="field"><span class="lab">Where you are signed in</span><div id="st-sess"></div></div>
@@ -7184,11 +7184,11 @@ function goSpot(k){// the spot is the control itself (the button or the box), so
     if(PW(a))return err("w-err",PW(a));if(a!==b)return err("w-err","The two passwords do not match.");err("w-err","");
     try{await crewCall("welcome",{token:CREW.token,username:u,password:a});location.replace(CREW.home)}catch(x){err("w-err",x.message)}});
   press("l-btn",async()=>{const m=val("l-mail").trim(),p=val("l-pass");
-    if(!m)return err("l-err","Enter your email.");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return err("l-err","This email does not look right.");if(!p)return err("l-err","Enter your password.");err("l-err","");
+    if(!m)return err("l-err","Enter your username or email.");if(!p)return err("l-err","Enter your password.");err("l-err","");
     try{await crewCall("signin",{email:m,password:p,keep:document.getElementById("l-keep").checked?"on":""});const back=new URLSearchParams(location.search).get("back")||"";if(/^https:\/\/(www\.)?24fpsstudios\.com(\/|$)/.test(back)||back.startsWith(location.origin+"/")){location.replace(back);return}location.replace(CREW.home+location.hash);location.reload()}catch(x){if(x.data&&x.data.removed)card("n");else err("l-err",x.message)}});
   press("r-btn",async()=>{const m=val("r-mail").trim();err("r-ok","");
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return err("r-err",m?"This email does not look right.":"Enter your email.");err("r-err","");
-    try{await crewCall("forgot",{email:m});err("r-ok",`If ${m} is on a 24FPS account, a reset link is on its way. It works for 24 hours.`)}catch(x){err("r-err",x.message)}});
+    if(!m)return err("r-err","Enter your username or email.");err("r-err","");
+    try{await crewCall("forgot",{email:m});err("r-ok",`If ${m} is a 24FPS account, a reset link is on its way to its email. It works for 24 hours.`)}catch(x){err("r-err",x.message)}});
   press("p-btn",async()=>{const a=val("p-pass"),b=val("p-pass2");if(PW(a))return err("p-err",PW(a));if(a!==b)return err("p-err","The two passwords do not match.");err("p-err","");
     try{await crewCall("reset",{token:CREW.token,password:a});card("l");err("l-err","");const ok=document.createElement("p");ok.className="l-ok";ok.textContent="Password saved. Sign in with your new password.";lf.querySelector("h2").after(ok)}catch(x){err("p-err",x.message)}});
   document.getElementById("x-back").addEventListener("click",async()=>{if(xc.dataset.email){delete xc.dataset.email;try{await crewCall("email-confirm",{token:CREW.token});gone("Email changed",`Sign in with ${CREW.newEmail} from now on.`,"Continue")}catch(x){gone("That did not work",x.message,"Back to sign in")}return}if(CREW.newEmail||CREW.emailGone){location.replace(CREW.home);return}if(xc.dataset.reset){err("r-err","");err("r-ok","");card("r")}else card("l")});

@@ -2576,7 +2576,7 @@ aside .crew-sw:not(.site-sw)::before{display:block}
 </header>
 <main>
   <div class="top">
-    <div class="srch"><label class="search"><svg class="i"><use href="#search"/></svg><input id="q" placeholder="Search members, applications, messages, projects, posts, forms and supporters" autocomplete="off" aria-controls="q-res"><kbd>Ctrl K</kbd></label><div class="q-res" id="q-res" hidden></div></div>
+    <div class="srch"><label class="search"><svg class="i"><use href="#search"/></svg><input id="q" type="search" name="search" placeholder="Search members, applications, messages, projects, posts, forms and supporters" autocomplete="off" aria-controls="q-res"><kbd>Ctrl K</kbd></label><div class="q-res" id="q-res" hidden></div></div>
     <div class="newwrap"><button class="new" id="new" aria-expanded="false"><svg class="i"><use href="#plus"/></svg>New</button>
       <div class="menu" id="menu">
         <a href="#team" data-new-member><svg class="i"><use href="#team"/></svg>Member</a>
@@ -2659,7 +2659,7 @@ aside .crew-sw:not(.site-sw)::before{display:block}
           <div class="field"><label for="f-role">Role at 24FPS<span class="req" aria-hidden="true">*</span><span class="hint">Shown in your email signature</span></label><label class="box"><input id="f-role" value="Co-founder"></label></div>
           <div class="field"><span class="lab">Email signature</span><div class="sig-prev" id="sig-prev"></div></div>
           <div class="field"><span class="lab">Password</span><div><button class="btn2" id="pw-btn">Change password</button>
-            <div class="stack" id="pw" hidden style="margin-top:12px"><label class="box"><input id="pw-cur" type="password" placeholder="Current password"></label><label class="box"><input id="pw-new" type="password" placeholder="New password, at least 8 characters"></label><label class="box"><input id="pw-again" type="password" placeholder="Confirm password"></label></div></div></div>
+            <div class="stack" id="pw" hidden style="margin-top:12px"><input type="text" class="pw-user" autocomplete="username" tabindex="-1" aria-hidden="true" readonly><label class="box"><input id="pw-cur" type="password" autocomplete="current-password" placeholder="Current password"></label><label class="box"><input id="pw-new" type="password" autocomplete="new-password" placeholder="New password, at least 8 characters"></label><label class="box"><input id="pw-again" type="password" autocomplete="new-password" placeholder="Confirm password"></label></div></div></div>
           <div class="field"><span class="lab">Admin chat</span><div><label class="swrow"><span class="sw"><input type="checkbox" id="set-rcpt" checked><span></span></span>Let people see when I have read their messages</label><label class="swrow"><span class="sw"><input type="checkbox" id="set-pres" checked><span></span></span>Show when I am online</label></div></div>
           <div class="field"><span class="lab">Email me about<span class="hint">Everything is still in the admin either way</span></span><div>
             <label class="swrow"><span class="sw"><input type="checkbox" checked><span></span></span>New join applications</label>
@@ -2845,7 +2845,7 @@ const to12=v=>{if(!v)return "";const [h,m]=v.split(":").map(Number);return (h%12
 var WOARR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 
 // password fields only appear when asked for
-document.getElementById("pw-btn").addEventListener("click",()=>{const p=document.getElementById("pw");p.hidden=!p.hidden});
+document.getElementById("pw-btn").addEventListener("click",()=>{const p=document.getElementById("pw");p.hidden=!p.hidden;const u=[...document.querySelectorAll(".field")].find(f=>f.textContent.trim().startsWith("Username"));p.querySelector(".pw-user").value=u?.querySelector(".locked")?.textContent.trim()||document.getElementById("f-mail").value});
 // save bar shows once something changes
 const bar=document.getElementById("savebar");
 document.querySelector(".set").addEventListener("input",e=>{if(!e.target.closest("#acc-admin,#acc-mine"))bar.classList.add("show")});

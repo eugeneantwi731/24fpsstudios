@@ -17,6 +17,7 @@ export const RELEASE = {
     'Signs like *bold* fade as you type, and formatting no longer sticks.',
     'Forward sits on the left of your media, and loading screens show Crew or Admin.',
     'Share sends the picture itself, and the chat stays where you scroll it.',
+    'Sign in with your username or email, with one password for Crew and the admin.',
   ],
 };
 

@@ -13,7 +13,9 @@ import { openReset } from '../../../lib/crew/accounts';
 import { listDevices, signOutDevice, signOutOthers } from '../../../lib/crew/devices';
 import { askDelete, changePassword, downloadData, savePrefs } from '../../../lib/crew/settings';
 import { crewUrl, COOKIE, keepSignedIn, about, refuse, reply, setup, sidOf, signedIn } from '../../../lib/crew/web';
-import { openOther, signOutEverywhere } from '../../../lib/admin/enter';
+import { ADMIN_COOKIE, openOther, signOutEverywhere } from '../../../lib/admin/enter';
+import { pairSignedIn } from '../../../lib/admin/link';
+import { resolveSession } from '../../../lib/admin/sessions';
 
 export const prerender = false;
 
@@ -31,7 +33,7 @@ export const POST: APIRoute = async (ctx) => {
     const res = await signIn(db, env.SESSIONS, field('email'), field('password'));
     if (!res.ok) {
       if (res.reason === 'removed') return reply({ removed: true }, 403);
-      return res.reason === 'wait' ? refuse('Too many wrong passwords. Wait 15 minutes, then try again.', 429) : refuse('That email and password do not match. If you joined with Google, use Continue with Google.', 401);
+      return res.reason === 'wait' ? refuse('Too many wrong passwords. Wait 15 minutes, then try again.', 429) : refuse('That username or email and password do not match. If you joined with Google, use Continue with Google.', 401);
     }
     await keepSignedIn(ctx, res.account, field('keep') === 'on');
     await openOther(ctx, 'crew', res.account, false, field('keep') === 'on');
@@ -112,6 +114,13 @@ export const POST: APIRoute = async (ctx) => {
   }
   if (action === 'password') {
     if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
+    // Signed in to the admin here too: a new password is for both.
+    const staffToken = ctx.cookies.get(ADMIN_COOKIE)?.value;
+    const staff = staffToken ? await resolveSession(db, env.SESSIONS, staffToken) : null;
+    if (staff) {
+      const { data } = await db.from('admin_users').select('email').eq('id', staff.id).maybeSingle();
+      await pairSignedIn(db, staff.id, data?.email ?? '', me);
+    }
     const res = await changePassword(db, me.id, field('current'), field('password'));
     if (!res.ok) return refuse(res.error);
     // Every other session ends; this device gets a new one.

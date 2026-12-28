@@ -1,7 +1,7 @@
 // People who can sign in: the rules behind "People and access" and "Your account".
 
 import { hashPassword, verifyPassword } from '../auth';
-import { linkCrew } from './link';
+import { linkCrew, passwordChanged } from './link';
 import { canManage, isAdmin, type Role } from './permissions';
 import { issueToken, voidTokens } from './tokens';
 import { accountEmail, sendEmail } from './email';
@@ -241,6 +241,7 @@ export async function updateAccount(db: any, actor: Actor, input: AccountInput):
   const session_version = person.session_version + 1;
   const password = changing ? { password_hash: await hashPassword(input.newPassword!), session_version } : {};
   if (changes.length || changing) await must(db.from('admin_users').update({ ...patch, ...password }).eq('id', actor.id));
+  if (changing) await passwordChanged(db, 'admin', actor.id, password.password_hash as string);
   if (changing || changes.some((c) => c.field === 'email')) await voidTokens(db, actor.id);
   await record(db, entry(actor, person, 'changed their account', changes.filter((c) => c.field !== 'email')));
   const mail = changes.filter((c) => c.field === 'email');
