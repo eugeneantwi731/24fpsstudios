@@ -10,6 +10,7 @@ import updater from '../../admin-ui/refresh.js?raw';
 import notice from '../../admin-ui/notice.js?raw';
 import extras from '../../admin-ui/chat-extras.js?raw';
 import review from '../../admin-ui/review.js?raw';
+import { streamPage, withLoader } from '../../lib/stream-page';
 import more from '../../admin-ui/more.js?raw';
 import { historyView } from '../../lib/admin/history-view';
 import { canManage, isAdmin } from '../../lib/admin/permissions';
@@ -257,6 +258,8 @@ export const GET: APIRoute = async ({ locals, url }) => {
     if (moved) box.data.forEach((m: any) => { if (m.at) m.when = ago(m.at); });
     return new Response(JSON.stringify(moved ? box : {}), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
+  // Gathered while the page is already on its way to the screen.
+  const load = async () => {
   const results = await Promise.all([
     db.from('join_submissions').select('*').order('created_at', { ascending: false }),
     db.from('member_submissions').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
@@ -347,9 +350,14 @@ export const GET: APIRoute = async ({ locals, url }) => {
   }
   const stored = Object.fromEntries(saved.filter((r: any) => STORE_KEYS.includes(r.key) && r.key !== 'form-answers' && (classroom || !CLASSROOM_KEYS.includes(r.key))).map((r: any) => [r.key, { data: r.data, version: r.version }]));
   const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}`;
+  return { data, extra, stored, script };
+  };
   // The open screens ask for this to update themselves.
-  if (url.searchParams.has('data')) return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-  return new Response(page.replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script>${user.role === 'main_admin' ? `<script>${review}</script>` : ''}</head>`).replace('/*DATA*/', () => script), {
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
-  });
+  if (url.searchParams.has('data')) {
+    const { data, extra, stored } = await load();
+    return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
+  const whole = withLoader(page, 'Opening the admin', '/images/everyone-admin.svg')
+    .replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script>${user.role === 'main_admin' ? `<script>${review}</script>` : ''}</head>`);
+  return streamPage(whole, '/*DATA*/', async () => (await load()).script);
 };

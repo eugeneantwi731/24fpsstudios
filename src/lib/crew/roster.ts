@@ -100,7 +100,7 @@ export async function screenFor(db: any, account: Account, now = new Date()) {
   const DUES = booksFor(await readBooks(db), actorFor(viewer));
   const staff = people.filter((p) => p.staff).map((p) => [p.name, 'Coordinator', '']);
   const PJ = productionsFor(await readProductions(db), actorFor(viewer));
-  return { viewer, admin, members, DUES, staff, PJ, ...(await membersView(db, viewer)), ...view(challenges, viewer, people, now), CW_GROUPS: groups, ANN, NTF };
+  return { viewer, people, admin, members, DUES, staff, PJ, ...(await membersView(db, viewer)), ...view(challenges, viewer, people, now), CW_GROUPS: groups, ANN, NTF };
 }
 
 /** The number on each ID card: given out in order the first time, then kept for good. */

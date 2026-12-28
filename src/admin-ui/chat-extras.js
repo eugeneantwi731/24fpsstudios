@@ -454,16 +454,34 @@ document.addEventListener('DOMContentLoaded', function () {
       // m4a plays on every phone, so it is used wherever the browser can record it.
       var mp4 = MediaRecorder.isTypeSupported('audio/mp4'), parts = [], seconds = 0, keep = false;
       var rec = new MediaRecorder(stream, { mimeType: mp4 ? 'audio/mp4' : 'audio/webm', audioBitsPerSecond: 32000 });
-      var bar = el('div', 'cx-rec'), time = el('b', null, '0:00');
+      var bar = el('div', 'cx-rec'), time = el('b', null, '0:00'), wave = el('canvas');
+      // The waveform scrolls along as the voice comes in.
+      var Sound = window.AudioContext || window.webkitAudioContext, ears = new Sound(), mic = ears.createAnalyser();
+      ears.createMediaStreamSource(stream).connect(mic);
+      var samples = new Uint8Array(mic.fftSize), levels = [], count = 0;
+      var meter = setInterval(function () {
+        mic.getByteTimeDomainData(samples);
+        var peak = 0;
+        for (var i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i] - 128) / 128);
+        levels.push(peak);
+        var w = wave.width = wave.clientWidth * 2, h = wave.height = 60, pen = wave.getContext('2d');
+        pen.fillStyle = '#fff';
+        for (var x = w - 5, n = levels.length - 1; x >= 0 && n >= 0; x -= 8, n--) {
+          var tall = Math.max(5, Math.min(1, levels[n] * 2.2) * h);
+          pen.fillRect(x, (h - tall) / 2, 4, tall);
+        }
+      }, 80);
       var stop = function (send) { keep = send; if (rec.state !== 'inactive') rec.stop(); };
       bar.setAttribute('role', 'dialog');
       bar.setAttribute('aria-label', 'Recording a voice note');
-      bar.append(el('i'), time, el('span', null, 'Recording'), button('', 'Cancel', function () { stop(false); }), button('cx-go', 'Send', function () { stop(true); }));
+      bar.append(el('i'), time, wave, button('', 'Cancel', function () { stop(false); }), button('cx-go', 'Send', function () { stop(true); }));
       document.body.append(bar);
       var clockTimer = setInterval(function () { time.textContent = mmss(++seconds); if (seconds >= 300) stop(true); }, 1000);
       rec.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
       rec.onstop = function () {
         clearInterval(clockTimer);
+        clearInterval(meter);
+        ears.close();
         stream.getTracks().forEach(function (t) { t.stop(); });
         bar.remove();
         recording = null;
@@ -488,10 +506,30 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // How loud each slice of a recording is, for drawing its shape.
+  var BARS = 36;
+  function shape(url) {
+    var Sound = window.AudioContext || window.webkitAudioContext;
+    return fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (bytes) {
+      var ears = new Sound();
+      return ears.decodeAudioData(bytes).then(function (audio) {
+        ears.close();
+        var data = audio.getChannelData(0), step = Math.floor(data.length / BARS), out = [];
+        for (var i = 0; i < BARS; i++) {
+          var peak = 0;
+          for (var j = i * step; j < (i + 1) * step; j += 16) peak = Math.max(peak, Math.abs(data[j]));
+          out.push(peak);
+        }
+        var top = Math.max.apply(null, out) || 1;
+        return out.map(function (v) { return v / top; });
+      });
+    });
+  }
+
   // The player is kept outside the page, so a refresh of the chat does not stop it.
   function player(url, length) {
     var p = players[url] || (players[url] = { audio: new Audio(), rate: 1, length: length });
-    var box = el('div', 'cx-voice'), line = el('div', 'cx-line'), fill = el('i'), time = el('small', null, mmss(length));
+    var box = el('div', 'cx-voice'), mid = el('div', 'cx-mid2'), wave = el('div', 'cx-wave'), time = el('small', null, mmss(length));
     var go = button('cx-vplay', '', function () {
       if (!p.audio.src) p.audio.src = url;
       if (playing && playing !== p.audio) playing.pause();
@@ -503,20 +541,25 @@ document.addEventListener('DOMContentLoaded', function () {
       p.audio.playbackRate = p.rate;
       rate.textContent = p.rate + '×';
     });
+    rate.setAttribute('aria-label', 'Playback speed');
+    for (var i = 0; i < BARS; i++) wave.append(el('i'));
     var draw = function () {
       var on = !p.audio.paused && !p.audio.ended;
       go.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (on ? PAUSE : PLAY) + '</svg>';
       go.setAttribute('aria-label', on ? 'Pause voice note' : 'Play voice note');
-      var at = p.audio.currentTime || 0;
-      fill.style.width = Math.min(100, p.length ? at / p.length * 100 : 0) + '%';
+      var at = p.audio.ended ? 0 : p.audio.currentTime || 0, heard = p.length ? at / p.length * BARS : 0;
+      for (var n = 0; n < BARS; n++) wave.children[n].className = n < heard ? 'on' : '';
       time.textContent = mmss(at || p.length);
     };
-    line.append(fill);
-    line.addEventListener('click', function (e) {
-      var r = line.getBoundingClientRect();
+    var heights = function (list) { list.forEach(function (v, n) { wave.children[n].style.height = Math.round(4 + v * 20) + 'px'; }); };
+    if (p.peaks) heights(p.peaks);
+    else (p.loading || (p.loading = shape(url))).then(function (list) { p.peaks = list; heights(list); }).catch(function () {});
+    wave.addEventListener('click', function (e) {
+      var r = wave.getBoundingClientRect();
       if (p.audio.src && p.length) p.audio.currentTime = (e.clientX - r.left) / r.width * p.length;
     });
-    box.append(go, line, time, rate);
+    mid.append(wave, time);
+    box.append(go, mid, rate);
     // Listened to once; after a redraw of the chat the newest controls take over.
     if (!p.draw) ['play', 'pause', 'ended', 'timeupdate'].forEach(function (e) {
       p.audio.addEventListener(e, function () { p.audio.playbackRate = p.rate; p.draw(); });
@@ -593,7 +636,11 @@ document.addEventListener('DOMContentLoaded', function () {
   css.textContent = '' +
     '.ch-comp .cw-ctools{flex-wrap:wrap;min-width:0;max-width:100%}.cx-mic svg,.cx-vplay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.cx-rec{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:95;display:flex;align-items:center;gap:10px;width:min(440px,calc(100% - 24px));padding:10px 12px 10px 18px;border-radius:999px;background:#1a1a1a;color:#fff;font-size:14px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)}.cx-rec i{width:10px;height:10px;border-radius:50%;background:#FF4D6D;animation:cxBlink 1s infinite}@keyframes cxBlink{50%{opacity:.25}}.cx-rec span{flex:1;opacity:.7}.cx-rec button{color:#fff;font-weight:800;padding:9px 14px;border-radius:999px}.cx-rec .cx-go{background:#D92C62}' +
-    '.cx-voice{display:flex;align-items:center;gap:10px;min-width:220px;max-width:100%;padding:6px 0}.cx-voice .cx-vplay{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:#D92C62;color:#fff}.cx-line{flex:1;height:14px;display:flex;align-items:center;cursor:pointer;position:relative}.cx-line::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:currentColor;opacity:.2}.cx-line i{display:block;height:4px;border-radius:2px;background:#D92C62;position:relative}.cx-voice small{font-weight:800;font-size:12px;min-width:30px}.cx-voice .cx-fast{font-size:12px;font-weight:900;padding:3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1.5px currentColor}' +
+    '@media (max-width:420px){.ch-comp .cw-ctools>button,.ch-comp .cw-ctools>label{width:29px!important;min-width:0!important}}' +
+    '.cx-rec canvas{flex:1;min-width:0;height:30px}' +
+    '.cx-voice{display:flex;align-items:center;gap:10px;width:272px;max-width:100%;padding:4px 0}.cx-voice .cx-vplay{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:#D92C62;color:#fff}' +
+    '.cx-mid2{flex:1;min-width:0}.cx-wave{display:flex;align-items:center;justify-content:space-between;height:26px;cursor:pointer}.cx-wave i{width:2.5px;height:6px;border-radius:2px;background:currentColor;opacity:.28}.cx-wave i.on{background:#D92C62;opacity:1}.cx-voice small{display:block;font-weight:800;font-size:11px;opacity:.7;margin-top:2px}' +
+    '.cx-voice .cx-fast{flex:none;align-self:center;width:40px;height:28px;border-radius:999px;background:#1a1a1a;color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center}' +
     '.ch-gph{justify-content:center}.ch-gph .cx-gph{position:relative}.ch-gph .cx-gph .ini{width:84px;height:84px}.ch-gph .cx-gph .ini svg.i{width:34px;height:34px}.ch-gph .cx-gph img{width:100%;height:100%;object-fit:cover;border-radius:50%}' +
     '.cx-cam{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#D92C62;color:#fff;box-shadow:0 0 0 3px #fff}.cx-cam svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}' +
     '.ch-gov img[src=""]{display:none}' +

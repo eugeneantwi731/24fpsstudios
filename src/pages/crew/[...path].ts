@@ -9,11 +9,12 @@ import tour from '../../crew-ui/tour.js?raw';
 import { openEmailChange } from '../../lib/crew/email-change';
 import { listAccounts, usernameIdeas, openInvite, openReset } from '../../lib/crew/accounts';
 import { myProfile } from '../../lib/crew/profile';
-import { classroomFor, screenFor } from '../../lib/crew/roster';
+import { screenFor } from '../../lib/crew/roster';
 import { presence } from '../../lib/crew/chat-room';
 import { googleReady } from '../../lib/crew/google';
 import { pushReady } from '../../lib/crew/push';
 import { num } from '../../lib/crew/classroom';
+import { streamPage, withLoader } from '../../lib/stream-page';
 import { listDevices } from '../../lib/crew/devices';
 import { COOKIE, crewUrl, setup, sidOf, signedIn } from '../../lib/crew/web';
 
@@ -43,6 +44,8 @@ export const GET: APIRoute = async (ctx) => {
   const env: any = (locals as any).runtime?.env;
   const data: any = { google: googleReady(env), googleNote: url.searchParams.get('google') ?? '', auth: { google: false, pw: true }, home, token, signedIn: false, members: [], CW: [], CW_DEL: [], CW_GROUPS: [], ANN: [], NTF: { seen: {} }, pm: null, pending: null, prefs: {}, DUES: null, staff: [], PJ: [], presence: {}, noReceipts: [], MB_NOTES: {}, rule: null, asked: null, sessions: [], me: { mid: null, coord: false, isAdmin: false, name: '', first: '', ini: '', role: '', email: '' } };
 
+  // What a signed-in screen needs from the database is gathered while the page is already on its way.
+  let gather = async () => {};
   if (path === 'welcome') {
     const account = await openInvite(db, token);
     if (account) data.invite = { first: account.first, last: account.last, email: account.email, cat: account.cat, program: account.program, grad: account.grad, uname: account.username };
@@ -72,6 +75,8 @@ export const GET: APIRoute = async (ctx) => {
     if (account && /^https:\/\/(www\.)?24fpsstudios\.com(\/|$)/.test(back)) return redirect(back);
     if (!account && path) return redirect(home + url.search);
     if (account) {
+      data.signedIn = true;
+      gather = async () => {
       const { member, waiting } = await myProfile(db, account);
       const { data: grads } = await db.from('admin_store').select('data').eq('key', 'grad').maybeSingle();
       const grad = grads?.data ?? {};
@@ -80,7 +85,6 @@ export const GET: APIRoute = async (ctx) => {
       if (!member) pm.isNew = true;
       const name = `${pm.first} ${pm.last}`.trim();
       pm.uname = account.username;
-      data.signedIn = true;
       // Joined with Google: the next screen asks for a username.
       if (account.pickName) {
         const taken = (await listAccounts(db)).filter((a) => a.id !== account.id).map((a) => a.username);
@@ -94,11 +98,11 @@ export const GET: APIRoute = async (ctx) => {
       data.sessions = await listDevices(db, account.id, await sidOf(ctx.cookies.get(COOKIE)!.value));
       data.pm = pm;
       data.pending = waiting ? shape(waiting, grad[waiting.id] ?? pm.grad, fallback) : null;
-      const { viewer, admin, members, DUES, staff, PJ, MB_NOTES, rule, CW, CW_DEL, CW_GROUPS, ANN, NTF } = await screenFor(db, account);
+      const { viewer, people, admin, members, DUES, staff, PJ, MB_NOTES, rule, CW, CW_DEL, CW_GROUPS, ANN, NTF } = await screenFor(db, account);
       const mid = num(viewer.uid);
       pm.id = mid;
       Object.assign(data, { CW, CW_DEL, CW_GROUPS, ANN, NTF, MB_NOTES, rule, DUES, staff, PJ });
-      const who = await presence(db, (await classroomFor(db, account)).people);
+      const who = await presence(db, people);
       Object.assign(data, { presence: who.on, noReceipts: who.noReceipts });
       const mine = members.find((m) => m.id === mid)?.photo || pm.photo;
       data.members = members.map((m) => (m.id === mid ? { ...m, ...pm, photo: mine, uname: account.username, shown: true, lead: m.lead } : m));
@@ -107,10 +111,15 @@ export const GET: APIRoute = async (ctx) => {
       // A title stays with the surname: "Dr Mensah".
       const first = fac && /^(Dr|Prof|Mr|Mrs|Ms)\.?$/i.test(pm.first) ? `${pm.first} ${pm.last}` : pm.nick || pm.first;
       data.me = { mid: co ? null : mid, coord: co, fac, isAdmin: admin, name: co ? viewer.name : name, first, ini: initials(name), role: co ? 'Coordinator' : KIND[pm.cat] ?? 'Member', email: account.email, photo: mine };
+      };
     }
   }
-  const json = JSON.stringify(data).replace(/</g, '\\u003c');
   // Someone signed in is sent the page with the sign-in screen already put away, so it never flashes.
   const shell = data.signedIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page;
-  return new Response(shell.replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script><script>${tour}</script></head>`).replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  const whole = withLoader(shell, 'Opening Crew', '/images/crew-icon-192.png')
+    .replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script><script>${tour}</script></head>`);
+  return streamPage(whole, '/*CREW*/', async () => {
+    await gather();
+    return JSON.stringify(data).replace(/</g, '\\u003c');
+  });
 };
