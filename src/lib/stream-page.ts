@@ -2,6 +2,7 @@
 // is sent at once and the rest follows, so nobody looks at a blank screen while
 // they wait. Opening the app shows its logo loading; refreshing shows a skeleton
 // of the screen you are on.
+import { RELEASE } from './version';
 
 // Grey rows with a round picture and two lines, as the lists and chats are.
 const bar = (at: number, to: number) => `linear-gradient(transparent ${at}px,#ECEAF0 ${at}px ${to}px,transparent ${to}px)`;
@@ -39,9 +40,10 @@ const loader = (label: string, logo: string) => `<style>.sk-wait .ap-list .empty
 .boot-open img{width:96px;height:96px;border-radius:24px;animation:bootHop 1.1s ease-in-out infinite}
 .boot-open i{display:block;width:150px;height:5px;border-radius:3px;background:#34313a;overflow:hidden}
 .boot-open i::after{content:"";display:block;width:45%;height:100%;border-radius:3px;background:#D92C62;animation:bootRun 1.1s ease-in-out infinite}
+#boot .boot-open small{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));font-size:12.5px;font-weight:700;color:#8F8A99}
 @keyframes bootHop{50%{transform:translateY(-10px)}}@keyframes bootRun{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
 @media (prefers-reduced-motion:reduce){#boot i,#boot i::after,.sk-rows,.boot-open img{animation:none!important}}
-</style><span id="boot-say">${label}</span><div class="boot-open" aria-hidden="true"><img src="${logo}" alt=""><span>${label}</span><i></i></div><div class="sk-side" aria-hidden="true"><img src="${logo}" alt="">${'<i></i>'.repeat(7)}</div>
+</style><span id="boot-say">${label}</span><div class="boot-open" aria-hidden="true"><img src="${logo}" alt=""><span>${label}</span><i></i><small>Version ${RELEASE.version}</small></div><div class="sk-side" aria-hidden="true"><img src="${logo}" alt="">${'<i></i>'.repeat(7)}</div>
 <div class="sk-main" aria-hidden="true"><div class="sk-top"><i></i><i></i><i></i></div><i class="sk-title"></i>
 <div class="sk-split"><div class="sk-panel sk-list"><div class="sk-rows"></div></div><div class="sk-panel sk-chat"><div class="who"><i></i><i></i></div><i class="msg"></i><i class="msg me"></i><i class="msg tall"></i><i class="msg me"></i><i class="msg"></i><i class="box"></i></div></div>
 <div class="sk-cards">${'<i></i>'.repeat(6)}</div></div><div class="sk-stuck"></div><script>

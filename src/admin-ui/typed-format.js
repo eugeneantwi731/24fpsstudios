@@ -7,6 +7,8 @@ window.typedFormat = function (html) {
   };
   var marks = [mark('b', '*'), mark('i', '_'), mark('s', '~')];
   var linked = 0;
+  // The faded signs seen while typing are not part of the message.
+  html = String(html).replace(/<span[^>]*\sdata-md=[^>]*>[^<]*<\/span>/g, '').replace(/\u200b/g, '');
   // Only words are changed: never tags, links or web addresses.
   var out = String(html).split(/(<[^>]*>)/).map(function (part, i) {
     if (i % 2) {

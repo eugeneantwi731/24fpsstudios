@@ -19,3 +19,7 @@ describe('formatting from what is typed', () => {
       .toBe('Bring:<ul><li>lights</li><li><b>two</b> cameras</li></ul>Thanks');
   });
 });
+
+it('leaves out the faded signs shown while typing', () => {
+  expect(f('<b><span data-md="*">*</span>Hello<span data-md="*">*</span></b>\u200b there')).toBe('<b>Hello</b> there');
+});

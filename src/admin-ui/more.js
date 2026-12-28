@@ -481,7 +481,9 @@ window.greeting = (function () {
 (function () {
   var css = document.createElement('style');
   css.textContent = '.ms-rich code,[contenteditable] code{font-family:"DM Mono",monospace;font-size:.92em;background:rgba(26,26,26,.07);border-radius:5px;padding:1px 4px}' +
-    '.ms-rich blockquote,[contenteditable] blockquote{margin:4px 0;padding-left:10px;border-left:3px solid #D92C62}';
+    '.ms-rich blockquote,[contenteditable] blockquote{margin:4px 0;padding-left:10px;border-left:3px solid #D92C62}' +
+    // The signs that did the formatting stay while the message is being written, faded.
+    '[data-md]{opacity:.35;font-weight:400;font-style:normal;text-decoration:none}';
   document.head.appendChild(css);
 
   var marks = { '*': 'b', '_': 'i', '~': 's', '```': 'code' };
@@ -496,14 +498,36 @@ window.greeting = (function () {
   }
   document.addEventListener('input', function (e) {
     var box = e.target.closest && e.target.closest('[contenteditable]');
-    if (busy || !box || !e.data || !/^insert/.test(e.inputType || '')) return;
+    if (busy || !box) return;
+    tidy(box, /^delete/.test(e.inputType || ''));
+    if (!e.data || !/^insert/.test(e.inputType || '')) return;
     // Just after the keystroke: the browser refuses to change the text while it is still typing it.
     var typed = e.data;
     setTimeout(function () { shortcut(typed); }, 0);
   });
+  // An emptied box starts plain again, and a pair that has lost a sign loses its formatting.
+  function tidy(box, deleting) {
+    if (deleting && !box.textContent.replace(/\u200b/g, '') && !box.querySelector('img')) {
+      // An empty bullet, quote or bold left behind would otherwise stay for every message after.
+      if (box.innerHTML) box.innerHTML = '';
+      if (!box.textContent && document.queryCommandState) ['bold', 'italic', 'strikeThrough'].forEach(function (c) { if (document.queryCommandState(c)) document.execCommand(c); });
+      return;
+    }
+    box.querySelectorAll('[data-md]').forEach(function (sign) {
+      var pair = sign.parentNode, mark = sign.getAttribute('data-md');
+      if (!pair || pair === box) return sign.replaceWith.apply(sign, sign.childNodes);
+      var ends = Array.prototype.filter.call(pair.childNodes, function (n) { return n.nodeType === 1 || n.textContent; });
+      var whole = function (n) { return n && n.nodeType === 1 && n.getAttribute('data-md') === mark && n.textContent === mark; };
+      if (ends.length > 2 && whole(ends[0]) && whole(ends[ends.length - 1])) return;
+      var s = getSelection(), node = s.anchorNode, at = s.anchorOffset;
+      pair.querySelectorAll('[data-md]').forEach(function (n) { n.replaceWith.apply(n, n.childNodes); });
+      pair.replaceWith.apply(pair, pair.childNodes);
+      if (node && node.nodeType === 3 && box.contains(node)) s.collapse(node, Math.min(at, node.length));
+    });
+  }
   function shortcut(typed) {
     var s = getSelection(), node = s.anchorNode, at = s.anchorOffset;
-    if (!s.isCollapsed || !node || node.nodeType !== 3 || node.parentNode.closest('code,a')) return;
+    if (!s.isCollapsed || !node || node.nodeType !== 3 || node.parentNode.closest('code,a,[data-md]')) return;
     var before = node.textContent.slice(0, at);
     busy = true;
     var start = /^(1\.|-|\*|>)[ \u00a0]$/.exec(before);
@@ -518,8 +542,10 @@ window.greeting = (function () {
       var words = found[3].replace(/&/g, '&amp;').replace(/</g, '&lt;');
       var tag = marks[found[2]];
       select(node, at - found[0].length + found[1].length, at);
+      // In a chat the signs stay, faded, and come off when the message is sent.
+      var sign = node.parentNode.closest('[data-ch-ed]') ? '<span data-md="' + found[2] + '">' + found[2] + '</span>' : '';
       // The empty space after it keeps what is typed next plain.
-      document.execCommand('insertHTML', false, '<' + tag + '>' + words + '</' + tag + '>\u200b');
+      document.execCommand('insertHTML', false, '<' + tag + '>' + sign + words + sign + '</' + tag + '>\u200b');
     }
     busy = false;
   }
