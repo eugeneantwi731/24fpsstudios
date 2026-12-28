@@ -7320,7 +7320,9 @@ function liveChat(o){
       delete m.up;redraw();push()}
     catch(x){delete m.up;m.fail=true;redraw();alert(x.message)}
   });
-  run(async()=>{await call({act:"all"});redraw()});
+  // placeholder rows while the chats are on their way
+  cfg.root.classList.add("sk-wait");
+  run(async()=>{try{await call({act:"all"});redraw()}finally{cfg.root.classList.remove("sk-wait")}});
   return {push,poll};
 }
 

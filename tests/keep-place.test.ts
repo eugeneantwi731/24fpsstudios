@@ -7,11 +7,11 @@ const code = readFileSync('src/admin-ui/keep-place.js', 'utf8');
 // A screen shaped like the apps' list screens: tabs, rows and a detail that opens on a phone.
 function screen(late = 0) {
   document.body.innerHTML = `<section class="view" data-view="team"><div id="tabs"></div><div class="wrap"><div class="ap-list" id="list"></div></div></section>`;
-  let tab = 'all', row = 0;
+  let tab = 'all', row = 0, ready = !late;
   const view = document.querySelector('.view')!, wrap = view.querySelector('.wrap')!;
   const draw = () => {
     view.querySelector('#tabs')!.innerHTML = ['all', 'invited'].map((k) => `<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k === tab}">${k}</button>`).join('');
-    view.querySelector('#list')!.innerHTML = [1, 2, 3].map((n) => `<button class="ap-row" data-id="${n}" aria-current="${n === row}">${n}</button>`).join('');
+    view.querySelector('#list')!.innerHTML = (ready ? [1, 2, 3] : []).map((n) => `<button class="ap-row" data-id="${n}" aria-current="${n === row}">${n}</button>`).join('');
   };
   view.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button') as HTMLElement | null;
@@ -22,7 +22,7 @@ function screen(late = 0) {
   });
   draw();
   // Chats come from the server after the page does.
-  if (late) { const list = view.querySelector('#list')!; list.innerHTML = ''; setTimeout(draw, late); }
+  if (late) setTimeout(() => { ready = true; draw(); }, late);
 }
 const click = (s: string) => (document.querySelector(s) as HTMLElement).click();
 const current = () => document.querySelector('[aria-current="true"]')?.getAttribute('data-id');
@@ -69,6 +69,18 @@ describe('refreshing keeps your place', () => {
     open('reload', 9000, 1000).pagehide();
     open('reload');
     expect(current()).toBe('2');
+  });
+
+  it('keeps the loading screen up until your place is back', () => {
+    leave();
+    const done = vi.fn();
+    (window as any).__bootDone = done;
+    open('reload', 9000, 1000);
+    expect((window as any).__bootHold).toBe(true);
+    expect(done).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(11000);
+    expect(done).toHaveBeenCalled();
+    delete (window as any).__bootDone;
   });
 
   it('starts fresh when the page is opened, not refreshed', () => {

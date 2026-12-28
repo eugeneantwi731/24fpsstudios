@@ -5432,7 +5432,7 @@ var SV_FEED_CSS=`.ap{max-width:760px;margin:0 auto;padding:40px 24px 90px}
 .lat-f em{margin-left:auto;font-style:normal;color:#A8173F;font-weight:800;display:inline-flex;gap:6px;align-items:center}.lat-f em svg{width:14px;height:14px}
 .fcw{max-width:420px}
 .ph-dev .lat{grid-template-columns:1fr;gap:6px}.ph-dev .lat-b{padding:14px 8px 8px}.ph-dev .lat h2{font-size:26px}.ph-dev .ap h1{font-size:28px}.ph-dev .ap{padding:24px 16px 60px}.ph-dev .fp{padding:28px 16px 60px}.ph-dev .ap-gal{grid-template-columns:1fr}`;
-const svAdminCss=()=>[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n")+"body{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important;display:block!important}";
+const svAdminCss=()=>[...document.styleSheets].map(s=>{try{return [...s.cssRules].map(r=>r.cssText).join("\n")}catch(_){return ""}}).join("\n")+"body{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important;display:block!important}";
 function fdArticleHtml(p){const im=(p.images||[])[0];
   const blk=b=>b.t==="text"?(b.html||""):b.t==="gallery"?`<div class="ap-gal">${(b.items||[]).map(x=>`<img src="${esc(x.src)}" alt="">`).join("")}</div>`
     :b.t==="media"?`<div class="ap-vid"><span><svg viewBox="0 0 16 16"><path d="M4 2.2v11.6L13.4 8z"/></svg></span></div>`:b.t==="file"?`<div class="ap-file">${svIc("globe")}${esc(b.name||b.label||"File")}</div>`:"";
@@ -7448,7 +7448,9 @@ function liveChat(o){
       delete m.up;redraw();push()}
     catch(x){delete m.up;m.fail=true;redraw();alert(x.message)}
   });
-  run(async()=>{await call({act:"all"});redraw()});
+  // placeholder rows while the chats are on their way
+  cfg.root.classList.add("sk-wait");
+  run(async()=>{try{await call({act:"all"});redraw()}finally{cfg.root.classList.remove("sk-wait")}});
   return {push,poll};
 }
 // ---- Admin chat, connected to the server ----

@@ -29,3 +29,8 @@ describe('streamed app pages', () => {
     }
   });
 });
+
+// keep-place.js asks on the window; the document hears the event first, so the cover must wait for the window too.
+it('lets the script that restores your place hold the loading screen', () => {
+  expect(withLoader(page, 'Opening Crew', '/a.png')).not.toContain("document.addEventListener('DOMContentLoaded'");
+});

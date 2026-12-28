@@ -1,3 +1,4 @@
+import { externalise, keepFile, scriptTag } from '../../lib/app-files';
 import keepPlace from '../../admin-ui/keep-place.js?raw';
 import { readRow } from '../../lib/admin/access';
 import { listActivity } from '../../lib/admin/activity';
@@ -257,6 +258,14 @@ document.querySelector('.mm-head b').textContent=DATA.me.name;
 document.querySelector('.mm-head span').textContent=DATA.me.email;
 `;
 
+// The page without anyone's data, and the screens' own code, made once.
+let shell = '';
+const codes: Record<string, string> = {};
+export function adminShell(main = false) {
+  shell ||= externalise(sendIcons(page).replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script></head>`), '/api/admin/app/');
+  return codes[String(main)] ??= keepFile('js', `${client}${updater}${cropper}${screens}${main ? overseer : ''}`);
+}
+
 export const GET: APIRoute = async ({ locals, url }) => {
   const user = locals.adminUser!;
   const db = getAdminSupabase((locals as any).runtime?.env);
@@ -359,7 +368,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     if (r.key === 'trash' && !classroom) r.data = r.data.filter((e: any) => e.kind !== 'classwork');
   }
   const stored = Object.fromEntries(saved.filter((r: any) => STORE_KEYS.includes(r.key) && r.key !== 'form-answers' && (classroom || !CLASSROOM_KEYS.includes(r.key))).map((r: any) => [r.key, { data: r.data, version: r.version }]));
-  const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}${user.role === 'main_admin' ? overseer : ''}`;
+  const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};</script>${scriptTag(`/api/admin/app/${adminShell(user.role === 'main_admin')}`)}<script>`;
   return { data, extra, stored, script };
   };
   // The open screens ask for this to update themselves.
@@ -367,7 +376,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     const { data, extra, stored } = await load();
     return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
-  const whole = withLoader(sendIcons(page), 'Opening the admin', '/images/everyone-admin.svg')
-    .replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script></head>`);
+  adminShell();
+  const whole = withLoader(shell, 'Opening the admin', '/images/everyone-admin.svg');
   return streamPage(whole, '/*DATA*/', async () => (await load()).script);
 };

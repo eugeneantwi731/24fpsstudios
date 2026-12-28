@@ -39,11 +39,15 @@
     } catch (e) {}
   }
 
+  // The loading screen stays up until you are back where you were, so no other screen shows first.
+  function shown() { window.__bootHold = false; if (window.__bootDone) window.__bootDone(); }
+
   function restore(was) {
     var pressed = false, tries = 0, moved = false;
+    var end = function () { pending = null; shown(); };
     pending = was;
     // Choosing something yourself ends it; scrolling only leaves the scroll where you put it.
-    var stop = function (e) { if (e.isTrusted) pending = null; };
+    var stop = function (e) { if (e.isTrusted && !(e.target.closest && e.target.closest('#boot'))) end(); };
     var scroll = function (e) { if (e.isTrusted) moved = true; };
     ['click', 'keydown'].forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: true }); });
     ['wheel', 'touchmove'].forEach(function (n) { window.addEventListener(n, scroll, { capture: true, passive: true }); });
@@ -51,7 +55,7 @@
     (function step() {
       if (!pending) return;
       var root = view(), waiting = false;
-      if (!root || location.hash !== was.hash) { pending = null; return; }
+      if (!root || location.hash !== was.hash) return end();
       var tab = was.tabs.map(function (q) { var el = root.querySelector(q); if (!el) waiting = true; return el; })
         .find(function (el) { return el && el.getAttribute('aria-selected') !== 'true'; });
       if (tab) { tab.click(); waiting = true; }
@@ -68,9 +72,10 @@
       }
       if (waiting && ++tries < 150) return setTimeout(step, 200);
       pending = null;
-      if (moved) return;
+      if (moved) return shown();
       was.scroll.forEach(function (s) { var el = root.querySelectorAll(s.sel)[s.at]; if (el) el.scrollTop = s.top; });
       window.scrollTo(0, was.y);
+      shown();
     })();
   }
 
@@ -80,9 +85,10 @@
     try { was = JSON.parse(sessionStorage.getItem(KEY)); sessionStorage.removeItem(KEY); } catch (e) {}
     var nav = performance.getEntriesByType('navigation')[0];
     if (!was || !nav || nav.type !== 'reload' || was.path !== location.pathname) return;
+    window.__bootHold = true;
     // The screens sort out the address first, then the rest is put back.
     setTimeout(function () {
-      if (was.hash !== location.hash) return;
+      if (was.hash !== location.hash) return shown();
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       restore(was);
     }, 100);

@@ -22,10 +22,17 @@ import { googleReady } from '../../lib/crew/google';
 import { pushReady } from '../../lib/crew/push';
 import { num } from '../../lib/crew/classroom';
 import { streamPage, withLoader } from '../../lib/stream-page';
+import { externalise } from '../../lib/app-files';
 import { listDevices } from '../../lib/crew/devices';
 import { COOKIE, crewUrl, setup, sidOf, signedIn } from '../../lib/crew/web';
 
 export const prerender = false;
+
+// The page without anyone's data, made once: signed in, the sign-in screen is already put away so it never flashes.
+const shells: Record<string, string> = {};
+export const crewShell = (isIn: boolean) => shells[String(isIn)] ??= externalise(
+  sendIcons(isIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page)
+    .replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${calls}</script><script>${tour}</script><script>${keepPlace}</script></head>`), '/api/crew/app/');
 
 const KIND: Record<string, string> = { student: 'Student', alumni: 'Alumni', faculty: 'Faculty' };
 const COLOURS = ['pink', 'teal', 'yellow', 'purple'];
@@ -121,10 +128,7 @@ export const GET: APIRoute = async (ctx) => {
       };
     }
   }
-  // Someone signed in is sent the page with the sign-in screen already put away, so it never flashes.
-  const shell = sendIcons(data.signedIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page);
-  const whole = withLoader(shell, 'Opening Crew', '/images/crew-icon-192.png')
-    .replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${calls}</script><script>${tour}</script><script>${keepPlace}</script></head>`);
+  const whole = withLoader(crewShell(!!data.signedIn), 'Opening Crew', '/images/crew-icon-192.png');
   return streamPage(whole, '/*CREW*/', async () => {
     await gather();
     return JSON.stringify(data).replace(/</g, '\\u003c');
