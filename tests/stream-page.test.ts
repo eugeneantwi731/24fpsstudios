@@ -34,3 +34,19 @@ describe('streamed app pages', () => {
 it('lets the script that restores your place hold the loading screen', () => {
   expect(withLoader(page, 'Opening Crew', '/a.png')).not.toContain("document.addEventListener('DOMContentLoaded'");
 });
+
+// Two loading screens with different jobs: the logo while the app opens, the skeleton on a refresh.
+it('shows the logo when the app is opened and the skeleton when it is refreshed', () => {
+  const html = withLoader(page, 'Opening Crew', '/a.png');
+  const script = html.match(/<script>\s*(\(function\(\)\{var box[\s\S]*?)<\/script>/)![1];
+  const kind = (type: string, hash: string) => {
+    const box = { dataset: {} as Record<string, string>, className: '', isConnected: true };
+    new Function('document', 'location', 'sessionStorage', 'localStorage', 'performance', 'innerWidth', 'window', 'addEventListener', 'setTimeout', script)(
+      { getElementById: () => box }, { hash }, { getItem: () => null }, { getItem: () => null },
+      { getEntriesByType: () => [{ type }] }, 375, {}, () => {}, () => 0);
+    return box.dataset.kind;
+  };
+  expect(kind('navigate', '#messages')).toBe('open');
+  expect(kind('reload', '#messages')).toBe('list');
+  expect(kind('reload', '#home')).toBe('cards');
+});
