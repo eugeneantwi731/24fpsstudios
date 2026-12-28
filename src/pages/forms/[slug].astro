@@ -42,6 +42,11 @@ const json = JSON.stringify({ form: gate ? { ...shared, fields: [] } : shared, g
   <title>{form.title} · 24FPS</title>
   <meta name="description" content={String(form.intro || form.title).replace(/<[^>]*>/g, ' ')} />
   <meta name="robots" content="noindex" />
+  <meta property="og:site_name" content="24FPS" />
+  <meta property="og:title" content={`${form.title} · 24FPS`} />
+  <meta property="og:description" content={String(form.intro || form.title).replace(/<[^>]*>/g, ' ')} />
+  <meta property="og:image" content={new URL('/images/og/form.png', Astro.site).href} />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
