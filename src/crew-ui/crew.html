@@ -7056,7 +7056,7 @@ function show(){
   const toEmails=location.hash==="#settings/emails";if(toEmails)history.replaceState(null,"",location.pathname+location.search+"#settings");
   // a Start here step goes straight to the right spot on the page and lights it up
   const spot=location.hash.match(/^#(settings|profile)\/(push|install|photo|bio)$/);if(spot)history.replaceState(null,"",location.pathname+location.search+"#"+spot[1]);if(spot)goSpot(spot[2]);
-  const BUILT=["home","profile","classroom","showcase","settings","members","dues","productions","messages","brand"];let h=location.hash.slice(1).split("/")[0];if(!BUILT.includes(h)){h="home";history.replaceState(null,"",location.pathname+location.search+"#home")}
+  const BUILT=["home","profile","classroom","showcase","settings","members","dues","productions","messages","brand","summary"];let h=location.hash.slice(1).split("/")[0];if(!BUILT.includes(h)){h="home";history.replaceState(null,"",location.pathname+location.search+"#home")}
   views.forEach(v=>v.hidden=v.dataset.view!==h);document.body.classList.toggle("sc-full",h==="showcase");side.forEach(a=>a.classList.toggle("on",a.dataset.route===h));
   if(h==="summary"){if(!coCan()){location.hash="#home";return}side.forEach(a=>a.classList.toggle("on",a.dataset.route==="members"));smDraw()}
   if(h==="home")hmDraw();else if(h==="members")mbDraw();else if(h==="productions")pjDraw();else if(h==="dues")duDraw();else if(h==="profile")pfDraw();else if(h==="showcase")SC.draw();else if(h==="brand")bkDraw();else if(h==="settings"){stDraw();stOff();if(toEmails)setTimeout(()=>document.getElementById("st-emails")?.scrollIntoView({block:"center"}),60)}else if(h==="messages")CHAT.draw();else cwDraw();window.scrollTo(0,0)}

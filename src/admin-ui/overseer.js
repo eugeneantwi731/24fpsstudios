@@ -403,6 +403,7 @@
     tabs.textContent = '';
     for (const [k, name] of Object.entries(TABS)) {
       const b = button('ap-tab', name + ' ', () => { tab = k; wrap.classList.remove('show-detail'); draw(); });
+      b.dataset.ovTab = k;
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(k === tab));
       b.append(el('b', null, convs.filter((c) => c.room === k && found(c)).length));
@@ -420,6 +421,7 @@
         draw();
         if (innerWidth <= 900) scrollTo(0, 0);
       });
+      row.dataset.ov = key(c);
       row.setAttribute('aria-current', String(key(c) === open));
       const text = el('span', 't'), top = el('b'), name = el('span', null, c.name), last = [...c.msgs].reverse().find((m) => !m.sys);
       if (c.tag) name.append(el('em', 'ov-tag', c.tag));

@@ -1,3 +1,4 @@
+import keepPlace from '../../admin-ui/keep-place.js?raw';
 import { readRow } from '../../lib/admin/access';
 import { listActivity } from '../../lib/admin/activity';
 import { listAccounts } from '../../lib/crew/accounts';
@@ -364,6 +365,6 @@ export const GET: APIRoute = async ({ locals, url }) => {
     return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
   const whole = withLoader(page, 'Opening the admin', '/images/everyone-admin.svg')
-    .replace('</head>', () => `<style>${empty}</style><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${calls}</script><script>${watermark}</script></head>`);
+    .replace('</head>', () => `<style>${empty}</style><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script></head>`);
   return streamPage(whole, '/*DATA*/', async () => (await load()).script);
 };

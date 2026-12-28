@@ -3884,7 +3884,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.getElementB
 // the save bar saves a member when you are on the Team page
 document.getElementById("save").addEventListener("click",()=>{if(location.hash==="#team")tmSave()},true);
 document.getElementById("discard").addEventListener("click",e=>{if(location.hash==="#team"){e.stopImmediatePropagation();tmBar.classList.remove("show");tmDraw()}},true);
-tmDraw();
+// after the whole script: the Crew card draws a sticker whose maker is further down
+queueMicrotask(tmDraw);
 
 // ── search: members, profiles waiting, applications and messages ──
 (()=>{const q=document.getElementById("q"),res=document.getElementById("q-res");let hits=[],hl=-1;
@@ -4818,7 +4819,8 @@ h.addEventListener("keydown",e=>{const inp=e.target.closest(".wk-crow .who,.fd-b
 h.addEventListener("mousedown",e=>{const o=e.target.closest("[data-cred-pick]");if(o){e.preventDefault();credPick(o.closest(".wk-crow,.fd-by").querySelector("input"),o.dataset.credPick)}});
 h.addEventListener("focusout",e=>{if(e.target.closest(".wk-crow .who,.fd-by input"))setTimeout(()=>{if(credBox&&!credBox.contains(document.activeElement)){credBox.remove();credBox=null}},120)});
 });
-tmDraw();
+// after the whole script: the Crew card draws a sticker whose maker is further down
+queueMicrotask(tmDraw);
 
 
 // signature preview in Settings follows what you type
