@@ -3,6 +3,8 @@ import { actorFor, classroomFor, screenFor } from '../../../lib/crew/roster';
 import { current, recipients, runOp, saveGroup } from '../../../lib/crew/classroom';
 import { afterClass, afterComment, afterDues, afterProductions, audience, tell } from '../../../lib/crew/events';
 import { later } from '../../../lib/crew/later';
+import { push } from '../../../lib/crew/push';
+import { chatNotes } from '../../../lib/crew/chat-push';
 import { listClasses } from '../../../lib/crew/classroom';
 import { readBooks } from '../../../lib/crew/dues';
 import { announceOp, listAnnounce } from '../../../lib/crew/announce';
@@ -38,7 +40,16 @@ export const POST: APIRoute = async (ctx) => {
     const res: any = await chatCall(db, env, 'crew', { key: actor.key, manages: actor.co, staff: people.filter((p) => p.staff).map(chatKey) },
       await crewAutos(db, people, grads, now), op, actor.co);
     if (!res.ok) return reply({ error: res.error }, 200);
-    const { sent: _s, ...body } = res;
+    const { sent, ...body } = res;
+    // Their phones are told, if they asked for chat notifications, and can answer from there.
+    if (sent?.length) await later(ctx.locals, (async () => {
+      const who = await audience(db);
+      const notes = chatNotes(sent, actor.key, viewer.name || `${me.first} ${me.last}`.trim(), who.people.map(chatKey));
+      await Promise.all(notes.map(async ({ to, note }) => {
+        const account = who.accountOf(who.find(to));
+        if (account?.prefs?.push?.chat) await push(env, db, account.id, note);
+      }));
+    })());
     return reply(body);
   }
 

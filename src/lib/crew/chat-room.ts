@@ -4,7 +4,7 @@
 import { changeRow, readRow } from '../admin/access';
 import { listAccounts } from './accounts';
 import { listGroups, num } from './classroom';
-import { chatFor, chatVersion, saveChat, type Auto, type Member, type Room } from './chat';
+import { chatFor, chatVersion, saveChat, type Auto, type Member, type Room, allConvs } from './chat';
 import { readProductions } from './productions';
 
 type Row = Record<string, any>;
@@ -88,11 +88,26 @@ export async function chatCall(db: any, env: any, room: Room, me: Member, autos:
   if (room === 'admin' && (op.act === 'all' || op.act === 'prefs' || Math.random() < 0.1)) await adminPresence(db, me, op.act === 'prefs' ? op : undefined);
   if (op.act === 'prefs') return { ok: true as const };
   let sent: Row[] = [];
+  // Typed straight into a notification: added as their own message, and the chat is read.
+  if (op.act === 'reply') {
+    const text = String(op.text ?? '').trim().slice(0, 4000);
+    const conv = (await allConvs(db, room, autos)).find((c) => c.id === Number(op.conv));
+    if (!text || !conv || !(conv.all || (conv.members ?? []).includes(me.key))) return { ok: false as const, error: 'That did not send.' };
+    const at = Date.now();
+    const read = (m: Row) => ({ ...m, read: [...new Set([...(m.read ?? []), me.key])] });
+    const words = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    const next = { ...conv, msgs: [...(conv.msgs ?? []).map(read), { id: at, from: me.key, text: words, ts: at, read: [me.key], img: [], files: [] }] };
+    const res = await saveChat(db, room, me, autos, { base: [conv], next: [next] }, canGroup);
+    if (!res.ok) return res;
+    sent = res.sent;
+    await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, unr: (mine?.unr ?? []).filter((id: number) => id !== conv.id) }));
+  }
   if (op.act === 'save') {
     const res = await saveChat(db, room, me, autos, op, canGroup);
     if (!res.ok) return res;
     sent = res.sent;
-    if (Array.isArray(op.arch)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, arch: op.arch.filter(Number.isFinite) }));
+    if (Array.isArray(op.unr)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, unr: op.unr.filter(Number.isFinite).slice(-500) }));
+    if (Array.isArray(op.arch)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, arch: op.arch.filter((id: number) => Number.isFinite(id) && !autos.some((a) => a.all && a.id === id)) }));
     // "Delete for me" only hides a message on this person's screens.
     // What the Super admin deleted for them is kept apart, so their own list never takes it over.
     if (Array.isArray(op.hid)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, hid: op.hid.filter((x: unknown) => typeof x === 'string' && /^\d+:\d+$/.test(x) && !mine?.removed?.includes(x)).slice(-3000) }));
@@ -101,5 +116,5 @@ export async function chatCall(db: any, env: any, room: Room, me: Member, autos:
   await changeRow(db, `chatgot:${room}`, (all: Row | undefined) => ({ ...all, [me.key]: Date.now() }));
   if (Array.isArray(op.star)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, star: op.star.filter((x: unknown) => typeof x === 'string' && /^\d+:\d+$/.test(x)).slice(-500) }));
   const mine: Row = (await readRow(db, `chatme:${room}:${me.key}`)) ?? {};
-  return { ok: true as const, ...view, arch: mine.arch ?? [], hid: [...(mine.hid ?? []), ...(mine.removed ?? [])], star: mine.star ?? [], got: await got(), typing: await typing(), sent };
+  return { ok: true as const, ...view, arch: mine.arch ?? [], unr: mine.unr ?? [], hid: [...(mine.hid ?? []), ...(mine.removed ?? [])], star: mine.star ?? [], got: await got(), typing: await typing(), sent };
 }

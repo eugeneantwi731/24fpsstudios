@@ -7,4 +7,6 @@ const from = crew.indexOf('const SK_PAL=');
 const to = crew.indexOf('const skBgCol=');
 // The brand kit's logo files go with it, for the editor's 24FPS group.
 const logos = crew.match(/^const BK_ASSET=.*$/m)?.[0] ?? '';
-export const stickerMaker = (from >= 0 && to > from ? crew.slice(from, to) : '') + logos;
+// And the GIF writer, for sending an animated sticker.
+const gif = crew.match(/^const GIFENC=.*$/m)?.[0] ?? '';
+export const stickerMaker = (from >= 0 && to > from ? crew.slice(from, to) : '') + logos + '\n' + gif;

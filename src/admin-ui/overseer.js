@@ -55,6 +55,7 @@
     '.ov-chat .ch-m:has(.ch-poll,.ch-ev){width:100%;max-width:min(100%,440px)}.ov-chat .ch-m:has(.ch-poll,.ch-ev) .ch-bw{flex:1}.ov-chat .ch-poll,.ov-chat .ch-ev{min-width:0}.ov-chat .ch-b:has(.ch-poll),.ov-chat .ch-b:has(.ch-ev){min-width:0}',
     '.ov-chat .ch-m.gone .ch-b{background:#fff;box-shadow:inset 0 0 0 1.5px #EBA9A4}',
     '.ov-chat audio,.ov-chat video{display:block;max-width:100%;width:260px;margin:2px 0 6px}.ov-chat video{width:320px;border-radius:12px}',
+    '.ov-only[hidden]{display:none}.ov-report{display:grid;gap:8px;margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#FFF5F7;box-shadow:inset 3px 0 0 var(--pink)}.ov-report b{font-size:13.5px;font-weight:900}.ov-report p{font-size:14px;font-weight:600;overflow-wrap:anywhere}.ov-report-acts{display:flex;flex-wrap:wrap;gap:8px}.ov-report-acts .btn2{height:36px}.ov-chat .ch-m.hit .ch-b{box-shadow:0 0 0 2px var(--pink)}',
     '.ov-none{padding:14px;font-weight:700;color:#6B6773}',
     '@media (max-width:900px){.ov-chat .ch-m{max-width:100%}.ov-chat .ch-m .ov-more{opacity:1}section[data-view="overseer"]:has(.show-detail) .lhead{display:none}}',
   ].join('');
@@ -125,7 +126,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
 
   const TABS = { crew: 'Crew', admin: 'Admin' };
-  let deletedOnly = false, convs = [], tab = 'crew', open = '', asked = 0, busy = false;
+  let deletedOnly = false, reports = [], report = null, wanted = null, arriving = false, convs = [], tab = 'crew', open = '', asked = 0, busy = false;
   const key = (c) => c.room + c.id;
   const hasDeleted = (c) => c.tag === 'Deleted' || c.msgs.some((m) => m.state === 'deleted' || m.hiddenFor?.length);
   // What a message says, whatever it is made of, for previews, search and saved copies.
@@ -134,7 +135,7 @@
     m.poll && `Poll: ${m.poll.q} (${m.poll.opts.map((o) => `${o.t} ${o.n}`).join(', ')})`,
     m.event && `Event: ${m.event.title}, ${m.event.date} ${m.event.time}`,
     m.card && `${m.card.label}: ${m.card.title}`,
-    ...m.files.map((f) => f.n),
+    ...m.files.map((f) => (window.chatGist ? window.chatGist(f.pic ? { img: [{}] } : { files: [f] }).label : f.n)),
   ].filter(Boolean).join(' · ');
   const found = (c) => {
     const q = find.value.trim().toLowerCase();
@@ -337,6 +338,7 @@
     }
     // Nothing can be changed in a chat that is itself deleted, or one kept only as old copies.
     row.append(column);
+    row.dataset.msg = m.id;
     const acts = [];
     if (c.tag !== 'Deleted') {
       if (m.state === 'deleted') acts.push(['Restore for everyone', () => change(c, 'restore', m)]);
@@ -386,9 +388,60 @@
       }
       thread.append(message(c, m, prev));
     });
-    read.append(button('ad-back', 'All chats', () => { wrap.classList.remove('show-detail'); fit(); }), head, thread);
+    const r = tab === 'reports' ? report : null;
+    read.append(button('ad-back', r ? 'All reports' : 'All chats', () => { wrap.classList.remove('show-detail'); fit(); }), head, ...(r ? [reportBar(r)] : []), thread);
     fit();
     thread.scrollTop = at ?? thread.scrollHeight;
+    // A report opens on the message it is about.
+    const hit = r && thread.querySelector(`[data-msg="${r.msg}"]`);
+    if (hit) {
+      hit.classList.add('hit');
+      if (at === null) thread.scrollTop += hit.getBoundingClientRect().top - thread.getBoundingClientRect().top - thread.clientHeight / 3;
+    }
+  };
+
+  // ── reports ──
+  const STATE = { open: 'Open', removed: 'Message removed', off: 'Chat turned off', dismissed: 'Dismissed' };
+  const reportKey = (r) => r.room + r.id;
+  const reportBar = (r) => {
+    const box = el('div', 'ov-report'), acts = el('div', 'ov-report-acts');
+    const run = (what) => send({ room: r.room, id: r.conv }, { act: 'report', report: r.id, do: what });
+    const add = (text, what, cls, question, yes) => acts.append(button('btn2 ' + cls, text, async () => { if (!question || await ask(question, yes)) run(what); }));
+    if (r.state === 'open') {
+      add('Dismiss', 'dismiss', 'ghost');
+      add('Remove the message', 'remove', 'ghost', `Remove this message for everyone? You can restore it here.`, 'Remove');
+      if (r.canOff && !r.isOff) add(`Turn off chat for ${r.about}`, 'off', 'danger', `Turn off chat for ${r.about}? They can read messages but not send them.`, 'Turn off');
+    } else {
+      if (r.isOff) add(`Turn chat back on for ${r.about}`, 'on', 'ghost');
+      add('Open it again', 'open', 'ghost');
+    }
+    box.append(el('b', null, `${r.by} reported ${r.about} · ${STATE[r.state] || r.state}`), el('p', null, r.note || 'No note was added.'), acts);
+    return box;
+  };
+  const reportsFound = () => {
+    const q = find.value.trim().toLowerCase();
+    return reports.filter((r) => !q || [r.by, r.about, r.note].some((t) => t.toLowerCase().includes(q)))
+      // Those still waiting come first.
+      .sort((a, b) => (a.state !== 'open') - (b.state !== 'open') || b.ts - a.ts);
+  };
+  const drawReports = () => {
+    const shown = reportsFound();
+    if (!shown.some((r) => report && reportKey(r) === reportKey(report))) report = shown[0] && innerWidth > 900 ? shown[0] : null;
+    else report = shown.find((r) => reportKey(r) === reportKey(report));
+    open = report ? report.room + report.conv : '';
+    list.textContent = '';
+    if (!shown.length) list.append(el('p', 'ov-none', find.value ? 'Nothing matches.' : 'No reports.'));
+    for (const r of shown) {
+      const row = button('ap-row ov-row', '', () => { report = r; wrap.classList.add('show-detail'); draw(); if (innerWidth <= 900) scrollTo(0, 0); });
+      const text = el('span', 't'), top = el('b'), name = el('span', null, r.about);
+      if (r.state === 'open') name.append(el('em', 'ov-tag', 'Open'));
+      top.append(name, el('time', null, short(r.ts)));
+      text.append(top, el('small', null, `${TABS[r.room]} · reported by ${r.by}${r.state === 'open' ? '' : ' · ' + STATE[r.state]}`));
+      row.setAttribute('aria-current', String(!!report && reportKey(r) === reportKey(report)));
+      row.append(initials(r.about), text);
+      list.append(row);
+    }
+    show();
   };
 
   // As tall as the screen has room for, so the page itself stays still.
@@ -401,14 +454,16 @@
 
   const draw = () => {
     tabs.textContent = '';
-    for (const [k, name] of Object.entries(TABS)) {
+    for (const [k, name] of Object.entries({ ...TABS, reports: 'Reports' })) {
       const b = button('ap-tab', name + ' ', () => { tab = k; wrap.classList.remove('show-detail'); draw(); });
       b.dataset.ovTab = k;
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(k === tab));
-      b.append(el('b', null, convs.filter((c) => c.room === k && found(c)).length));
+      b.append(el('b', null, k === 'reports' ? reports.filter((r) => r.state === 'open').length : convs.filter((c) => c.room === k && found(c)).length));
       tabs.append(b);
     }
+    only.hidden = tab === 'reports';
+    if (tab === 'reports') { drawReports(); return; }
     const shown = convs.filter((c) => c.room === tab && found(c));
     // On a wide screen the newest chat is already open beside the list.
     if (!shown.some((c) => key(c) === open)) open = shown[0] && innerWidth > 900 ? key(shown[0]) : '';
@@ -449,15 +504,24 @@
     if (mine !== asked) return;
     if (!data) { list.textContent = 'The chats did not load. Open this page again to retry.'; return; }
     convs = data.convs;
+    reports = data.reports || [];
+    // A report pressed in the chat opens here, on its message.
+    const asked4 = wanted && reports.find((r) => r.room === wanted.room && r.id === wanted.id);
+    wanted = null;
+    if (asked4) { report = asked4; find.value = ''; wrap.classList.add('show-detail'); }
     summary();
     draw();
   }
+  window.ovReport = (room, id) => {
+    tab = 'reports'; wanted = { room, id }; shownChat = ''; arriving = location.hash !== '#overseer';
+    if (location.hash === '#overseer') load(); else location.hash = 'overseer';
+  };
   find.addEventListener('input', draw);
   only.addEventListener('click', () => {
     deletedOnly = !deletedOnly;
     only.setAttribute('aria-pressed', String(deletedOnly));
     draw();
   });
-  addEventListener('hashchange', () => { wrap.classList.remove('show-detail'); load(); });
+  addEventListener('hashchange', () => { if (!arriving) wrap.classList.remove('show-detail'); arriving = false; load(); });
   addEventListener('load', load);
 })();

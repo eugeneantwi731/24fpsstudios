@@ -60,7 +60,7 @@ export async function vapid(env: any, endpoint: string, now = Date.now()) {
   return `vapid t=${unsigned}.${b64(signature)}, k=${env.VAPID_PUBLIC_KEY}`;
 }
 
-export async function push(env: any, db: any, id: string, message: { title: string; url: string }, send: typeof fetch = fetch): Promise<void> {
+export async function push(env: any, db: any, id: string, message: { title: string; url: string; body?: string; conv?: number }, send: typeof fetch = fetch): Promise<void> {
   if (!pushReady(env)) return;
   for (const sub of await listSubscriptions(db, id)) {
     if (!validSubscription(sub)) continue;

@@ -31,9 +31,6 @@ export async function classroomFor(db: any, account: Account, now = new Date()) 
   ]);
   const grads = (await db.from('admin_store').select('data').eq('key', 'grad').maybeSingle()).data?.data ?? {};
   const live = members.filter((m: any) => !m.deleted_at);
-  // An admin wears the photo they set in the admin; without one, the one on their Team profile.
-  const own = new Map<string, string>((await must(db.from('admin_users').select('email, photo_url')))
-    .filter((u: any) => u.email && u.photo_url).map((u: any) => [String(u.email).toLowerCase(), u.photo_url]));
   const byMember = new Map(accounts.filter((a) => a.memberId).map((a) => [a.memberId!, a]));
   const person = (uid: string, name: string, cat: string, more: Partial<Person>, a?: Account): Person =>
     ({ uid, name, cat, uname: a?.username ?? '', email: a?.email, staff: !!a && staff.has(a.email), ...more });
@@ -51,7 +48,6 @@ export async function classroomFor(db: any, account: Account, now = new Date()) 
   const challenges: Challenge[] = JSON.parse(text);
 
   // Someone who has since left still has a name beside what they wrote.
-  for (const p of people) if (p.staff && p.email && own.has(p.email)) p.photo = own.get(p.email);
 
   const known = new Set(people.map((p) => p.uid));
   for (const c of challenges)

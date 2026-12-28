@@ -14,9 +14,12 @@ import extras from '../../admin-ui/chat-extras.js?raw';
 import camera from '../../admin-ui/chat-camera.js?raw';
 import overseer from '../../admin-ui/overseer.js?raw';
 import calls from '../../admin-ui/calls.js?raw';
+import bounce from '../../admin-ui/bounce.js?raw';
 import empty from '../../admin-ui/empty.css?raw';
 import composer from '../../admin-ui/composer.css?raw';
 import typedFormat from '../../admin-ui/typed-format.js?raw';
+import chatPanel from '../../admin-ui/chat-panel.js?raw';
+import emojiSearch from '../../admin-ui/emoji-search.js?raw';
 import { sendIcons } from '../../lib/send-icon';
 import watermark from '../../admin-ui/watermark.js?raw';
 import { stickerMaker } from '../../lib/sticker-maker';
@@ -262,7 +265,7 @@ document.querySelector('.mm-head span').textContent=DATA.me.email;
 let shell = '';
 const codes: Record<string, string> = {};
 export function adminShell(main = false) {
-  shell ||= externalise(sendIcons(page).replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script></head>`), '/api/admin/app/');
+  shell ||= externalise(sendIcons(page).replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script><script>${bounce}</script></head>`), '/api/admin/app/');
   return codes[String(main)] ??= keepFile('js', `${client}${updater}${cropper}${screens}${main ? overseer : ''}`);
 }
 

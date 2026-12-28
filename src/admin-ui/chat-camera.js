@@ -84,7 +84,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var recent = function () { try { return JSON.parse(localStorage.getItem('cm-recent') || '[]').slice(0, 32); } catch (e) { return []; } };
   var used = function (s) { try { localStorage.setItem('cm-recent', JSON.stringify([s].concat(recent().filter(function (x) { return x !== s; })).slice(0, 32))); } catch (e) {} };
   function wantEmojiFont() {
-    if (emojiFont) return;
+    // Apple and Android devices draw these themselves. Fetching the artwork there only slows the panel down.
+    if (emojiFont || /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent)) return;
     emojiFont = true;
     var link = el('link');
     link.rel = 'stylesheet';
@@ -121,6 +122,8 @@ document.addEventListener('DOMContentLoaded', function () {
     take(0x1F000, 0x1FAFF);
     // In each group, in the order its ranges are written, so the usual faces come first.
     var groups = GROUPS.map(function (g, i) { return { icon: g[0], name: g[1], list: out[i].sort(function (a, b) { return a.o - b.o; }).map(function (x) { return x.s; }) }; });
+    // Smileys and people share a page, as on a phone's own keyboard.
+    groups[0].list = groups[0].list.concat(groups.splice(1, 1)[0].list);
     // Flags are pairs of letters. Where a device shows the letters instead of a flag, they are left out.
     var flags = [], names = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' }) : null;
     // Windows without the web font shows letters for flags, at twice the width.
@@ -491,7 +494,7 @@ document.addEventListener('DOMContentLoaded', function () {
       cancelAnimationFrame(frame);
       items.forEach(function (it) { if (it.video && it.src) it.src.pause(); });
       ed.textContent = ''; cam.textContent = '';
-      var page = el('div', 'cm-page'), screen = el('div', 'cm-screen'), lens = el('div', 'cm-lens');
+      var page = el('div', 'cm-epage'), screen = el('div', 'cm-screen'), lens = el('div', 'cm-lens');
       var video = el('video'), said = el('p', 'cm-say', 'Opening the camera…');
       video.muted = true; video.autoplay = true; video.playsInline = true; video.hidden = true;
       // A wide webcam picture is shown whole; a phone's tall one fills the screen.
@@ -547,7 +550,7 @@ document.addEventListener('DOMContentLoaded', function () {
       down.append(handle, shots, bar);
       screen.append(lens, said, up, down);
 
-      var modes = el('div', 'cm-modes'), track = el('div', 'cm-track');
+      var modes = el('div', 'cm-motion'), track = el('div', 'cm-track');
       modes.setAttribute('role', 'tablist');
       (canRecord ? ['VIDEO', 'PHOTO', 'VIDEO NOTE'] : ['PHOTO']).forEach(function (m) {
         var b = word('', m, function () { if (!recorder) { mode = m; dress(); } });
@@ -714,7 +717,7 @@ document.addEventListener('DOMContentLoaded', function () {
       playing = false; tool = ''; toolMark = null;
       if (window.requestIdleCallback) requestIdleCallback(emojiSet, { timeout: 3000 });
       var it = items[at];
-      var page = el('div', 'cm-page'), media = el('div', 'cm-media'), up = el('div', 'cm-over up'), down = el('div', 'cm-over down');
+      var page = el('div', 'cm-epage'), media = el('div', 'cm-media'), up = el('div', 'cm-over up'), down = el('div', 'cm-over down');
       var stage = el('div', 'cm-stage'), holder = el('div', 'cm-holder'), canvas = el('canvas'), ctx = canvas.getContext('2d');
       holder.append(canvas);
       stage.append(holder);
@@ -1131,7 +1134,7 @@ document.addEventListener('DOMContentLoaded', function () {
         shapes.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 3l5 8H2z"/><circle cx="17.500" cy="7" r="4"/><rect x="7" y="14" width="8" height="7" rx="1"/></svg>';
         groups.forEach(function (g, i) {
           marks[i] = tab(g.icon, g.name, function () { emojis(); strip_.style.scrollBehavior = 'auto'; strip_.scrollLeft = sections[i].offsetLeft; near(); picked(marks[i]); });
-          if (g.name === 'Recent') marks[i].innerHTML = svg('clock');
+          if (g.name !== '24FPS') marks[i].innerHTML = lineIcon(g.name);
           if (g.name === '24FPS') { marks[i].textContent = ''; var mine_ = el('img'); mine_.src = logos.stacked || logos[ours_[0].slice(5)]; mine_.alt = ''; marks[i].append(mine_); }
         });
         var close = button('cm-round cm-done', 'check', 'Done', function () { use(''); });
@@ -1395,7 +1398,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var conv = chat.cfg.convs.find(function (c) { return c.id === convId; }) || {};
       var other = conv.kind === 'dm' && (conv.members || []).find(function (k) { return k !== chat.cfg.me; });
       var to = conv.kind === 'dm' ? (chat.cfg.people.find(function (p) { return p.k === other; }) || {}).name : conv.name;
-      var foot = el('div', 'cm-foot'), go = button('cm-send', 'send', items.length > 1 ? 'Send all ' + items.length : 'Send', send);
+      var foot = el('div', 'cm-emfoot'), go = button('cm-send', 'send', items.length > 1 ? 'Send all ' + items.length : 'Send', send);
       if (items.length > 1) go.append(el('b', '', String(items.length)));
       var row = el('div', 'cm-row');
       row.append(el('span', 'cm-to', to || 'This chat'), go);
@@ -1525,15 +1528,37 @@ document.addEventListener('DOMContentLoaded', function () {
   }, true);
 
   // Emoji and stickers, from the smiley in the message box.
-  var picking = null, tab = 'emoji', words = '', shade = '#E9295D';
+  var tab = 'emoji', words = '', shade = '#E9295D', sought = '', moving = false, ticking = 0;
   var type = function (box, text) {
     var ed = box.querySelector('[data-ch-ed]'), sel = getSelection();
-    if (sel.rangeCount && ed.contains(sel.anchorNode)) {
+    if (document.activeElement === ed && sel.rangeCount && ed.contains(sel.anchorNode)) {
       var range = sel.getRangeAt(0), node = document.createTextNode(text);
       range.deleteContents(); range.insertNode(node);
       range.setStartAfter(node); range.collapse(true);
       sel.removeAllRanges(); sel.addRange(range);
+    } else if (ed.chCaret && ed.contains(ed.chCaret.startContainer)) {
+      // The panel is open and the keyboard away: put it where the cursor was, without calling the keyboard back.
+      var spot = ed.chCaret, piece = document.createTextNode(text);
+      spot.deleteContents(); spot.insertNode(piece);
+      spot.setStartAfter(piece); spot.collapse(true);
     } else ed.append(text);
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  // Takes away the one character or emoji before the cursor, without calling the keyboard back.
+  var erase = function (box) {
+    var ed = box.querySelector('[data-ch-ed]'), spot = ed.chCaret && ed.contains(ed.chCaret.startContainer) ? ed.chCaret : null;
+    var node = spot && spot.startContainer.nodeType === 3 ? spot.startContainer : null, end = node ? spot.startOffset : 0;
+    if (!node || !end) {
+      var walk = document.createTreeWalker(ed, 4), next;
+      node = null;
+      // The last piece of text before the cursor, or in the whole box.
+      while ((next = walk.nextNode())) if (next.data.length && (!spot || spot.comparePoint(next, next.data.length) <= 0)) node = next;
+      if (!node) return;
+      end = node.data.length;
+    }
+    var before = node.data.slice(0, end), last = window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(before)).pop().segment : Array.from(before).pop();
+    node.deleteData(end - last.length, last.length);
+    if (spot) { spot.setStart(node, end - last.length); spot.collapse(true); }
     ed.dispatchEvent(new Event('input', { bubbles: true }));
   };
   // A sticker is sent as a picture of itself.
@@ -1550,16 +1575,118 @@ document.addEventListener('DOMContentLoaded', function () {
       c.toBlob(function (blob) { if (blob) post(id, [{ file: new File([blob], 'sticker.png', { type: 'image/png' }), caption: '' }]); }, 'image/png');
     });
   };
+  // Hundreds of buttons at once stall the screen: the first screenful goes in now, the rest right after.
+  function pour(into, groups) {
+    var queue = [];
+    groups.forEach(function (g) {
+      var grid = el('div', 'cm-pickgrid');
+      if (g.name) into.append(el('h4', '', g.name));
+      into.append(grid);
+      if (g.list.length) queue.push([grid, g.list.slice()]);
+    });
+    var add = function (room) {
+      while (room > 0 && queue.length) {
+        var next = queue[0], part = next[1].splice(0, room);
+        room -= part.length;
+        part.forEach(function (s) { var b = el('button', '', s); b.type = 'button'; b.dataset.emoji = s; next[0].append(b); });
+        if (!next[1].length) queue.shift();
+      }
+    };
+    // A new search clears the list, and what was still to come with it.
+    var rest = function () {
+      if (!queue.length || queue[0][0].parentNode !== into) return;
+      add(160);
+      setTimeout(rest, 30);
+    };
+    add(72);
+    setTimeout(rest, 60);
+  }
+
+  // The categories are pictures, and each is a page: swipe sideways, or tap its picture.
+  var LINE = {
+    Recent: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/>',
+    Faces: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.9 1.3 2.100 2 3.5 2s2.6-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>',
+    People: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+    Nature: '<circle cx="6.5" cy="10" r="1.8"/><circle cx="10" cy="6.5" r="1.8"/><circle cx="14" cy="6.5" r="1.8"/><circle cx="17.5" cy="10" r="1.8"/><path d="M12 11c-2.500 0-4.500 3-4.500 5 0 1.500 1 2.500 2.500 2.500 .8 0 1.300-.4 2-.4s1.200.4 2 .4c1.500 0 2.500-1 2.500-2.500 0-2-2-5-4.500-5z"/>',
+    Food: '<path d="M12 8c-1.500-1.500-6.500-1.800-6.500 4 0 4 2.500 8.500 4.500 8.500 .8 0 1.200-.5 2-.5s1.200.5 2 .5c2 0 4.500-4.500 4.500-8.500 0-5.800-5-5.500-6.500-4zM12 8c0-2.500 1-4 3-4.500"/>',
+    Activities: '<circle cx="12" cy="12" r="8.500"/><path d="M12 8.500l3.300 2.400-1.300 3.900h-4l-1.300-3.900zM12 8.500v-5M15.300 10.900l4.800-1.600M14 14.800l3 4.100M10 14.800l-3 4.100M8.700 10.900L3.900 9.300"/>',
+    Travel: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2M7.500 14h.01M16.500 14h.01"/>',
+    Objects: '<path d="M9 17h6M10 20h4M12 3.500a5.500 5.500 0 0 0-3.300 9.900c.6.500 1 1.200 1 2V17h4.600v-1.600c0-.8.4-1.500 1-2A5.500 5.500 0 0 0 12 3.500z"/>',
+    Symbols: '<path d="M12 19.500S4.500 15 4.500 9.500A3.800 3.800 0 0 1 12 7.800a3.800 3.800 0 0 1 7.500 1.700c0 5.5-7.500 10-7.500 10z"/>',
+    Flags: '<path d="M6 21V4M6 5h11l-2 4 2 4H6"/>'
+  };
+  var lineIcon = function (name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (LINE[name] || LINE.Symbols) + '</svg>'; };
+  function emojiPages(groups) {
+    var bar = el('div', 'cm-cats'), strip = el('div', 'cm-pages'), pages = [], here = -1;
+    // Only the page in view and its neighbours are filled, so the panel opens at once.
+    var fill = function (i) {
+      if (pages[i] && !pages[i].filled) { pages[i].filled = true; pour(pages[i], [{ list: groups[i].list }]); }
+    };
+    var at = function (i) {
+      if (i === here || !groups[i]) return;
+      here = i;
+      [i, i - 1, i + 1].forEach(fill);
+      Array.prototype.forEach.call(bar.children, function (b, n) { b.setAttribute('aria-selected', String(n === i)); });
+    };
+    groups.forEach(function (g, i) {
+      var b = el('button'), page = el('div', 'cm-epage');
+      b.type = 'button'; b.title = g.name; b.setAttribute('aria-label', g.name); b.innerHTML = lineIcon(g.name);
+      b.addEventListener('click', function () { at(i); strip.scrollTo({ left: i * strip.clientWidth, behavior: 'auto' }); });
+      bar.append(b);
+      page.setAttribute('role', 'group'); page.setAttribute('aria-label', g.name);
+      pages.push(page); strip.append(page);
+    });
+    strip.addEventListener('scroll', function () { at(Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))); }, { passive: true });
+    at(0);
+    return { bar: bar, strip: strip };
+  }
+
+  // Words for a sticker, broken into short lines, in one of the site's own styles.
+  var MOVES = { site: 'hop', crew: 'wave', showcase: 'pop', admin: 'swing', bold: 'jelly', clean: 'drop' };
+  var look = function (words, preset, moving) {
+    var lines = [], line = '';
+    words.trim().split(/\s+/).forEach(function (w) {
+      if (line && (line + ' ' + w).length > 12) { lines.push(line); line = w; } else line = line ? line + ' ' + w : w;
+    });
+    lines.push(line);
+    var style = Object.assign({}, SK, SK_PRESETS[preset], { text: lines.slice(0, 3).join('\n'), seed: 7, bg: 'grid', anim: 'none', lanim: 'none', wobble: 'off', speed: 1, lw: 100, preset: preset });
+    // The animated ones have more stars, so there is more to sparkle.
+    if (moving) { style.anim = MOVES[preset] || 'hop'; style.sparks = 'many'; }
+    return style;
+  };
+  // An animated sticker is sent as a GIF of one turn of its movement.
+  var gifOf = function (style) {
+    var turn = skLoop(style), count = Math.max(8, Math.round(turn * 15)), c = el('canvas'), gif = GIFENC.GIFEncoder(), i = 0;
+    var frame = function () {
+      var drawn = new Image();
+      drawn.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(skSvg(style, true, i * turn / count));
+      return drawn.decode().catch(function () {}).then(function () {
+        // The lettering font inside the picture needs a moment the first time.
+        return i ? null : new Promise(function (ok) { setTimeout(ok, 150); });
+      }).then(function () {
+        if (!i) { c.width = 360; c.height = Math.max(1, Math.round(360 * (drawn.height || 1) / (drawn.width || 1))); }
+        var pen = c.getContext('2d', { willReadFrequently: true });
+        pen.clearRect(0, 0, c.width, c.height);
+        pen.drawImage(drawn, 0, 0, c.width, c.height);
+        var dots = pen.getImageData(0, 0, c.width, c.height).data;
+        var colours = GIFENC.quantize(dots, 256, { format: 'rgba4444', oneBitAlpha: true });
+        var clear = colours.findIndex(function (p) { return p[3] === 0; });
+        gif.writeFrame(GIFENC.applyPalette(dots, colours, 'rgba4444'), c.width, c.height, { palette: colours, delay: turn * 1000 / count, transparent: clear >= 0, transparentIndex: Math.max(0, clear), dispose: clear >= 0 ? 2 : -1 });
+        if (++i < count) return frame();
+        gif.finish();
+        return new Blob([gif.bytes()], { type: 'image/gif' });
+      });
+    };
+    return frame();
+  };
+
   // The + beside the reactions: every emoji there is.
   function allEmoji(msg) {
     var shade = el('div', 'cm-all'), sheet = el('div'), body = el('div', 'cm-pickbody');
     var shut = function () { shade.remove(); };
     var lately = recent().filter(function (s) { return s.indexOf('logo:') !== 0; });
-    (lately.length ? [{ name: 'Recent', list: lately }] : []).concat(emojiSet()).forEach(function (g) {
-      var grid = el('div', 'cm-pickgrid');
-      g.list.forEach(function (s) { var b = el('button', '', s); b.type = 'button'; b.dataset.emoji = s; grid.append(b); });
-      body.append(el('h4', '', g.name), grid);
-    });
+    var all = emojiPages((lately.length ? [{ name: 'Recent', list: lately }] : []).concat(emojiSet()));
+    body.append(all.strip, all.bar);
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Choose a reaction');
     sheet.append(body); shade.append(sheet); document.body.append(shade);
     shade.addEventListener('click', function (e) {
@@ -1582,13 +1709,36 @@ document.addEventListener('DOMContentLoaded', function () {
     var show = function () {
       tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
       body.textContent = '';
+      clearInterval(ticking);
       if (tab === 'emoji') {
         var lately = recent().filter(function (s) { return s.indexOf('logo:') !== 0; });
-        (lately.length ? [{ name: 'Recent', list: lately }] : []).concat(emojiSet()).forEach(function (g) {
-          var grid = el('div', 'cm-pickgrid');
-          g.list.forEach(function (s) { var b = el('button', '', s); b.type = 'button'; b.dataset.emoji = s; grid.append(b); });
-          body.append(el('h4', '', g.name), grid);
-        });
+        var groups = (lately.length ? [{ name: 'Recent', list: lately }] : []).concat(emojiSet());
+        var search = el('input', 'cm-search'), found = el('div', 'cm-found'), all = emojiPages(groups);
+        search.type = 'search'; search.value = sought;
+        search.placeholder = 'Search emoji'; search.setAttribute('aria-label', 'Search emoji');
+        var fill = function () {
+          found.textContent = '';
+          var wanted = sought.trim();
+          foot.hidden = all.strip.hidden = !!wanted;
+          found.hidden = !wanted;
+          if (!wanted) return;
+          var list = window.emojiFind([].concat.apply([], groups.map(function (g) { return g.list; })), wanted);
+          pour(found, [{ list: list }]);
+          if (!list.length) found.append(el('p', 'cm-none', 'No emoji found'));
+        };
+        search.addEventListener('input', function () { sought = search.value; found.scrollTop = 0; fill(); });
+        search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+        // Under the pages: back to the keyboard, the categories, and delete.
+        var foot = el('div', 'cm-emfoot'), abc = el('button', 'cm-emabc', 'ABC'), wipe = el('button', 'cm-emdel');
+        abc.type = wipe.type = 'button';
+        abc.setAttribute('aria-label', 'Show the keyboard');
+        abc.addEventListener('click', function () { var ed = box.querySelector('[data-ch-ed]'); window.chatPanelClose(); ed.focus(); });
+        wipe.setAttribute('aria-label', 'Delete');
+        wipe.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12v14H8l-5.500-7zM11 9l6 6M17 9l-6 6"/></svg>';
+        wipe.addEventListener('click', function () { erase(box); });
+        foot.append(abc, all.bar, wipe);
+        body.append(search, all.strip, found, foot);
+        fill();
         return;
       }
       var row = el('div', 'cm-pickstickers');
@@ -1598,22 +1748,46 @@ document.addEventListener('DOMContentLoaded', function () {
         img.src = src; img.alt = '';
         if (backing) b.style.background = backing;
         b.append(img);
-        b.addEventListener('click', function () { picking = null; panel.remove(); sendSticker(id, src, backing); });
+        b.addEventListener('click', function () { window.chatPanelClose(); sendSticker(id, src, backing); });
         row.append(b);
       };
       var svgSrc = function (text) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text); };
       var makerHere = typeof skSvg === 'function' && typeof SK_PRESETS === 'object';
       // Words lettered like the site's own stickers.
-      var lettered = function (text, preset) {
-        return svgSrc(skSvg(Object.assign({}, SK, SK_PRESETS[preset], { text: text, seed: 7, bg: 'grid', anim: 'none', lanim: 'none', wobble: 'off', lw: 100, preset: preset }), true));
-      };
+      var lettered = function (text, preset) { return svgSrc(skSvg(look(text, preset), true)); };
       if (tab === 'make' && makerHere) {
-        var field = el('input');
+        var field = el('input'), modes = el('div', 'cm-motion');
         field.type = 'text'; field.maxLength = 24; field.value = words;
         field.placeholder = 'Type your sticker'; field.setAttribute('aria-label', 'Words for your sticker');
-        field.addEventListener('change', function () { words = field.value.trim(); show(); });
-        body.append(field);
-        Object.keys(SK_PRESETS).forEach(function (p) { add(lettered(words || 'Hello', p), SK_PRESETS[p].n + ' sticker'); });
+        var canMove = typeof GIFENC === 'object';
+        // Drawn straight onto the screen, so the styles follow each letter as it is typed.
+        var previews = function () {
+          var t = moving && canMove ? performance.now() / 1000 : undefined;
+          row.querySelectorAll('button').forEach(function (b) { b.innerHTML = skSvg(look(words || 'Hello', b.dataset.look, t !== undefined), false, t); });
+        };
+        Object.keys(SK_PRESETS).forEach(function (p) {
+          var b = el('button');
+          b.type = 'button'; b.dataset.look = p; b.setAttribute('aria-label', SK_PRESETS[p].n + (moving ? ' animated sticker' : ' sticker')); b.title = SK_PRESETS[p].n;
+          b.addEventListener('click', function () {
+            var style = look(words || 'Hello', p, moving && canMove);
+            window.chatPanelClose();
+            if (!(moving && canMove)) return sendSticker(id, svgSrc(skSvg(style, true)));
+            gifOf(style).then(function (blob) { post(id, [{ file: new File([blob], 'sticker.gif', { type: 'image/gif' }), caption: '' }]); });
+          });
+          row.append(b);
+        });
+        field.addEventListener('input', function () { words = field.value.trim(); previews(); });
+        field.addEventListener('keydown', function (e) { if (e.key === 'Enter') field.blur(); });
+        if (canMove) [[false, 'Still'], [true, 'Animated']].forEach(function (m) {
+          var b = el('button', '', m[1]);
+          b.type = 'button'; b.setAttribute('aria-pressed', String(moving === m[0]));
+          b.addEventListener('click', function () { moving = m[0]; show(); });
+          modes.append(b);
+        });
+        body.append(field, modes, row);
+        previews();
+        if (moving && canMove) ticking = setInterval(function () { if (row.isConnected) previews(); else clearInterval(ticking); }, 70);
+        return;
       }
       if (tab === 'shapes') {
         var dots = el('div', 'cm-pickdots');
@@ -1657,19 +1831,18 @@ document.addEventListener('DOMContentLoaded', function () {
       if (hit) { used(hit.dataset.emoji); type(box, hit.dataset.emoji); }
     });
     panel.append(tabs, body);
-    box.prepend(panel);
     wantEmojiFont();
     show();
+    return panel;
   }
-  function smiley(att, id) {
+  // chat-panel.js decides when it is open and where it sits.
+  window.chatPicker = picker;
+  function smiley(att) {
     var b = el('button', 'cx-mic cm-smile');
     b.type = 'button'; b.title = 'Emoji and stickers'; b.setAttribute('aria-label', 'Emoji and stickers');
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3 7 0M9 9.500h.010M15 9.500h.010"/></svg>';
-    b.addEventListener('click', function () {
-      var box = att.closest('.ch-comp'), open = box.querySelector('.cm-pick');
-      picking = open ? null : id;
-      if (open) open.remove(); else picker(box, id);
-    });
+    b.setAttribute('data-ch-smile', '');
+    b.setAttribute('aria-expanded', 'false');
     att.after(b);
   }
 
@@ -1680,9 +1853,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var id = Number(att.closest('[data-ch-comp]').dataset.chComp.slice(1));
       var b = button('cx-mic', 'camera', 'Camera', function () { start(id, 'camera'); });
       att.after(b);
-      smiley(att, id);
-      // The chat redraws as messages arrive; an open panel comes back with it.
-      if (picking === id) picker(att.closest('.ch-comp'), id);
+      smiley(att);
     });
     root.querySelectorAll('.cx-clip:not([data-cm])').forEach(function (clip) {
       clip.dataset.cm = '1';
@@ -1696,11 +1867,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (/^Play Video note /.test(label)) clip.classList.add('cm-note');
     });
   }
-  var due = false;
-  new MutationObserver(function () {
-    if (due) return;
-    due = true;
-    requestAnimationFrame(function () { due = false; dress(); });
-  }).observe(root, { childList: true, subtree: true });
+  // Straight away, so the buttons in the message box never blink when the chat redraws.
+  new MutationObserver(dress).observe(root, { childList: true, subtree: true });
   dress();
 });

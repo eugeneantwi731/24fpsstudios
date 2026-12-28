@@ -106,6 +106,41 @@ export function overseerView(stored: Row[], autos: Row[], log: Row[], nameOf: (k
   }).sort((a, b) => b.last - a.last);
 }
 
+/** Every report in one chat room, with who it is about. */
+export function overseerReports(reports: Row[], off: string[], convs: Row[], nameOf: (key: string) => string, room: string) {
+  return reports.map((r) => {
+    const from = String(convs.find((c) => c.id === r.conv)?.msgs.find((m: Row) => m.id === r.msg)?.from ?? '');
+    return {
+      room, id: r.id as number, conv: r.conv as number, msg: r.msg as number, ts: r.ts as number, note: String(r.note ?? ''), state: String(r.state),
+      by: nameOf(r.by), about: from ? nameOf(from) : 'Someone',
+      canOff: !!from && canTurnOff(room, from), isOff: off.includes(from),
+    };
+  });
+}
+
+// Staff are filed under their name in Crew, and everyone in the admin chat is staff.
+const canTurnOff = (room: string, key: string) => room === 'crew' && !key.startsWith('s:');
+
+/** The Super admin handles a report: dismiss it, open it again, remove the message, or turn chat off or on. */
+export async function overseerReport(db: any, room: Room, op: { report: number; do: string }, actor: { key: string; name: string }, autoIds: number[], now = Date.now()): Promise<{ ok: true } | { ok: false; error: string }> {
+  const no = { ok: false as const, error: 'That cannot be done for this one.' };
+  const report: Row | undefined = ((await readRow(db, `chatctl:${room}`)) as Row | undefined)?.reports?.find((r: Row) => r.id === op.report);
+  if (!report || !['dismiss', 'open', 'remove', 'off', 'on'].includes(op.do)) return no;
+  const chat = (await readRow(db, `chat:${room}:${report.conv}`)) as Row | undefined;
+  const from = String(chat?.msgs?.find((m: Row) => m.id === report.msg)?.from ?? '');
+  if (op.do === 'remove') {
+    const done = await overseerAct(db, room, { act: 'delete', conv: report.conv, msg: report.msg }, actor, autoIds, now);
+    if (!done.ok) return done;
+  } else if ((op.do === 'off' || op.do === 'on') && !(from && canTurnOff(room, from))) return no;
+  const state = ({ dismiss: 'dismissed', open: 'open', remove: 'removed', off: 'off' } as Row)[op.do];
+  await changeRow(db, `chatctl:${room}`, (stored: Row) => {
+    const off: string[] = (stored.off ?? []).filter((k: string) => (op.do !== 'on' && op.do !== 'off') || k !== from);
+    return { ...stored, off: op.do === 'off' ? [...off, from] : off, reports: stored.reports.map((r: Row) => (r.id === op.report && state ? { ...r, state } : r)) };
+  });
+  await bump(db, room);
+  return { ok: true };
+}
+
 export interface Act { act: 'delete' | 'restore' | 'version'; conv: number; msg?: number; version?: number; person?: string }
 
 /** The Super admin deletes or puts back a chat, or a message for one person or for everyone. */

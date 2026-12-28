@@ -46,6 +46,18 @@ describe('one-to-one calls', () => {
     expect((await lines()).map((m: any) => [m.text, m.read])).toEqual([['Missed voice call', ['m1']], ['Voice call · declined', ['m1']]]);
   });
 
+  it('leaves nothing behind when the caller cancels straight away', async () => {
+    const { call, lines } = await setup();
+    const first = await call('m1', { do: 'start', conv: 20 });
+    await call('m1', { do: 'end', id: first.id }, T + 2000);
+    expect((await call('m2', { do: 'poll' }, T + 2500)).ringing).toBeNull();
+    expect(await lines()).toEqual([]);
+    // One left ringing for a while was a real call.
+    const second = await call('m1', { do: 'start', conv: 20 }, T + 10_000);
+    await call('m1', { do: 'end', id: second.id }, T + 20_000);
+    expect((await lines()).map((m: any) => m.text)).toEqual(['Missed voice call']);
+  });
+
   it('lets one device answer and keeps everyone else out', async () => {
     const { call } = await setup();
     const { id } = await call('m1', { do: 'start', conv: 20 });
@@ -192,5 +204,43 @@ describe('send buttons', () => {
     const out = sendIcons('<button class="btn2 pink" data-fb="send">Send</button><button>Send all</button>');
     expect(out).toContain('data-fb="send" aria-label="Send" title="Send"><svg');
     expect(out).toContain('<button>Send all</button>');
+  });
+});
+
+describe('meetings', () => {
+  const list = async (call: any, who: string, at: number) => (await call(who, { do: 'poll', log: true }, at)).meetings;
+
+  it('keeps the name it was given', async () => {
+    const { call } = await setup();
+    const { id } = await call('m1', { do: 'start', conv: 0, to: ['m2'], title: '  Edit review  ' });
+    expect((await call('m2', { do: 'poll' })).ringing).toMatchObject({ title: 'Edit review' });
+    await call('m1', { do: 'end', id }, T + 20_000);
+    expect(await list(call, 'm1', T + 21_000)).toMatchObject([{ title: 'Edit review' }]);
+  });
+
+  it('rings the people picked and is logged with how many joined', async () => {
+    const { call } = await setup();
+    const { id, notify } = await call('m1', { do: 'start', conv: 0, video: true, to: ['m2', 'm3', 'm1', 'nonsense'] });
+    expect(notify).toEqual(['m2', 'm3']);
+    expect((await call('m2', { do: 'poll' })).ringing).toMatchObject({ id, by: 'm1', title: 'Meeting' });
+    await call('m2', { do: 'join', id }, T + 1000);
+    await call('m2', { do: 'end', id }, T + 11_000);
+    await call('m1', { do: 'end', id }, T + 11_000);
+    expect(await list(call, 'm1', T + 12_000)).toMatchObject([{ id, by: 'm1', video: true, count: 2, joined: true, ms: 10_000 }]);
+    // Someone rung who did not join sees it as missed; a stranger sees nothing.
+    expect(await list(call, 'm3', T + 12_000)).toMatchObject([{ count: 2, joined: false }]);
+    expect(await list(call, 'm4', T + 12_000)).toEqual([]);
+  });
+
+  it('can be taken off one person\'s log, and a slip is never logged', async () => {
+    const { call } = await setup();
+    const slip = await call('m1', { do: 'start', conv: 0 });
+    await call('m1', { do: 'end', id: slip.id }, T + 2000);
+    expect(await list(call, 'm1', T + 3000)).toEqual([]);
+    const real = await call('m1', { do: 'start', conv: 0, to: ['m2'] }, T + 10_000);
+    await call('m1', { do: 'end', id: real.id }, T + 30_000);
+    await call('m1', { do: 'hide', ids: [real.id] }, T + 31_000);
+    expect(await list(call, 'm1', T + 32_000)).toEqual([]);
+    expect(await list(call, 'm2', T + 32_000)).toHaveLength(1);
   });
 });

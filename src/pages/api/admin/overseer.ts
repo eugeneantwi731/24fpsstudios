@@ -4,7 +4,7 @@ import { changeRow, readRow } from '../../../lib/admin/access';
 import { listAccounts } from '../../../lib/crew/accounts';
 import { chatKeys, storedConvs, type Room } from '../../../lib/crew/chat';
 import { adminAutos, chatKey, crewAutos } from '../../../lib/crew/chat-room';
-import { overseerAct, overseerView } from '../../../lib/crew/overseer';
+import { overseerAct, overseerReport, overseerReports, overseerView } from '../../../lib/crew/overseer';
 import { serveFile } from '../../../lib/crew/serve';
 
 export const prerender = false;
@@ -41,7 +41,7 @@ async function read(db: any, room: Room) {
       ...accounts.filter((a) => !a.memberId).map((a) => ({ uid: a.id, name: `${a.first} ${a.last}`.trim(), cat: a.cat, staff: staff(a.email) })),
     ];
     for (const p of people) names.set(chatKey(p), p.name);
-    for (const m of members) photos.set(chatKey({ uid: m.id, name: m.name, cat: m.category, staff: staff(m.email) }), admins.find((u: any) => u.photo_url && same(u.email, m.email))?.photo_url || m.photo_url || '');
+    for (const m of members) photos.set(chatKey({ uid: m.id, name: m.name, cat: m.category, staff: staff(m.email) }), m.photo_url || '');
     // Staff write under their name.
     for (const u of admins) photos.set(`s:${u.name || u.username}`, face(u));
     everyone = people.map(chatKey);
@@ -51,12 +51,13 @@ async function read(db: any, room: Room) {
   const nameOf = (key: string) => names.get(key) ?? (key.startsWith('s:') ? key.slice(2) : 'Someone who has left');
   const stored = await storedConvs(db, room);
   const log: any[] = (await readRow(db, `chatlog:${room}`)) ?? [];
-  const reports: any[] = ((await readRow(db, `chatctl:${room}`)) as any)?.reports ?? [];
+  const ctl: any = (await readRow(db, `chatctl:${room}`)) ?? {};
+  const reports: any[] = ctl.reports ?? [], off: string[] = ctl.off ?? [];
   const photoOf = (key: string) => photos.get(key) ?? '';
   // What each person has taken off their own screens.
   const mine = `chatme:${room}:`;
   const own: Record<string, any> = Object.fromEntries((await rows(db.from('admin_store').select('key, data'))).filter((r: any) => String(r.key).startsWith(mine)).map((r: any) => [r.key.slice(mine.length), r.data]));
-  return { stored, autos, log, nameOf, reports, photoOf, own, everyone };
+  return { stored, autos, log, nameOf, reports, off, photoOf, own, everyone };
 }
 
 /** Who the Super admin is in each chat: Crew files staff under their name, the admin chat under their account. */
@@ -91,7 +92,10 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   if (!await isOn(db)) return jsonError(403, OFF);
   const room: Room = op.room === 'admin' ? 'admin' : 'crew';
   const { autos } = await read(db, room);
-  const done = await overseerAct(db, room, { act: op.act, conv: op.conv, msg: op.msg, version: op.version, person: typeof op.person === 'string' ? op.person : undefined }, await actorIn(db, auth.admin.id, room), autos.map((a) => a.id));
+  const actor = await actorIn(db, auth.admin.id, room), autoIds = autos.map((a) => a.id);
+  const done = op.act === 'report'
+    ? await overseerReport(db, room, { report: op.report, do: op.do }, actor, autoIds)
+    : await overseerAct(db, room, { act: op.act, conv: op.conv, msg: op.msg, version: op.version, person: typeof op.person === 'string' ? op.person : undefined }, actor, autoIds);
   return done.ok ? ok() : jsonError(400, done.error);
 };
 
@@ -109,12 +113,14 @@ export const GET: APIRoute = async ({ request, cookies, locals, url }) => {
     return serveFile((locals as any).runtime?.env?.PRIVATE, file, request);
   }
 
-  const convs = [];
+  const convs = [], told = [];
   for (const room of ['crew', 'admin'] as const) {
-    const { stored, autos, log, nameOf, reports, photoOf, own, everyone } = await read(db, room);
-    convs.push(...overseerView(stored, autos, log, nameOf, room, reports, photoOf, own, everyone));
+    const { stored, autos, log, nameOf, reports, off, photoOf, own, everyone } = await read(db, room);
+    const seen = overseerView(stored, autos, log, nameOf, room, reports, photoOf, own, everyone);
+    convs.push(...seen);
+    told.push(...overseerReports(reports, off, seen, nameOf, room));
   }
-  return new Response(JSON.stringify({ convs: convs.sort((a, b) => b.last - a.last) }), {
+  return new Response(JSON.stringify({ convs: convs.sort((a, b) => b.last - a.last), reports: told.sort((a, b) => b.ts - a.ts) }), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
 };

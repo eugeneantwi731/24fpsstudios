@@ -1197,3 +1197,7 @@ a.l-btn{display:block;text-align:center}
 .l-google svg{width:20px;height:20px;flex:none}
 .l-or{display:flex;align-items:center;gap:12px;margin:18px 0 16px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6B6773}
 .l-or::before,.l-or::after{content:"";flex:1;height:1px;background:var(--line)}
+/* Ticks are circles. */
+input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input){-webkit-appearance:none;appearance:none;width:20px;height:20px;flex:none;border:2px solid #C9C5D1;border-radius:50%;background:#fff center/12px no-repeat;cursor:pointer}
+input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input):checked{border-color:#E9295D;background-color:#E9295D;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500'/%3E%3C/svg%3E")}
+input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input):indeterminate{border-color:#E9295D;background:#E9295D linear-gradient(#fff,#fff) center/10px 3px no-repeat}

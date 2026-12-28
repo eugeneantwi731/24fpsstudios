@@ -110,13 +110,15 @@
       '.ring-face>*{display:grid;place-items:center;position:relative;overflow:hidden;width:112px!important;height:112px!important;border-radius:50%;font-size:40px!important;font-weight:600}.ring-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ring-face .ch-dot{display:none}.ringing h2{margin:18px 0 6px;font-size:28px;font-weight:700;color:#fff;text-align:center}.ringing>p{margin:0;font-size:15px;font-weight:500;color:#c4c7c5}' +
       '.ring-who{width:min(360px,100%);margin-top:18px;overflow:auto;min-height:0}.ring-who div{display:flex;align-items:center;gap:14px;padding:9px 6px;font-size:15px;font-weight:600}.ring-who .ini{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;font-size:13px;flex:none}.ring-who img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ring-who b{flex:1;min-width:0;font-weight:600}.ring-who u{width:9px;height:9px;border-radius:50%;background:#3FD3D5}' +
       '.ring-foot{margin-top:auto;width:min(340px,100%);display:grid;gap:26px}.ring-msg{justify-self:center;display:grid;justify-items:center;gap:6px;border:0;background:none;color:#e3e3e3;font-size:12.5px;font-weight:600}.ring-acts{display:flex;justify-content:space-between;padding:0 18px}.ring-acts button{display:grid;justify-items:center;gap:10px;border:0;background:none;color:#fff;font-size:13px;font-weight:600}.ring-acts i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%}.ring-acts svg{width:30px;height:30px}.ring-acts .red i{background:#E9295D}.ring-acts .green i{background:#3FD3D5;color:#1A1A1A}' +
+      // calling out: the face pulses until they answer, and the way out sits where a thumb is
+      '.call.waiting .ring-kind{font-size:13px;font-weight:700;color:#c4c7c5;margin-bottom:34px}.call.waiting .ring-face{border-radius:50%;animation:call-pulse 1.8s ease-out infinite}.call.waiting .ring-face>*{width:132px!important;height:132px!important;font-size:46px!important}.call.waiting h2{margin-top:30px}.call.waiting .ring-foot{display:flex;justify-content:center}.call.waiting .ring-cancel{min-width:180px;height:48px;padding:0 32px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font:800 15px Raleway,sans-serif;cursor:pointer}.call.waiting .ring-cancel:hover{background:rgba(255,255,255,.18)}@keyframes call-pulse{from{box-shadow:0 0 0 0 rgba(233,41,93,.55)}to{box-shadow:0 0 0 30px rgba(233,41,93,0)}}@media (prefers-reduced-motion:reduce){.call.waiting .ring-face{animation:none}}' +
       // the Calls list
       '.calls-panel{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end}.calls-box{width:min(420px,100%);height:100%;overflow:auto;background:#fff;color:#111;font-family:inherit;padding:max(14px,env(safe-area-inset-top)) 8px 20px;box-sizing:border-box}.calls-box header{display:flex;align-items:center;justify-content:space-between;padding:4px 12px 10px}.calls-box h2{margin:0;font-size:22px;font-weight:800}.calls-box button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}' +
       // Calls list: a round close button, New meeting as a card, and a proper empty state.
       '.calls-box header{padding:6px 8px 14px 12px}.calls-box h2{font-size:26px}.calls-box header button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#F4F2F6;font-size:16px;font-weight:800;line-height:1}' +
       '.calls-box .calls-new{margin-bottom:6px;padding:14px;border-radius:18px;background:#FFF1F5}.calls-box .calls-new:hover{background:#FFE3EC}.calls-new .t b{color:#1A1A1A}.calls-h{text-align:left;margin:16px 12px 4px;font-size:13px;font-weight:800;color:#667781}' +
       '.calls-box.calls-inline{width:auto;height:auto;overflow:visible;padding:0;background:none}.calls-none{display:grid;justify-items:center;gap:6px;padding:56px 24px;text-align:center}.calls-none i{display:grid;place-items:center;width:72px;height:72px;margin-bottom:8px;border-radius:50%;background:#FFF1F5;color:var(--pink,#E9295D)}.calls-none svg{width:32px;height:32px}.calls-none b{font-size:17px;font-weight:800}.calls-none span{font-size:13.5px;font-weight:600;color:#667781;max-width:240px}' +
-      '.calls-row{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:14px;text-align:left}.calls-row.on{background:#FFF1F5}.calls-row .ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;font-size:14px;font-weight:800;flex:none}.calls-row .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.calls-row .ch-dot{display:none}.calls-row .t{flex:1;min-width:0;display:grid;gap:2px}.calls-row .t b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calls-row .t small{font-size:12.5px;font-weight:600;color:#667781}.calls-row .t small.missed{color:#C41E4A}.calls-row.on .t b,.calls-row.on .t small{color:#A8173F}.calls-go{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--pink,#E9295D)!important;flex:none}.calls-row.on .calls-go{background:var(--pink,#E9295D)!important;color:#fff!important}' +
+      '.meet-pick{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:16px;background:rgba(26,26,26,.55)}.meet-pick>div{display:flex;flex-direction:column;gap:12px;width:min(400px,100%);max-height:min(600px,100%);padding:20px;border-radius:20px;background:#fff;color:#1A1A1A}.meet-pick h3{margin:0;font-size:18px}.meet-pick input{height:42px;flex:none;padding:0 16px;border:0;border-radius:999px;box-shadow:0 0 0 1px #DDD9E3;font:600 14px Raleway,sans-serif;outline:0}.meet-list{display:flex;flex-direction:column;gap:2px;overflow-y:auto;min-height:120px}.meet-list button{display:flex;align-items:center;gap:12px;flex:none;padding:8px 10px;border:0;border-radius:12px;background:none;font:800 14px Raleway,sans-serif;text-align:left;cursor:pointer;color:inherit}.meet-list button[aria-pressed="true"]{background:#FFF1F5}.meet-list .ini{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;overflow:hidden}.meet-list .ini img{width:100%;height:100%;object-fit:cover}.meet-list span:not(.ini){flex:1;min-width:0}.meet-list i{position:relative;width:22px;height:22px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 2px #C9C5D1}.meet-list [aria-pressed="true"] i{background:#E9295D;box-shadow:none}.meet-list [aria-pressed="true"] i::after{content:"";position:absolute;left:8px;top:4px;width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.meet-acts{display:flex;justify-content:flex-end;gap:8px}.meet-acts button{height:42px;padding:0 20px;border:0;border-radius:999px;font:800 14px Raleway,sans-serif;cursor:pointer}.meet-no{background:#F1EFF4;color:#1A1A1A}.meet-go{background:#E9295D;color:#fff}.calls-row[data-meet-again],.calls-row[data-log],.calls-row[data-join]{cursor:pointer}.calls-row{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:14px;text-align:left}.calls-row.on{background:#FFF1F5}.calls-row .ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;font-size:14px;font-weight:800;flex:none}.calls-row .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.calls-row .ch-dot{display:none}.calls-row .t{flex:1;min-width:0;display:grid;gap:2px}.calls-row .t b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calls-row .t small{font-size:12.5px;font-weight:600;color:#667781}.calls-row .t small.missed{color:#C41E4A}.calls-row.on .t b,.calls-row.on .t small{color:#A8173F}.calls-go{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--pink,#E9295D)!important;flex:none}.calls-row.on .calls-go{background:var(--pink,#E9295D)!important;color:#fff!important}' +
       // menus and panels
       '.call-sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;z-index:6;max-width:440px;max-height:70%;overflow:auto;padding:10px 10px max(14px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#2b2a2f;box-shadow:0 -10px 40px rgba(0,0,0,.5)}.call.wide .call-sheet{bottom:88px;border-radius:18px}.call.wide .call-sheet.side{left:auto;right:16px;top:16px;bottom:88px;max-height:none;width:340px;margin:0}' +
       '.call-sheet>button,.call-who-row{display:flex;align-items:center;gap:16px;width:100%;padding:12px;border:0;border-radius:12px;background:none;color:#e3e3e3;font-size:14.5px;font-weight:600;text-align:left}.call-sheet>button:hover,button.call-who-row:hover{background:rgba(255,255,255,.08)}' +
@@ -130,6 +132,7 @@
       '.call.lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:14px;padding:max(16px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto}.lobby>*{flex:none}' +
       // The camera preview gives up height first, so the buttons under it are always in reach.
       '.lobby .tile{position:relative;width:min(560px,100%);height:min(420px,52vh);flex:0 1 auto;min-height:110px;border-radius:16px}.lobby .tile .tile-pic>*{width:72px!important;height:72px!important;font-size:28px!important}.lobby .call-bar{position:static;background:none;padding:0;gap:28px}.lobby .call-bar::before{display:none}.lobby h2{margin:0;font-size:24px;font-weight:700;text-align:center;color:#fff}.lobby p{margin:0;font-size:14px;font-weight:500;color:#c4c7c5;text-align:center}' +
+      '.lobby .meet-set{display:flex;flex-direction:column;gap:10px;width:min(360px,100%)}.meet-set input{height:44px;padding:0 18px;border:0;border-radius:999px;background:#2b2a2e;color:#fff;font:600 14px Raleway,sans-serif;text-align:center;outline:0}.meet-set input:focus{box-shadow:0 0 0 2px #3FD3D5}.meet-add{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border:1px solid #4a484f;border-radius:999px;background:none;color:#fff;font:800 14px Raleway,sans-serif;cursor:pointer}.meet-add svg{width:18px;height:18px}' +
       '.call-go{border:0;border-radius:99px;padding:13px 32px;background:#E9295D;color:#fff;font-size:15px;font-weight:700}.call-text{border:0;background:none;color:#3FD3D5;font-size:14px;font-weight:700;padding:8px}' +
       // shrunk, to carry on chatting
       '.call.mini{inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 18px;border-radius:99px;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer}' +
@@ -149,7 +152,9 @@
       bar.style.left = open ? r.left + 8 + 'px' : ''; bar.style.right = open ? 'auto' : '';
       bar.style.width = open ? r.width - 16 + 'px' : '';
       var tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tb')) || 62;
-      bar.style.top = open ? Math.max(tb + 6, r.top + 8) + 'px' : '';
+      // While typing the chat covers the top bar, so the call moves up with it.
+      var floor = document.documentElement.classList.contains('ch-kbd') ? 6 : tb + 6;
+      bar.style.top = open ? Math.max(floor, r.top + 8) + 'px' : '';
     };
     setInterval(dock, 250);
     addEventListener('scroll', dock, true);
@@ -254,8 +259,7 @@
       [c.audio, c.cam, c.screen].forEach(function (t) { if (t) t.stop(); });
       if (c.lock) c.lock.release().catch(function () {});
       if (!message) { c.box.remove(); return; }
-      c.box.className = 'call lobby';
-      c.box.innerHTML = '<h2>' + esc(callName(c.info)) + '</h2><p role="status">' + esc(message) + '</p>';
+      waiting(c, message);
       setTimeout(function () { c.box.remove(); }, 1800);
     }
 
@@ -343,7 +347,7 @@
     function begin(c) {
       var tries = 0;
       var go = function () {
-        post({ do: 'start', conv: c.info.conv, video: c.video }).then(function (res) {
+        post({ do: 'start', conv: c.info.conv, video: c.video, to: c.info.to, title: c.info.title }).then(function (res) {
           if (now !== c) { if (res.id && !res.join) post({ do: 'end', id: res.id }); return; }
           if (!res.ok) {
             // A chat opened a moment ago may not have reached the server yet.
@@ -354,6 +358,8 @@
           if (res.join) { join(c); return; }
           enter(c, res.ice, res.sfu);
           if (c.info.dm) c.ring = ringer(false);
+          // A meeting nobody was rung for needs its link straight away.
+          if (c.info.to && !c.info.to.length) details(c);
         });
       };
       go();
@@ -368,10 +374,22 @@
       start(info);
     }
 
+    /** The screen before a call begins: who it is, what is happening, and one way out. */
+    function waiting(c, words, cancel) {
+      var info = c.info, other = info.dm ? person(otherIn(info.conv) || info.by) : null, name = callName(info);
+      var face = other ? other.pic || '' : '<span class="ini c-purple">' + esc((name || '?')[0]) + '</span>';
+      c.box.className = 'call lobby ringing waiting';
+      c.box.innerHTML = '<div class="ring-bg"></div><small class="ring-kind">24FPS ' + (info.video ? 'video call' : 'voice call') + '</small><div class="ring-face">' + face + '</div><h2></h2><p role="status"></p>' +
+        (cancel ? '<div class="ring-foot"><button type="button" class="ring-cancel" data-act="cancel">Cancel</button></div>' : '');
+      var photo = /<img[^>]+src="([^"]+)"/.exec(face);
+      if (photo) c.box.querySelector('.ring-bg').style.backgroundImage = 'url("' + photo[1].replace(/&amp;/g, '&') + '")';
+      c.box.querySelector('h2').textContent = name;
+      c.box.querySelector('p').textContent = words;
+    }
+
     function start(info) {
       var c = newCall(info);
-      c.box.className = 'call lobby';
-      c.box.innerHTML = '<h2>' + esc(callName(info)) + '</h2><p role="status">Starting…</p><button type="button" class="call-text" data-act="cancel">Cancel</button>';
+      waiting(c, 'Calling…', true);
       withMedia(c, function () { begin(c); });
     }
 
@@ -384,8 +402,7 @@
         var info = { id: id, conv: res.conv, video: res.video, dm: res.dm, by: res.by, title: res.title };
         if (!straight) return lobby(info, res.names);
         var c = newCall(info);
-        c.box.className = 'call lobby';
-        c.box.innerHTML = '<h2>' + esc(callName(info)) + '</h2><p role="status">Joining…</p><button type="button" class="call-text" data-act="cancel">Cancel</button>';
+        waiting(c, 'Joining…', true);
         withMedia(c, function () { join(c); });
       });
     }
@@ -988,23 +1005,107 @@
       var when = function (ts) { return new Date(ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }); };
       var past = [];
       cfg.convs.forEach(function (conv) {
-        (conv.msgs || []).forEach(function (m) { if (!m.gone && !m.img?.length && CALLED.test(m.text || '')) past.push({ conv: conv, m: m }); });
+        (conv.msgs || []).forEach(function (m) { if (!m.gone && !m.img?.length && !(conv._hid || []).includes(m.id) && CALLED.test(m.text || '')) past.push({ conv: conv, m: m }); });
       });
       past.sort(function (a, b) { return b.m.ts - a.m.ts; });
-      var row = function (conv, title, sub, subCls, video, attr, on) {
-        return '<div class="calls-row' + (on ? ' on' : '') + '">' + face(conv, title) + '<span class="t"><b>' + esc(title) + '</b><small class="' + subCls + '">' + esc(sub) + '</small></span><button type="button" class="calls-go" ' + attr + ' data-v="' + (video ? 1 : '') + '" aria-label="' + (on ? 'Join ' : 'Call ') + esc(title) + '">' + svg(video ? 'video' : 'phone') + '</button></div>';
+      var row = function (conv, title, sub, subCls, video, attr, on, log) {
+        return '<div class="calls-row' + (on ? ' on' : '') + '" ' + attr + ' data-v="' + (video ? 1 : '') + '"' + (log ? ' data-log="' + log + '"' : '') + '>' + face(conv, title) + '<span class="t"><b>' + esc(title) + '</b><small class="' + subCls + '">' + esc(sub) + '</small></span><button type="button" class="calls-go" aria-label="' + (on ? 'Join ' : 'Call ') + esc(title) + '">' + svg(video ? 'video' : 'phone') + '</button></div>';
       };
-      var html = live.map(function (l) {
+      var going = live.map(function (l) {
         var conv = convOf(l.conv), title = conv ? name(conv) : l.title || 'Meeting';
         return row(conv, title, 'Tap to join', '', l.video, 'data-join="' + esc(l.id) + '"', true);
-      }).join('') + past.slice(0, 60).map(function (x) {
+      }).join('');
+      var lines = past.slice(0, 60).map(function (x) {
         var k = cfg.callOf && cfg.callOf(x.m), missed = k ? k.dir === 'missed' : /^Missed/.test(x.m.text) && x.m.from !== ME;
         var said = k ? k.title + ' · ' + k.sub : x.m.text;
-        return row(x.conv, name(x.conv), (x.m.from === ME ? '↗ ' : '↙ ') + said + ' · ' + when(x.m.ts), missed ? 'missed' : '', /video/i.test(x.m.text), 'data-again="' + x.conv.id + '"');
-      }).join('');
-      return '<div class="calls-box calls-inline"><button type="button" class="calls-row calls-new" data-meet><span class="ini" style="background:#E9295D;color:#fff">' + svg('video') + '</span><span class="t"><b>New meeting</b><small>Start a call and share its link</small></span></button>' +
+        return { at: x.m.ts, html: row(x.conv, name(x.conv), (x.m.from === ME ? '↗ ' : '↙ ') + said + ' · ' + when(x.m.ts), missed ? 'missed' : '', /video/i.test(x.m.text), 'data-again="' + x.conv.id + '"', false, x.conv.id + ':' + x.m.id) };
+      });
+      readLog();
+      // Meetings sit among the other calls, by when they were.
+      var met = meetings.map(function (m) {
+        var missed = !m.joined && m.by !== ME, mins = m.ms < 60000 ? Math.round(m.ms / 1000) + ' s' : Math.round(m.ms / 60000) + ' min';
+        var said = (missed ? 'Missed meeting' : (m.video ? 'Video' : 'Voice') + ' meeting') + (m.count > 1 ? ' · ' + mins + ' · ' + m.count + ' people joined' : ' · Nobody joined');
+        return { at: m.at, html: row(null, m.title || 'Meeting', (m.by === ME ? '↗ ' : '↙ ') + said + ' · ' + when(m.at), missed ? 'missed' : '', m.video, 'data-meet-again="' + esc(m.id) + '"', false, 'meet:' + esc(m.id)) };
+      });
+      var html = going + lines.concat(met).sort(function (a, b) { return b.at - a.at; }).map(function (x) { return x.html; }).join('');
+      return '<div class="calls-box calls-inline"><button type="button" class="calls-row calls-new" data-meet><span class="ini" style="background:#E9295D;color:#fff">' + svg('video') + '</span><span class="t"><b>New meeting</b><small>Set it up, then start</small></span></button>' +
         (html ? '<h3 class="calls-h">Recent</h3>' + html : '<div class="calls-none"><i>' + svg('phone') + '</i><b>No calls yet</b><span>Calls you make, get or miss will show up here.</span></div>') + '</div>';
     }
+    // Meetings have no chat to be written in, so their log is asked for.
+    var meetings = [], logAsked = 0;
+    function readLog() {
+      if (Date.now() - logAsked < 5000) return;
+      logAsked = Date.now();
+      post({ do: 'poll', log: true }).then(function (res) {
+        if (!res.ok || !res.meetings || JSON.stringify(res.meetings) === JSON.stringify(meetings)) return;
+        meetings = res.meetings;
+        redrawCalls();
+      });
+    }
+
+    function redrawCalls() {
+      var box = root.querySelector('.calls-inline');
+      if (box) box.outerHTML = callsHtml();
+    }
+
+    /** A meeting is set up before anything starts: its name, camera and microphone, and who to ring. */
+    function setupMeeting(already) {
+      if (now) return;
+      var chosen = already.filter(function (k, i) { return k !== ME && already.indexOf(k) === i; });
+      lobby({ conv: 0, video: true, dm: false, by: ME, title: 'Meeting', to: chosen }, []);
+      var c = now;
+      if (!c) return;
+      var go = c.box.querySelector('[data-act="go"]');
+      var extra = el('div', 'meet-set', '<input type="text" maxlength="60" placeholder="Name this meeting" aria-label="Meeting name"><button type="button" class="meet-add">' + svg('add') + '<span></span></button>');
+      c.box.insertBefore(extra, go);
+      c.box.querySelector('h2').textContent = 'New meeting';
+      var say = function () {
+        var names = c.info.to.map(function (k) { return person(k).name.split(' ')[0]; });
+        c.box.querySelector('p').textContent = 'Check your camera and microphone. Nothing starts until you press Start.';
+        extra.querySelector('.meet-add span').textContent = !names.length ? 'Choose who to ring' : 'Ringing ' + names.slice(0, 3).join(', ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '');
+        go.textContent = 'Start meeting';
+      };
+      extra.querySelector('input').addEventListener('input', function () { c.info.title = this.value.trim() || 'Meeting'; });
+      extra.querySelector('.meet-add').addEventListener('click', function () {
+        pickPeople(c.box, c.info.to, function (picked) { c.info.to = picked; say(); });
+      });
+      say();
+    }
+
+    /** A list of people with a tick circle each. Nothing changes until Done. */
+    function pickPeople(into, already, done) {
+      var chosen = already.slice();
+      var back = el('div', 'meet-pick', '<div role="dialog" aria-modal="true" aria-label="Who to ring"><h3>Who to ring</h3><input type="search" placeholder="Search people" aria-label="Search people"><div class="meet-list"></div><div class="meet-acts"><button type="button" class="meet-no">Cancel</button><button type="button" class="meet-go">Done</button></div></div>');
+      var list = back.querySelector('.meet-list'), find = back.querySelector('input');
+      var draw = function () {
+        var q = find.value.trim().toLowerCase();
+        list.innerHTML = cfg.people.filter(function (p) { return !p.gone && p.k !== ME && !(cfg.blocked && cfg.blocked.has(p.k)) && p.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 40)
+          .map(function (p) { return '<button type="button" data-meet-who="' + esc(p.k) + '" aria-pressed="' + (chosen.indexOf(p.k) >= 0) + '">' + (p.pic || '') + '<span>' + esc(p.name) + '</span><i></i></button>'; }).join('') || '<p>Nobody found.</p>';
+      };
+      back.addEventListener('click', function (e) {
+        var who = e.target.closest('[data-meet-who]');
+        if (who) { var at = chosen.indexOf(who.dataset.meetWho); if (at < 0) chosen.push(who.dataset.meetWho); else chosen.splice(at, 1); draw(); return; }
+        if (e.target.closest('.meet-go')) { back.remove(); done(chosen); }
+        else if (e.target === back || e.target.closest('.meet-no')) back.remove();
+      });
+      find.addEventListener('input', draw);
+      into.append(back);
+      draw();
+    }
+    // Held meeting lines are taken off the log along with the others.
+    root.addEventListener('call-rows', function (e) {
+      var ids = e.detail.ids.filter(function (x) { return x.indexOf('meet:') === 0; }).map(function (x) { return x.slice(5); });
+      var del = e.detail.actions.filter(function (a) { return /^Delete/.test(a.label); })[0];
+      if (!ids.length || !del) return;
+      var rest = del.run;
+      del.run = function () {
+        rest();
+        meetings = meetings.filter(function (m) { return ids.indexOf(m.id) < 0; });
+        post({ do: 'hide', ids: ids });
+        redrawCalls();
+      };
+    });
+
     // The chat draws the Calls tab with this.
     cfg.callsHtml = callsHtml;
     root.addEventListener('click', function (e) {
@@ -1017,7 +1118,9 @@
       }
       if (now || !e.target.closest('.calls-inline')) return;
       var join = e.target.closest('[data-join]'), again = e.target.closest('[data-again]');
-      if (e.target.closest('[data-meet]')) start({ conv: 0, video: true, dm: false, by: ME, title: 'Meeting' });
+      var past = e.target.closest('[data-meet-again]');
+      if (e.target.closest('[data-meet]')) setupMeeting([]);
+      else if (past) { var was = meetings.filter(function (m) { return m.id === past.dataset.meetAgain; })[0]; if (was) setupMeeting([was.by].concat(Array.isArray(was.to) ? was.to : [])); }
       else if (join) open(join.dataset.join, true);
       else if (again) {
         var conv = cfg.convs.find(function (x) { return String(x.id) === again.dataset.again; });
@@ -1121,7 +1224,7 @@
             else if (c.incoming && (!res.ringing || res.ringing.id !== c.info.id)) stop('Missed call');
           } else if (!now && !c && res.ringing) incoming(res.ringing);
           // It was on this screen a moment ago and has just ended.
-          if (c && now !== c) refresh();
+          if (c && now !== c) { refresh(); logAsked = 0; if (root.querySelector('.calls-inline')) readLog(); }
         }
         var ms = wait();
         if (ms) soon(ms);

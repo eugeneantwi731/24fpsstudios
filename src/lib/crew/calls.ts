@@ -41,6 +41,8 @@ export interface Caller {
   find: (conv: number) => Promise<Row | undefined>;
 }
 
+/** Cancelled this soon after starting, unanswered, a call was a slip of the finger: the chat is not told. */
+const SLIP = 5_000;
 const RING = 45_000, QUIET_ALONE = 20_000, QUIET = 40_000, KEPT = 60_000;
 /** Without the SFU every browser sends its picture to every other one, so calls stay small. */
 export const FULL = 8;
@@ -54,6 +56,15 @@ const beatKey = (room: Room, id: string, k: string) => `callbeat:${room}:${id}:$
 const RINGS = 16;
 export const REACTIONS = ['👍', '❤️', '😂', '😮', '👏', '🎉'];
 const key = (room: Room) => `calls:${room}`;
+const KEY = /^(m\d+|s:.+|a:.+)$/;
+
+/** The meetings on one person's call log: those they started, joined or were rung for, newest first. */
+async function meetingsOf(db: any, room: Room, me: string): Promise<Row[]> {
+  const log: Row[] = (await readRow(db, `calllog:${room}`)) ?? [];
+  return log.filter((e) => !e.conv && (e.by === me || e.joined.includes(me) || (Array.isArray(e.to) && e.to.includes(me))) && !(e.hidden ?? []).includes(me))
+    .slice(-30).reverse()
+    .map((e) => ({ id: e.id, at: e.at, title: e.title, by: e.by, video: e.video, ms: e.ms, count: e.joined.length, joined: e.joined.includes(me), to: e.to }));
+}
 const no = (error: string) => ({ ok: false as const, error });
 
 const inCall = (c: Call) => Object.entries(c.people).filter(([, p]) => !p.left);
@@ -88,6 +99,12 @@ async function record(db: any, room: Room, c: Call) {
   // A call that dropped lasted until the side that went quiet (in a group, the last one) was heard from.
   const heard = Object.values(c.people).map((p) => p.seen);
   const until = c.why !== 'lost' ? c.end! : c.dm ? Math.min(...heard) : Math.max(...heard);
+  if (c.why === 'cancelled') return;
+  // Who called who, meetings with no chat included.
+  await changeRow(db, `calllog:${room}`, (log: Row[] | undefined) => [...(log ?? []), {
+    id: c.id, conv: c.conv, at: c.at, by: c.by, to: c.who === 'all' ? 'all' : c.who.filter((k) => k !== c.by), joined,
+    video: c.video, dm: c.dm, title: c.title, why: c.why, ms: c.on ? until - c.on : 0,
+  }].slice(-1000));
   if (!c.conv) return;
   const text = c.on ? `${Kind} · ${lasted(until - c.on)}${c.dm ? '' : ` · ${joined.length} people`}`
     : c.why === 'declined' ? `${Kind} · declined` : `Missed ${kind}`;
@@ -267,7 +284,15 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
       call: all[id] ? view(all[id], me, dev, Number(op.after) || 0, Number(op.seen) || 0) : null,
       ringing: rung ? about(rung) : null,
       live: open.filter((c) => c.conv && sees(c)).map((c) => ({ ...about(c), count: inCall(c).length })),
+      ...(op.log ? { meetings: await meetingsOf(db, room, me) } : {}),
     };
+  }
+
+  // Taking meetings off your own call log.
+  if (op.do === 'hide') {
+    const ids: unknown[] = Array.isArray(op.ids) ? op.ids : [];
+    await changeRow(db, `calllog:${room}`, (log: Row[] | undefined) => (log ?? []).map((e) => (ids.includes(e.id) ? { ...e, hidden: [...new Set([...(e.hidden ?? []), me])] } : e)));
+    return { ok: true };
   }
 
   if (op.do === 'sfu') return relay(db, env, room, me, dev, op, now);
@@ -289,7 +314,16 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
     }
     const dm = conv?.kind === 'dm';
     const members: string[] = number ? (conv!.members ?? []).filter((k: string) => k !== me && !(conv!.left ?? []).includes(k)) : [];
-    const rings = conv && !conv.all && members.length <= RINGS ? members : [];
+    // A meeting has no chat: it rings whoever was picked, apart from anyone who blocked the caller.
+    const invited: string[] = [];
+    if (!number && Array.isArray(op.to)) {
+      const off: string[] = (await readRow(db, `chatctl:${room}`))?.off ?? [];
+      for (const k of [...new Set<string>(op.to.map(String))].filter((k) => k !== me && KEY.test(k) && k.length <= 80).slice(0, RINGS)) {
+        const theirs = await readRow(db, `chatme:${room}:${k}`);
+        if (!(theirs?.blocked ?? []).includes(me) && !off.includes(k)) invited.push(k);
+      }
+    }
+    const rings = !number ? invited : conv && !conv.all && members.length <= RINGS ? members : [];
     let error = '', made = '', joined = '';
     await change(db, room, now, (all) => {
       error = ''; made = ''; joined = '';
@@ -302,8 +336,8 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
       made = crypto.randomUUID();
       const c: Call = {
         id: made, conv: number, video: !!op.video, by: me, at: now, dm,
-        title: dm ? '' : String(conv?.name ?? 'Meeting').slice(0, 60),
-        who: conv?.all ? 'all' : number ? [me, ...members] : [me],
+        title: dm ? '' : String((number ? conv?.name : String(op.title ?? '').trim()) || 'Meeting').slice(0, 60),
+        who: conv?.all ? 'all' : [me, ...(number ? members : invited)],
         ringing: Object.fromEntries(rings.filter((k) => !busy(all, k)).map((k) => [k, now])),
         people: {}, box: {}, reacts: [], seq: 0,
         ...(!dm && hasSfu(env) ? { sfu: true } : {}),
@@ -362,7 +396,7 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
     if (op.do === 'end') {
       mine.left = true; mine.hand = false; mine.screen = false;
       delete c.box[me];
-      if (c.dm || !inCall(c).length) { finish(c, c.on ? 'done' : 'missed', now); return [c]; }
+      if (c.dm || !inCall(c).length) { finish(c, c.on ? 'done' : now - c.at < SLIP ? 'cancelled' : 'missed', now); return [c]; }
       return;
     }
     if (op.do === 'signal') {
@@ -384,7 +418,7 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
     }
     if (op.do === 'invite') {
       const k = String(op.to ?? '');
-      if (!/^(m\d+|s:.+|a:.+)$/.test(k) || k.length > 80 || (c.people[k] && !c.people[k].left)) { error = 'That did not work.'; return; }
+      if (!KEY.test(k) || k.length > 80 || (c.people[k] && !c.people[k].left)) { error = 'That did not work.'; return; }
       if (busy(all, k)) { error = 'They are on another call.'; return; }
       // Adding a third person turns a one-to-one call into a group call.
       if (c.dm) { c.dm = false; c.title = 'Group call'; }

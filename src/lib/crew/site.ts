@@ -29,13 +29,10 @@ export async function siteViewer(env: any, cookies: any): Promise<SiteViewer | n
   }
 }
 
-/** The photo they set in the admin, or else the one on their Team profile. Never worth losing the header over. */
+/** The photo on their Crew profile. A photo set in the admin stays in the admin. Never worth losing the header over. */
 async function photoOf(db: any, account: { email: string; memberId: string | null }): Promise<string> {
   try {
     const email = account.email.toLowerCase();
-    const admins = (await db.from('admin_users').select('email, photo_url')).data ?? [];
-    const own = admins.find((u: any) => String(u.email ?? '').toLowerCase() === email)?.photo_url;
-    if (own) return own;
     const members = (await db.from('members').select('id, email, photo_url, deleted_at')).data ?? [];
     const live = members.filter((m: any) => !m.deleted_at);
     const mine = live.find((m: any) => m.id === account.memberId) ?? live.find((m: any) => String(m.email ?? '').toLowerCase() === email);

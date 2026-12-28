@@ -19,17 +19,21 @@
 .ch-comp .ch-tray button[data-ch-at]{font-size:0}
 .ch-comp .ch-tray button[data-ch-at]::before{content:"@";font-size:21px}
 .ch-comp .ch-tray button::after{content:attr(aria-label);font-size:11.5px;font-weight:700;line-height:1.2;text-align:center;color:#3a3740}
+/* The add menu and the emoji panel sit under the message box, as tall as the keyboard they stand in for. */
+.ch-comp .ch-under{box-sizing:border-box;height:min(var(--kb,290px),calc(var(--ch-h,100dvh) - 200px));min-height:170px;margin:8px -14px 0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:#fff}
+.ch-comp .ch-tray.ch-under{align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:18px 8px}
+@media (max-width:900px){html.ch-open .ch-wrap.show-detail .ap-detail:has(.ch-under){padding-bottom:0!important}.ch-comp .ch-under{padding-bottom:env(safe-area-inset-bottom)}}
 /* The pill is the box, so the old outline around it goes. */
 .ch-comp.cw-comp,.ch-comp.cw-comp:focus-within{box-shadow:none;background:none}
 .ch-comp .ch-tray button>span{display:grid;place-items:center}
 /* Files are picked from the add menu, so the smiley takes the paperclip's place. */
 .ch-comp .cw-cbar .ch-att{display:none}
-.ch-comp .cm-pick{margin:0 0 8px;border-radius:20px;background:#fff;box-shadow:0 6px 24px rgba(26,26,26,.14);overflow:hidden}
+.ch-comp .cm-pick{display:flex;flex-direction:column;background:#fff;overflow:hidden}
 .ch-comp .cm-picktabs{display:flex;gap:8px;padding:10px 10px 0}
 .ch-comp .cm-picktabs button{display:grid;place-items:center;width:56px;height:36px;padding:0;border:0;border-radius:99px;background:none;color:#5F5B68;cursor:pointer}
 .ch-comp .cm-picktabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ch-comp .cm-picktabs button[aria-selected="true"]{background:#FFF1F5;color:#A8173F}
-.ch-comp .cm-pickbody{height:240px;padding:8px 10px 10px;overflow-y:auto;overscroll-behavior:contain}
+.ch-comp .cm-pickbody{flex:1;min-height:0;padding:8px 10px 10px;overflow-y:auto;overscroll-behavior:contain}
 .ch-comp .cm-pickbody h4{margin:8px 2px 4px;font-size:12px;font-weight:800;color:#5F5B68}
 .ch-comp .cm-pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
 .ch-comp .cm-pickgrid button{height:40px;padding:0;border:0;border-radius:10px;background:none;font-size:25px;line-height:1;font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;cursor:pointer}
@@ -38,6 +42,9 @@
 .ch-comp .cm-pickstickers button{display:grid;place-items:center;height:92px;padding:6px;border:0;border-radius:14px;background:#FAF8FB;cursor:pointer}
 .ch-comp .cm-pickstickers img{max-width:100%;max-height:100%}
 .ch-comp .cm-pickbody input{box-sizing:border-box;width:100%;margin:0 0 8px;padding:10px 14px;border:0;border-radius:99px;background:#F4F2F6;font:inherit;font-size:14px}
+/* The search box stays at the top while its results scroll. */
+.ch-comp .cm-pickbody input.cm-search{position:sticky;top:0;z-index:1}
+.ch-comp .cm-none{margin:18px 0;text-align:center;font-size:13px;font-weight:700;color:#6B6773}
 .ch-comp .cm-picktabs img{width:30px;height:24px;object-fit:contain}
 .ch-comp .cm-pickdots{display:flex;gap:10px;margin:2px 2px 10px}
 .ch-comp .cm-pickdots button{width:28px;height:28px;padding:0;border:0;border-radius:50%;cursor:pointer}
@@ -53,10 +60,9 @@
   [data-ch-tabs].ap-tabs .ap-tab{position:relative}
   [data-ch-tabs].ap-tabs .ap-tab b{top:36px;left:50%;margin-left:6px}
 }
-/* On a phone an open chat has the screen to itself, so its header never slides under the tabs and the message box stays in view. */
+/* On a phone an open chat drops the page title. more.js sizes the chat itself, to the room above the keyboard. */
 @media (max-width:900px){
   #ch-root:has(.ch-wrap.show-detail) .lhead{display:none}
-  #ch-root .ch-wrap.show-detail .ap-detail{height:calc(100dvh - var(--tb,62px) - 24px);min-height:0;max-height:none}
 }
 /* The typing space never grows a sideways scroll bar, and a long chat name in the hint ends in dots. */
 #ch-root .ch-comp [contenteditable]{overflow-x:hidden;overflow-wrap:anywhere;min-width:0;padding-left:2px;padding-right:2px}
@@ -110,3 +116,98 @@
 .ch-b .cx-link small.cx-about{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
 .ch-b .cx-link small[hidden]{display:none}
 .cx-link em{display:block;padding:0 10px 8px;font-style:normal;font-size:11.5px;font-weight:700;color:#8E8A97}
+/* Chats held in the list: what can be done with them takes the place of the top bar. */
+.ch-pickbar{position:fixed;left:0;right:0;top:0;z-index:200;display:flex;align-items:center;gap:4px;height:var(--tb,70px);padding:env(safe-area-inset-top) 10px 0;background:#fff;box-shadow:0 2px 14px rgba(26,26,26,.14);color:#1A1A1A}
+.ch-pickbar b{margin-right:auto;padding-left:8px;font-size:19px;font-weight:800}
+.ch-pickbar button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.ch-pickbar button:hover{background:#F4F2F6}
+.ch-pickbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.calls-row[data-log]{-webkit-user-select:none;user-select:none}
+.calls-row.ch-picked,.ch-row.ch-picked,.ch-row.ch-picked:hover{background:#FFE3EC;box-shadow:inset 3px 0 0 #E9295D}
+.ch-row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* On a touch screen a hold acts on things; it does not select the words on the page. Typing boxes still do. */
+@media (pointer:coarse){
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea,[contenteditable]:not([contenteditable="false"]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+}
+
+/* What is being replied to: the icon, the picture and the words on one line. */
+.ch-quote span.ch-qg,.ch-ctx q.ch-qg{display:flex;align-items:center;gap:6px;min-width:0}
+.ch-ctx span:has(.ch-qg){display:flex;align-items:center;gap:8px}
+.ch-qg .ch-ql{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-qg svg.ch-qi{width:14px;height:14px;flex:none}
+.ch-qi{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+.ch-qg svg.ch-qi{margin:0}
+.ch-pin img.ch-qt,.ch-row img.ch-qt,.ch-mfile img.ch-qt,.ch-pc-h img.ch-qt{width:18px;height:18px;margin-right:4px;border-radius:4px;object-fit:cover;vertical-align:-4px}
+.ch-qg img.ch-qt{width:30px;height:30px;flex:none;border-radius:6px;object-fit:cover}
+
+/* Forward, beside a sent photo, video, file or voice note: on the side facing the middle of the chat. */
+.ch-fwdb{display:grid;place-items:center;width:32px;height:32px;flex:none;align-self:center;padding:0;border:0;border-radius:50%;background:#F1EFF4;color:#57535e;cursor:pointer}
+.ch-fwdb:hover{background:#E8E5ED;color:#1A1A1A}.ch-fwdb svg{width:17px;height:17px;fill:currentColor}
+.ch-m.ch-mine .ch-fwdb{order:-1}
+/* Ticks are circles. */
+input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input){-webkit-appearance:none;appearance:none;width:20px;height:20px;flex:none;border:2px solid #C9C5D1;border-radius:50%;background:#fff center/12px no-repeat;cursor:pointer}
+input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input):checked{border-color:#E9295D;background-color:#E9295D;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500'/%3E%3C/svg%3E")}
+input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input,.fsx-opt input,.fsx-agree input):indeterminate{border-color:#E9295D;background:#E9295D linear-gradient(#fff,#fff) center/10px 3px no-repeat}
+/* A held message: what can be done with it, across the top. */
+.ch-head{position:relative}
+.ch-selbar{position:absolute;top:0;bottom:0;left:0;right:0;z-index:30;display:flex;flex-wrap:nowrap;align-items:center;gap:0;min-height:60px;margin:0;padding:8px;box-sizing:border-box;background:#fff;box-shadow:0 1px 0 #ECE9F0;overflow-x:auto}
+.ch-selbar b{margin-right:auto;padding:0 6px;font-size:17px}
+.ch-selbar button{display:grid;place-items:center;flex:none;width:36px;height:38px;padding:0;border:0;border-radius:50%;background:none;color:#1A1A1A;cursor:pointer}
+.ch-selbar button:hover{background:#F4F2F6}
+.ch-selbar svg.i{width:20px;height:20px}
+.ch-selbar .ch-flip{transform:scaleX(-1)}
+.ch-comp .cm-motion{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 8px;padding:4px;border-radius:12px;background:#F4F2F6}
+.ch-comp .cm-motion button{height:34px;border:0;border-radius:9px;background:none;color:#6B6773;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.ch-comp .cm-motion button[aria-pressed="true"]{background:#fff;color:#1A1A1A;box-shadow:0 2px 8px -4px rgba(26,26,26,.35)}
+.ch-comp .cm-pickstickers button[data-look] svg{width:100%;height:100%;overflow:visible}
+/* What is being replied to stays readable: who on one line, what they said on the next. */
+.ch-ctx>span:has(.ch-qg){display:block;white-space:normal;line-height:1.45}
+.ch-ctx>span:has(.ch-qg) q.ch-qg{max-width:100%}
+.ch-row small em.ch-draft{color:#B3261E;font-style:normal;font-weight:800}
+/* Brand kit: a column never grows past the phone, whatever is inside it. */
+@media (max-width:1100px){.bk-work{grid-template-columns:minmax(0,1fr)!important}}
+.bk-work>*,.bk-form>*,.bk-prev>*,.bk-f>*{min-width:0}
+.bk-stage canvas{max-width:100%!important;height:auto!important}
+.sk-seg button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* The letter toolbar's dividers are spans, and so is the text size pair: keep the pair full size. */
+.bk-rtb span.wb-szg{width:auto;height:auto;margin:0;background:none;display:flex;gap:2px}
+/* Phones: page titles start just under the top bar. */
+@media (max-width:900px){html:not(.ch-open) main{padding-top:10px!important}html:not(.ch-open) main .view>.page-h,html:not(.ch-open) main .view>.lhead>.page-h,html:not(.ch-open) main .view>:first-child .page-h{padding-top:6px!important;margin-top:0!important}}
+/* Admin on a phone: the search bar, then the title, with no band of space between or around them. */
+@media (max-width:700px){main>.top{padding:8px 16px!important;margin-bottom:0!important}}
+.dd,.dd-btn{min-width:0;max-width:100%}.box>.dd{width:100%}.dd-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The announcement box on a phone: tools, then who it is for, then the email tick beside Post. */
+.an-comp .cw-ctools{flex-wrap:wrap}
+@media (max-width:600px){.an-new{padding:10px}
+.an-new .an-comp .cw-cbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.an-new .an-comp .cw-ctools{grid-column:1/-1;min-width:0}
+.an-new .an-opts{display:contents}
+.an-new .an-aud{grid-column:1/-1;min-width:0;width:100%;margin:0}
+.an-new .an-mail{min-width:0;margin:0}
+.an-new .cw-csend{margin:0;justify-self:end}
+.an-new .an-mail+*,.an-new .cw-csend{grid-column:2}}
+/* Who was active: the explanation wraps instead of pushing the page wider than the phone. */
+.panel.act .d{white-space:normal;overflow-wrap:anywhere;min-width:0}
+/* Emoji: a row of category pictures over pages that swipe sideways. */
+.cm-cats{display:flex;flex:1;min-width:0;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+.cm-cats button{flex:0 0 32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:#6B6773;cursor:pointer}
+.cm-cats button[aria-selected="true"]{background:#ECEAF0;color:#1A1A1A}
+.cm-cats svg,.cm-bar svg.cm-line{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cm-pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+.cm-pages::-webkit-scrollbar,.cm-cats::-webkit-scrollbar{display:none}
+.cm-epage{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;align-content:start}
+.cm-found{flex:1;min-height:0;overflow-y:auto}
+.cm-cats[hidden],.cm-pages[hidden],.cm-found[hidden]{display:none}
+.ch-comp .cm-pickbody:has(>.cm-pages){display:flex;flex-direction:column;overflow:hidden}
+.ch-comp .cm-pickbody:has(>.cm-pages)>input.cm-search{flex:none}
+.cm-all>div:has(.cm-pages){height:62dvh;overflow:hidden;display:flex;flex-direction:column}
+.cm-all .cm-pickbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.cm-emojis h3{display:none}
+.cm-emfoot{display:flex;flex:none;align-items:center;gap:6px;padding-top:6px;border-top:1px solid #EEECF1}
+.cm-emfoot[hidden]{display:none}
+.cm-emfoot .cm-emabc,.cm-emfoot .cm-emdel{flex:none;height:32px;display:grid;place-items:center;padding:0 4px;border:0;background:none;color:#4A4752;font:800 13px Raleway,Arial,sans-serif;cursor:pointer}
+.cm-emfoot .cm-emdel svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cm-all .cm-cats{flex:none;padding-top:6px;border-top:1px solid #EEECF1}
+.ch-comp .cm-pickbody:has(>.cm-pages){padding-bottom:6px}

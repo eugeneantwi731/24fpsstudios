@@ -387,7 +387,7 @@ window.greeting = (function () {
 (function () {
   var css = document.createElement('style');
   css.textContent = '@media (max-width:900px){html.ch-open,html.ch-open body{overflow:hidden!important;overscroll-behavior:none}' +
-    'html.ch-open .ch-wrap.show-detail .ap-detail{position:fixed!important;left:0;right:0;top:var(--ch-top,70px);height:var(--ch-h,calc(100dvh - 70px));min-height:0!important;max-height:none!important;margin:0!important;border-radius:0!important;border:0!important;z-index:19;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important}' +
+    'html.ch-open .ch-wrap.show-detail .ap-detail{position:fixed!important;left:0;right:0;top:var(--ch-top,70px);height:var(--ch-h,calc(100dvh - 70px))!important;min-height:0!important;max-height:none!important;margin:0!important;border-radius:0!important;border:0!important;z-index:19;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important}' +
     'html.ch-open .ch-wrap .ch-msgs{overscroll-behavior:contain}' +
     // The page's own title and filters sit above the chat; they step aside.
     'html.ch-open :has(~.ch-wrap.show-detail){visibility:hidden!important}}' +
@@ -396,17 +396,35 @@ window.greeting = (function () {
     '@media (max-width:900px) and (max-height:520px){html.ch-open .ch-head{padding-bottom:6px}html.ch-open .ch-hrow .ini{width:34px;height:34px}html.ch-open .ch-msgs{padding:6px 2px}}';
   // With the keyboard up the chat takes all the space above it, and the text is large enough that phones do not zoom in.
   css.textContent += '@media (max-width:900px){html.ch-open [contenteditable],html.ch-open input,html.ch-open textarea{font-size:16px!important}' +
-    'html.ch-open.ch-typing .ch-wrap.show-detail .ap-detail{z-index:60;padding-top:4px!important;padding-bottom:6px!important}' +
-    'html.ch-open.ch-typing .ap-detail .ad-back{display:none!important}html.ch-open.ch-typing .ch-head{padding-bottom:6px}html.ch-open.ch-typing .ch-hrow .ini{width:32px;height:32px}html.ch-open.ch-typing .ch-msgs{padding:6px 2px}}';
+    'html.ch-open.ch-kbd .ch-wrap.show-detail .ap-detail{z-index:60;padding-top:4px!important;padding-bottom:6px!important}' +
+    'html.ch-open.ch-kbd .ap-detail .ad-back{display:none!important}html.ch-open.ch-kbd .ch-head{padding-bottom:6px}html.ch-open.ch-kbd .ch-hrow .ini{width:32px;height:32px}html.ch-open.ch-kbd .ch-msgs{padding:6px 2px}}';
   document.head.append(css);
   // Android shrinks the page for the keyboard instead of covering it.
   var meta = document.querySelector('meta[name="viewport"]');
   if (meta && meta.content.indexOf('interactive-widget') < 0) meta.content += ', interactive-widget=resizes-content';
+  // The apps never zoom: a zoomed screen leaves things cut off with no clear way back.
+  if (meta && meta.content.indexOf('maximum-scale') < 0) meta.content += ', maximum-scale=1, user-scalable=no';
+  css.textContent += 'html,body{touch-action:pan-x pan-y}';
+  // iPhones ignore the line above for two fingers, so the pinch is stopped as it starts.
+  ['gesturestart', 'gesturechange'].forEach(function (name) { document.addEventListener(name, function (e) { e.preventDefault(); }, { passive: false }); });
   var touch = window.matchMedia('(pointer:coarse)');
   function typingIn(open) {
     var el = document.activeElement;
     return touch.matches && !!el && open.contains(el) && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName));
   }
+  // Only what has something to scroll may be dragged: otherwise the phone slides the whole page about under the chat.
+  function scrolls(el) {
+    for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      var tall = el.scrollHeight > el.clientHeight + 1, wide = el.scrollWidth > el.clientWidth + 1;
+      if (!tall && !wide) continue;
+      var style = getComputedStyle(el);
+      if ((tall && /auto|scroll/.test(style.overflowY)) || (wide && /auto|scroll/.test(style.overflowX))) return true;
+    }
+    return false;
+  }
+  document.addEventListener('touchmove', function (e) {
+    if (e.cancelable && document.documentElement.classList.contains('ch-open') && e.target.closest && e.target.closest('.ch-wrap') && !scrolls(e.target)) e.preventDefault();
+  }, { passive: false });
   var waiting = false;
   function fit() {
     waiting = false;
@@ -416,11 +434,12 @@ window.greeting = (function () {
       if (on) window.scrollTo(0, 0);
       root.classList.toggle('ch-open', on);
     }
-    if (!on) { root.classList.remove('ch-typing'); return; }
-    var typing = typingIn(open), list = open.querySelector('.ch-msgs');
+    if (!on) { root.classList.remove('ch-kbd'); return; }
+    // The add menu and the emoji panel stand where the keyboard does, so the chat keeps the same room for them.
+    var typing = typingIn(open) || (touch.matches && !!open.querySelector('.ch-under')), list = open.querySelector('.ch-msgs');
     // Someone reading the latest messages stays on them when the room changes.
     var atEnd = list && list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-    root.classList.toggle('ch-typing', typing);
+    root.classList.toggle('ch-kbd', typing);
     // Below the bar at the top, and above the keyboard when it is up.
     var bar = document.querySelector('.mbar') || document.querySelector('main>.top'), view = window.visualViewport;
     var top = bar && bar.offsetParent !== null ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
@@ -435,9 +454,11 @@ window.greeting = (function () {
   window.addEventListener('resize', soon);
   window.addEventListener('hashchange', soon);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', soon); window.visualViewport.addEventListener('scroll', soon); }
-  document.addEventListener('focusin', soon);
+  // Phones report the keyboard's last movement late, or not at all, so the room is measured again once it has settled.
+  function settle() { soon(); setTimeout(soon, 400); setTimeout(soon, 900); }
+  document.addEventListener('focusin', settle);
   // A moment later, so that pressing Send does not make the chat jump before the press lands.
-  document.addEventListener('focusout', function () { setTimeout(soon, 250); });
+  document.addEventListener('focusout', function () { setTimeout(settle, 250); });
   soon();
 })();
 
@@ -539,4 +560,28 @@ window.greeting = (function () {
   var css = document.createElement('style');
   css.textContent = '@media (max-width:700px){aside .side-tg{display:grid!important;position:absolute;top:14px;right:10px;z-index:2}}';
   document.head.appendChild(css);
+})();
+
+// The top bar buttons answer the first touch. A phone can show a button pressed and then drop the click,
+// for instance when the touch also stops a page that was still gliding.
+(function () {
+  var css = document.createElement('style');
+  // A touch screen has no hover, so a button must not stay dark after it has been tapped.
+  css.textContent = '@media (hover:none){.mbar .mbtn:hover:not(:active){background:#fff;color:var(--black)}}';
+  document.head.append(css);
+  var start = null;
+  document.addEventListener('touchstart', function (e) {
+    var button = e.target.closest && e.target.closest('.mbar button');
+    start = button && e.touches.length === 1 ? { button: button, x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    var was = start;
+    start = null;
+    if (!was || !e.cancelable) return;
+    var at = e.changedTouches[0];
+    if (Math.hypot(at.clientX - was.x, at.clientY - was.y) > 24) return;
+    // Stops the phone's own click, so it is not pressed twice.
+    e.preventDefault();
+    was.button.click();
+  }, { passive: false });
 })();

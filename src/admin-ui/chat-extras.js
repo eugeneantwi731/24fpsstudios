@@ -722,9 +722,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
   var due = false;
   new MutationObserver(function () {
+    // Straight away, before the screen is painted: a frame late and every voice note flashes as a plain file.
+    voice();
     if (due) return;
     due = true;
-    requestAnimationFrame(function () { due = false; dress(); voice(); });
+    requestAnimationFrame(function () { due = false; dress(); });
   }).observe(root, { childList: true, subtree: true });
   dress();
   voice();
