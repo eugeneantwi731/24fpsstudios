@@ -14,6 +14,7 @@ import camera from '../../admin-ui/chat-camera.js?raw';
 import overseer from '../../admin-ui/overseer.js?raw';
 import calls from '../../admin-ui/calls.js?raw';
 import empty from '../../admin-ui/empty.css?raw';
+import { sendIcons } from '../../lib/send-icon';
 import watermark from '../../admin-ui/watermark.js?raw';
 import { stickerMaker } from '../../lib/sticker-maker';
 import { streamPage, withLoader } from '../../lib/stream-page';
@@ -364,7 +365,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     const { data, extra, stored } = await load();
     return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
-  const whole = withLoader(page, 'Opening the admin', '/images/everyone-admin.svg')
+  const whole = withLoader(sendIcons(page), 'Opening the admin', '/images/everyone-admin.svg')
     .replace('</head>', () => `<style>${empty}</style><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script></head>`);
   return streamPage(whole, '/*DATA*/', async () => (await load()).script);
 };

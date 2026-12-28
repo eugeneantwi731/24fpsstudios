@@ -185,3 +185,12 @@ describe('muting a group for a while', () => {
   });
 });
 
+
+describe('send buttons', () => {
+  it('shows an icon and keeps the word as the name', async () => {
+    const { sendIcons } = await import('../../src/lib/send-icon');
+    const out = sendIcons('<button class="btn2 pink" data-fb="send">Send</button><button>Send all</button>');
+    expect(out).toContain('data-fb="send" aria-label="Send" title="Send"><svg');
+    expect(out).toContain('<button>Send all</button>');
+  });
+});
