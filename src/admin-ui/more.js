@@ -387,7 +387,7 @@ window.greeting = (function () {
 (function () {
   var css = document.createElement('style');
   css.textContent = '@media (max-width:900px){html.ch-open,html.ch-open body{overflow:hidden!important;overscroll-behavior:none}' +
-    'html.ch-open .ch-wrap.show-detail .ap-detail{position:fixed!important;left:0;right:0;top:var(--ch-top,70px);height:var(--ch-h,calc(100dvh - 70px));min-height:0!important;max-height:none!important;margin:0!important;border-radius:0!important;border:0!important;z-index:19;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important}' +
+    'html.ch-open .ch-wrap.show-detail .ap-detail{position:fixed!important;left:0;right:0;top:var(--ch-top,70px);height:var(--ch-h,calc(100dvh - 70px))!important;min-height:0!important;max-height:none!important;margin:0!important;border-radius:0!important;border:0!important;z-index:19;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important}' +
     'html.ch-open .ch-wrap .ch-msgs{overscroll-behavior:contain}' +
     // The page's own title and filters sit above the chat; they step aside.
     'html.ch-open :has(~.ch-wrap.show-detail){visibility:hidden!important}}' +

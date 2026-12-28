@@ -149,7 +149,9 @@
       bar.style.left = open ? r.left + 8 + 'px' : ''; bar.style.right = open ? 'auto' : '';
       bar.style.width = open ? r.width - 16 + 'px' : '';
       var tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tb')) || 62;
-      bar.style.top = open ? Math.max(tb + 6, r.top + 8) + 'px' : '';
+      // While typing the chat covers the top bar, so the call moves up with it.
+      var floor = document.documentElement.classList.contains('ch-typing') ? 6 : tb + 6;
+      bar.style.top = open ? Math.max(floor, r.top + 8) + 'px' : '';
     };
     setInterval(dock, 250);
     addEventListener('scroll', dock, true);

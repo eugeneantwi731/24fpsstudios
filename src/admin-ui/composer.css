@@ -53,10 +53,9 @@
   [data-ch-tabs].ap-tabs .ap-tab{position:relative}
   [data-ch-tabs].ap-tabs .ap-tab b{top:36px;left:50%;margin-left:6px}
 }
-/* On a phone an open chat has the screen to itself, so its header never slides under the tabs and the message box stays in view. */
+/* On a phone an open chat drops the page title. more.js sizes the chat itself, to the room above the keyboard. */
 @media (max-width:900px){
   #ch-root:has(.ch-wrap.show-detail) .lhead{display:none}
-  #ch-root .ch-wrap.show-detail .ap-detail{height:calc(100dvh - var(--tb,62px) - 24px);min-height:0;max-height:none}
 }
 /* The typing space never grows a sideways scroll bar, and a long chat name in the hint ends in dots. */
 #ch-root .ch-comp [contenteditable]{overflow-x:hidden;overflow-wrap:anywhere;min-width:0;padding-left:2px;padding-right:2px}
