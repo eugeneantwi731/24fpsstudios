@@ -173,3 +173,15 @@ describe('big calls through the SFU', () => {
   });
 });
 
+describe('muting a group for a while', () => {
+  it('lets someone set only their own mute and its end', async () => {
+    const db = fakeDb();
+    const conv = { id: 40, kind: 'group', name: 'Editors', members: ['m1', 'm2'], msgs: [], ts: 0 };
+    await db.from('admin_store').insert({ key: 'chat:crew:40', data: conv, version: 1 });
+    const me = { key: 'm2', manages: false, staff: [] };
+    const save = (next: any) => saveChat(db, 'crew', me, [], { base: [conv], next: [next] }, false);
+    expect((await save({ ...conv, muted: ['m2'], mutedTill: { m2: 123 } })).ok).toBe(true);
+    expect((await save({ ...conv, mutedTill: { m1: 123 } })).ok).toBe(false);
+  });
+});
+

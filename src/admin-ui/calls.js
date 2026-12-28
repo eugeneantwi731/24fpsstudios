@@ -54,8 +54,8 @@
 
     var style = document.createElement('style');
     style.textContent =
-      '.ch-call svg{width:21px;height:21px}' +
-      '.call-live{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 8px 8px 14px;border-radius:14px;background:#DDF7F7;color:#087073;font-size:13.5px;font-weight:800}.call-live span{flex:1;min-width:0}.call-live button{border:0;border-radius:99px;padding:8px 18px;background:#3FD3D5;color:#1A1A1A;font:800 13px inherit;font-family:inherit;cursor:pointer}' +
+      '.ch-hact .ch-call{width:44px;height:44px}.ch-hact .ch-call svg{width:26px;height:26px}' +
+      '.call-live{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 8px 8px 14px;border-radius:14px;background:#FFF1F5;color:#A8173F;font-size:13.5px;font-weight:800}.call-live span{flex:1;min-width:0}.call-live button{border:0;border-radius:99px;padding:8px 18px;background:var(--pink,#E9295D);color:#fff;font:800 13px inherit;font-family:inherit;cursor:pointer}' +
       '.call-meet{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:rgba(127,127,127,.14);color:inherit;cursor:pointer;margin-left:auto;margin-right:8px}' +
       '.call{position:fixed;inset:0;z-index:2147483000;background:#1A1A1A;color:#e3e3e3;font-family:inherit;overflow:hidden}' +
       '.call [hidden]{display:none!important}.call button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.call button:focus-visible{outline:2px solid #3FD3D5;outline-offset:2px}' +
@@ -112,7 +112,11 @@
       '.ring-foot{margin-top:auto;width:min(340px,100%);display:grid;gap:26px}.ring-msg{justify-self:center;display:grid;justify-items:center;gap:6px;border:0;background:none;color:#e3e3e3;font-size:12.5px;font-weight:600}.ring-acts{display:flex;justify-content:space-between;padding:0 18px}.ring-acts button{display:grid;justify-items:center;gap:10px;border:0;background:none;color:#fff;font-size:13px;font-weight:600}.ring-acts i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%}.ring-acts svg{width:30px;height:30px}.ring-acts .red i{background:#E9295D}.ring-acts .green i{background:#3FD3D5;color:#1A1A1A}' +
       // the Calls list
       '.calls-panel{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end}.calls-box{width:min(420px,100%);height:100%;overflow:auto;background:#fff;color:#111;font-family:inherit;padding:max(14px,env(safe-area-inset-top)) 8px 20px;box-sizing:border-box}.calls-box header{display:flex;align-items:center;justify-content:space-between;padding:4px 12px 10px}.calls-box h2{margin:0;font-size:22px;font-weight:800}.calls-box button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}' +
-      '.calls-row{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:14px;text-align:left}.calls-row.on{background:#DDF7F7}.calls-row .ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;font-size:14px;font-weight:800;flex:none}.calls-row .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.calls-row .ch-dot{display:none}.calls-row .t{flex:1;min-width:0;display:grid;gap:2px}.calls-row .t b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calls-row .t small{font-size:12.5px;font-weight:600;color:#667781}.calls-row .t small.missed{color:#C41E4A}.calls-row.on .t b,.calls-row.on .t small{color:#087073}.calls-go{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#087073!important;flex:none}.calls-row.on .calls-go{background:#3FD3D5!important;color:#1A1A1A!important}' +
+      // Calls list: a round close button, New meeting as a card, and a proper empty state.
+      '.calls-box header{padding:6px 8px 14px 12px}.calls-box h2{font-size:26px}.calls-box header button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#F4F2F6;font-size:16px;font-weight:800;line-height:1}' +
+      '.calls-box .calls-new{margin-bottom:6px;padding:14px;border-radius:18px;background:#FFF1F5}.calls-box .calls-new:hover{background:#FFE3EC}.calls-new .t b{color:#1A1A1A}.calls-h{text-align:left;margin:16px 12px 4px;font-size:13px;font-weight:800;color:#667781}' +
+      '.calls-none{display:grid;justify-items:center;gap:6px;padding:56px 24px;text-align:center}.calls-none i{display:grid;place-items:center;width:72px;height:72px;margin-bottom:8px;border-radius:50%;background:#FFF1F5;color:var(--pink,#E9295D)}.calls-none svg{width:32px;height:32px}.calls-none b{font-size:17px;font-weight:800}.calls-none span{font-size:13.5px;font-weight:600;color:#667781;max-width:240px}' +
+      '.calls-row{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:14px;text-align:left}.calls-row.on{background:#FFF1F5}.calls-row .ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;font-size:14px;font-weight:800;flex:none}.calls-row .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.calls-row .ch-dot{display:none}.calls-row .t{flex:1;min-width:0;display:grid;gap:2px}.calls-row .t b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calls-row .t small{font-size:12.5px;font-weight:600;color:#667781}.calls-row .t small.missed{color:#C41E4A}.calls-row.on .t b,.calls-row.on .t small{color:#A8173F}.calls-go{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--pink,#E9295D)!important;flex:none}.calls-row.on .calls-go{background:var(--pink,#E9295D)!important;color:#fff!important}' +
       // menus and panels
       '.call-sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;z-index:6;max-width:440px;max-height:70%;overflow:auto;padding:10px 10px max(14px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#2b2a2f;box-shadow:0 -10px 40px rgba(0,0,0,.5)}.call.wide .call-sheet{bottom:88px;border-radius:18px}.call.wide .call-sheet.side{left:auto;right:16px;top:16px;bottom:88px;max-height:none;width:340px;margin:0}' +
       '.call-sheet>button,.call-who-row{display:flex;align-items:center;gap:16px;width:100%;padding:12px;border:0;border-radius:12px;background:none;color:#e3e3e3;font-size:14.5px;font-weight:600;text-align:left}.call-sheet>button:hover,button.call-who-row:hover{background:rgba(255,255,255,.08)}' +
@@ -175,8 +179,16 @@
     };
     var round = function (act, icon, label) { return '<button type="button" class="call-round" data-act="' + act + '" aria-label="' + label + '" title="' + label + '">' + svg(icon) + '</button>'; };
 
+    // The microphone and camera start off, and afterwards stay the way this person last left them.
+    var choices = function () { try { return JSON.parse(localStorage.getItem('call-choices')) || {}; } catch (e) { return {}; } };
+    function remember(name, on) {
+      var all = choices(); all[name] = on;
+      try { localStorage.setItem('call-choices', JSON.stringify(all)); } catch (e) {}
+    }
+
     function newCall(info) {
-      var c = now = { info: info, video: !!info.video, mic: true, camOn: !!info.video, hand: false, after: 0, seen: 0, peers: {}, facing: 'user' };
+      var left = choices();
+      var c = now = { info: info, video: !!info.video, mic: !!left.mic, camOn: !!info.video && !!left.cam, hand: false, after: 0, seen: 0, peers: {}, facing: 'user' };
       c.box = el('div', 'call'); c.box.setAttribute('role', 'dialog'); c.box.setAttribute('aria-label', 'Call');
       c.box.addEventListener('click', clicked);
       document.body.appendChild(c.box);
@@ -294,6 +306,7 @@
       stir();
       if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (now === c) c.lock = l; else l.release(); }).catch(function () {});
       tellState(c);
+      if (!c.mic) toast('Your mic is off. Tap Mute to talk.');
       if (c.sfu) publish(c);
       soon(300);
     }
@@ -330,21 +343,29 @@
       if (now) return;
       var info = { conv: conv.id, video: video, dm: conv.kind === 'dm', by: ME, title: conv.name };
       var going = live.find(function (l) { return l.conv === conv.id; });
-      if (going) return open(going.id);
-      if (!info.dm) return lobby(info);
+      if (going) return open(going.id, true);
+      start(info);
+    }
+
+    function start(info) {
       var c = newCall(info);
       c.box.className = 'call lobby';
       c.box.innerHTML = '<h2>' + esc(callName(info)) + '</h2><p role="status">Starting…</p><button type="button" class="call-text" data-act="cancel">Cancel</button>';
       withMedia(c, function () { begin(c); });
     }
 
-    /** A link or a "Join" button. */
-    function open(id) {
+    /** A "Join" button joins at once. A link shows who is there first, so nobody is put on air by opening one. */
+    function open(id, straight) {
       if (now) { toast('Leave this call first.'); return; }
       post({ do: 'peek', id: id }).then(function (res) {
         if (now) return;
         if (!res.ok) { alert(res.error || 'No connection. Try again.'); return; }
-        lobby({ id: id, conv: res.conv, video: res.video, dm: res.dm, by: res.by, title: res.title }, res.names);
+        var info = { id: id, conv: res.conv, video: res.video, dm: res.dm, by: res.by, title: res.title };
+        if (!straight) return lobby(info, res.names);
+        var c = newCall(info);
+        c.box.className = 'call lobby';
+        c.box.innerHTML = '<h2>' + esc(callName(info)) + '</h2><p role="status">Joining…</p><button type="button" class="call-text" data-act="cancel">Cancel</button>';
+        withMedia(c, function () { join(c); });
       });
     }
 
@@ -793,7 +814,7 @@
       });
       others.forEach(function (info) {
         var p = c.peers[info.k] || meet(c, info.k, info);
-        if (c.info.dm && info.cam && !p.state.cam && !c.camOn && c.caughtUp) askVideo(c, person(info.k, info.name).name);
+        if (c.info.dm && !c.info.video && info.cam && !p.state.cam && !c.camOn && c.caughtUp) askVideo(c, person(info.k, info.name).name);
         if (info.screen && !p.state.screen) toast(person(info.k, info.name).name + ' is sharing their screen');
         if (info.hand && !p.state.hand) toast(person(info.k, info.name).name + ' raised their hand');
         var flipped = p.state.cam !== info.cam;
@@ -961,15 +982,15 @@
         var missed = /^Missed/.test(x.m.text) && x.m.from !== ME;
         return row(x.conv, name(x.conv), (x.m.from === ME ? '↗ ' : '↙ ') + x.m.text + ' · ' + when(x.m.ts), missed ? 'missed' : '', /video/i.test(x.m.text), 'data-again="' + x.conv.id + '"');
       }).join('');
-      panel = el('div', 'calls-panel', '<div class="calls-box" role="dialog" aria-label="Calls"><header><h2>Calls</h2><button type="button" data-x>Close</button></header>' +
-        '<button type="button" class="calls-row" data-meet><span class="ini" style="background:#E9295D;color:#fff">' + svg('video') + '</span><span class="t"><b>New meeting</b><small>Start a call and share its link</small></span></button>' +
-        (html || '<p style="padding:8px 12px;color:#667781;font-weight:600">No calls yet.</p>') + '</div>');
+      panel = el('div', 'calls-panel', '<div class="calls-box" role="dialog" aria-label="Calls"><header><h2>Calls</h2><button type="button" data-x aria-label="Close" title="Close">✕</button></header>' +
+        '<button type="button" class="calls-row calls-new" data-meet><span class="ini" style="background:#E9295D;color:#fff">' + svg('video') + '</span><span class="t"><b>New meeting</b><small>Start a call and share its link</small></span></button>' +
+        (html ? '<h3 class="calls-h">Recent</h3>' + html : '<div class="calls-none"><i>' + svg('phone') + '</i><b>No calls yet</b><span>Calls you make, get or miss will show up here.</span></div>') + '</div>');
       panel.addEventListener('click', function (e) {
         var join = e.target.closest('[data-join]'), again = e.target.closest('[data-again]');
         if (e.target === panel || e.target.closest('[data-x]')) return closeCalls();
         if (now) return;
-        if (e.target.closest('[data-meet]')) { closeCalls(); lobby({ conv: 0, video: true, dm: false, by: ME, title: 'Meeting' }); }
-        else if (join) { closeCalls(); open(join.dataset.join); }
+        if (e.target.closest('[data-meet]')) { closeCalls(); start({ conv: 0, video: true, dm: false, by: ME, title: 'Meeting' }); }
+        else if (join) { closeCalls(); open(join.dataset.join, true); }
         else if (again) {
           var conv = cfg.convs.find(function (x) { return String(x.id) === again.dataset.again; });
           closeCalls();
@@ -996,9 +1017,9 @@
       if (act === 'message') { var conv = c.info.conv; leave(); return openChat(conv); }
       if (act === 'accept') { c.ring(); c.ring = null; c.box.querySelector('[role="status"]').textContent = 'Connecting…'; c.box.querySelector('.ring-acts').innerHTML = btn('hang', 'end', 'End', 'red'); c.incoming = false; return withMedia(c, function () { join(c); }); }
       if (act === 'go') { b.disabled = true; b.textContent = 'Joining…'; return c.info.id ? join(c) : begin(c); }
-      if (act === 'mute') { c.mic = !c.mic; if (c.audio) c.audio.enabled = c.mic; return c.lobby ? preview(c) : changed(c); }
-      if (act === 'camera') { closeSheet(); return camera(c); }
-      if (act === 'voice') return toVoice(c);
+      if (act === 'mute') { c.mic = !c.mic; remember('mic', c.mic); if (c.audio) c.audio.enabled = c.mic; return c.lobby ? preview(c) : changed(c); }
+      if (act === 'camera') { closeSheet(); remember('cam', !c.camOn); return camera(c); }
+      if (act === 'voice') { remember('cam', false); return toVoice(c); }
       if (act === 'dismiss') return closeSheet();
       if (act === 'flip') return flip(c);
       if (act === 'shrink') { closeSheet(); c.box.classList.add('mini'); return; }
@@ -1103,7 +1124,7 @@
       if (going && !banner) {
         banner = el('div', 'call-live', svg(going.video ? 'video' : 'phone') + '<span>' + (going.video ? 'Video call' : 'Voice call') + ' going on · ' + going.count + (going.count === 1 ? ' person' : ' people') + '</span><button type="button">Join</button>');
         banner.dataset.id = going.id; banner.dataset.n = going.count;
-        banner.querySelector('button').addEventListener('click', function () { open(going.id); });
+        banner.querySelector('button').addEventListener('click', function () { open(going.id, true); });
         box.appendChild(banner);
       }
       if (hact.querySelector('.ch-call') || !conv || conv.closed || (cfg.chatOff && cfg.chatOff.has(ME))) return;

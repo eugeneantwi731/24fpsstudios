@@ -83,6 +83,12 @@ function refusal(before: Row | undefined, after: Row, me: Member, canGroup: bool
   const manager = before.kind === 'group' && (me.manages || before.by === me.key || before.lead === me.key);
   for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
     if (k === 'msgs' || k === 'ts' || k === 'pins' || k === 'typing' || same(before[k], after[k])) continue;
+    // When their own timed mute ends.
+    if (k === 'mutedTill') {
+      const a: Row = before[k] ?? {}, b: Row = after[k] ?? {};
+      if (Object.keys({ ...a, ...b }).some((x) => x !== me.key && a[x] !== b[x])) return 'That did not work.';
+      continue;
+    }
     if (k === 'muted' || k === 'left') {
       const changed = [...(before[k] ?? []), ...(after[k] ?? [])].filter((x) => !(before[k] ?? []).includes(x) || !(after[k] ?? []).includes(x));
       if (changed.some((x) => x !== me.key)) return 'That did not work.';

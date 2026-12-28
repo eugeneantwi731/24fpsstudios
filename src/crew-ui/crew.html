@@ -4089,7 +4089,8 @@ function chatMount(cfg){
   const seeReps=()=>reports.filter(r=>{const c=C.find(x=>x.id===r.conv),m=c&&c.msgs.find(x=>x.id===r.msg);return !(m&&m.from===ME_K)});
   const left=c=>(c.left||[]).includes(ME_K);
   const mine=c=>!left(c)&&(c.kind==="group"&&c.all?true:c.members.includes(ME_K));
-  const muted=c=>(c.muted||[]).includes(ME_K);
+  const muted=c=>(c.muted||[]).includes(ME_K)&&!(c.mutedTill&&c.mutedTill[ME_K]<=Date.now());
+  const muteEnds=c=>{const t=c.mutedTill&&c.mutedTill[ME_K];return t?` (until ${new Date(t).toLocaleString("en-GB",{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})})`:""};
   const isUnr=m=>m.from!==ME_K&&!m.gone&&!(m.read||[]).includes(ME_K);
   const unread=c=>c.msgs.filter(isUnr).length;
   const mineOnly=c=>c.msgs.filter(m=>!(c._hid||[]).includes(m.id)&&!(m.gone&&m.from===ME_K&&!m.removedBy));
@@ -4190,9 +4191,9 @@ function chatMount(cfg){
     const addList=addOpen?LIVE().filter(p=>!c.members.includes(p.k)&&(!addQ||p.name.toLowerCase().includes(addQ.toLowerCase())||(p.u||"").includes(addQ.toLowerCase().replace(/^@/,"")))).slice(0,30):[];
     return `<div class="ch-head"><button class="ad-back" data-back><svg class="i"><use href="#arrow"/></svg>All messages</button>
       <div class="ch-hrow">${isDm?`<button type="button" class="ch-pcb" data-ch-card="${esc(other(c))}"><span class="vh">About ${esc(ok.name)}</span>${pic(c)}</button>`:`<button type="button" class="ch-gpick" data-ch-gview aria-label="Open the group photo">${pic(c)}</button>`}<div><h2 title="${esc(title(c))}">${isDm?`<button type="button" class="ch-pcn" data-ch-card="${esc(other(c))}">${esc(title(c))}</button>`:`<button type="button" class="ch-pcn" data-ch-mem>${esc(title(c))}</button>`}</h2><p>${isDm?esc(ok.sub||"")+(agoTxt(other(c))?` · <span class="ch-act${onl(other(c))?" on":""}">${agoTxt(other(c))}</span>`:""):`${c.all?"Everyone":people.length+" people"}${muted(c)?" · Muted":""}`}</p></div>
-        <div class="ch-hact">${c.kind==="group"?`<button type="button" class="ch-ib" data-ch-mute aria-label="${muted(c)?"Unmute":"Mute"}" title="${muted(c)?"Unmute":"Mute"}" aria-pressed="${muted(c)}"><svg class="i"><use href="#${muted(c)?"bell-off":"bell"}"/></svg></button>`
-          :""}<div class="ch-mw"><button type="button" class="ch-ib" data-ch-more aria-label="More" title="More" aria-expanded="${moreOpen}"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg></button>${moreOpen?`<div class="an-menu ch-more" role="menu">
+        <div class="ch-hact"><div class="ch-mw"><button type="button" class="ch-ib" data-ch-more aria-label="More" title="More" aria-expanded="${moreOpen}"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg></button>${moreOpen?`<div class="an-menu ch-more" role="menu">
             <button type="button" role="menuitem" data-ch-find><svg class="i"><use href="#search"/></svg>Search this chat</button>
+            ${c.kind!=="group"?"":muted(c)?`<button type="button" role="menuitem" data-ch-mute="off"><svg class="i"><use href="#bell"/></svg>Unmute notifications${muteEnds(c)}</button>`:`<button type="button" role="menuitem" data-ch-mute="8h"><svg class="i"><use href="#bell-off"/></svg>Mute for 8 hours</button><button type="button" role="menuitem" data-ch-mute="1w"><svg class="i"><use href="#bell-off"/></svg>Mute for 1 week</button><button type="button" role="menuitem" data-ch-mute="on"><svg class="i"><use href="#bell-off"/></svg>Mute until I unmute</button>`}
             <button type="button" role="menuitem" data-ch-cpin><svg class="i"><use href="#tack"/></svg>${c._pin?"Unpin from the top":"Pin to the top"}</button>
             <button type="button" role="menuitem" data-ch-arch><svg class="i"><use href="#inbox"/></svg>${c._arch?"Move out of the archive":"Archive this chat"}</button>
             ${isDm?`<button type="button" role="menuitem" data-ch-card="${esc(other(c))}"><svg class="i"><use href="#user"/></svg>View profile</button>`:""}
@@ -4361,7 +4362,7 @@ function chatMount(cfg){
     const gt=on("[data-ch-goto]");if(gt){c._open=false;draw("keep");setTimeout(()=>flash(+gt.dataset.chGoto),40);return}
     if(on("[data-ch-find]")){moreOpen=false;c._q=c._q==null?"":null;draw(c._q!=null?"q2":"keep");return}
     if(on("[data-ch-findx]")){c._q=null;draw();return}
-    if(on("[data-ch-mute]")){c.muted=c.muted||[];const i=c.muted.indexOf(ME_K);i<0?c.muted.push(ME_K):c.muted.splice(i,1);toast=i<0?"Muted. You will not get notifications from this group.":"";draw("keep");return}
+    const mu=on("[data-ch-mute]");if(mu){moreOpen=false;const how=mu.dataset.chMute,hrs={"8h":8,"1w":168}[how];c.muted=(c.muted||[]).filter(x=>x!==ME_K);c.mutedTill={...c.mutedTill};delete c.mutedTill[ME_K];if(how!=="off"){c.muted.push(ME_K);if(hrs)c.mutedTill[ME_K]=Date.now()+hrs*36e5}toast=how==="off"?"":"Muted"+(how==="8h"?" for 8 hours":how==="1w"?" for 1 week":"")+". You will not get notifications from this group.";draw("keep");return}
     if(on("[data-ch-more]")){moreOpen=!moreOpen;askBlock=false;draw("keep");return}
     if(on("[data-ch-cpin]")){c._pin=c._pin?0:now();moreOpen=false;toast=c._pin?"Pinned to the top of your chats.":"";draw("keep");return}
     if(on("[data-ch-arch]")){moreOpen=false;c._arch=c._arch?0:now();if(c._arch){c._pin=0;toast=`Archived. It comes back when a new message arrives.`;tab=tab==="archived"?"archived":tab;sel=null;wrap.classList.remove("show-detail")}else toast="Moved out of the archive.";draw();return}

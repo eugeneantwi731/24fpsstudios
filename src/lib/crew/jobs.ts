@@ -71,7 +71,7 @@ export async function missedChat(env: any, db: any, now = new Date()) {
     if (!account || (!account.prefs?.emails?.chat && !account.prefs?.push?.chat)) continue;
     const me = chatKey(person);
     const view = await chatFor(db, 'crew', { key: me, manages: false, staff }, autos);
-    const waiting = view.convs.filter((c: Row) => !(c.muted ?? []).includes(me)).flatMap((c: Row) => {
+    const waiting = view.convs.filter((c: Row) => !((c.muted ?? []).includes(me) && !(c.mutedTill?.[me] <= now.getTime()))).flatMap((c: Row) => {
       const unread = (c.msgs ?? []).filter((m: Row) => m.from !== me && !m.gone && !m.sys && !(m.read ?? []).includes(me) && now.getTime() - m.ts > 15 * 60_000);
       return unread.length ? [{ c, unread }] : [];
     });
