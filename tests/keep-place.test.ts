@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const code = readFileSync('src/admin-ui/keep-place.js', 'utf8');
 
 // A screen shaped like the apps' list screens: tabs, rows and a detail that opens on a phone.
-function screen() {
+function screen(late = 0) {
   document.body.innerHTML = `<section class="view" data-view="team"><div id="tabs"></div><div class="wrap"><div class="ap-list" id="list"></div></div></section>`;
   let tab = 'all', row = 0;
   const view = document.querySelector('.view')!, wrap = view.querySelector('.wrap')!;
@@ -21,19 +21,21 @@ function screen() {
     draw();
   });
   draw();
+  // Chats come from the server after the page does.
+  if (late) { const list = view.querySelector('#list')!; list.innerHTML = ''; setTimeout(draw, late); }
 }
 const click = (s: string) => (document.querySelector(s) as HTMLElement).click();
 const current = () => document.querySelector('[aria-current="true"]')?.getAttribute('data-id');
 
 // Each load of the page gets its own listeners, as a real reload would.
-function open(type: string) {
+function open(type: string, late = 0, wait = 3000) {
   const win: Record<string, Function> = {};
   vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as any]);
   vi.spyOn(window, 'addEventListener').mockImplementation((name: any, fn: any) => { win[name] = fn; });
-  screen();
+  screen(late);
   new Function(code)();
   win.DOMContentLoaded?.();
-  vi.advanceTimersByTime(3000);
+  vi.advanceTimersByTime(wait);
   return win;
 }
 
@@ -53,6 +55,20 @@ describe('refreshing keeps your place', () => {
     expect(document.querySelector('[aria-selected="true"]')!.textContent).toBe('invited');
     expect(current()).toBe('2');
     expect(document.querySelector('.wrap')!.classList.contains('show-detail')).toBe(true);
+  });
+
+  it('reopens the item even when the list takes a while to arrive', () => {
+    leave();
+    open('reload', 9000, 12000);
+    expect(current()).toBe('2');
+    expect(document.querySelector('.wrap')!.classList.contains('show-detail')).toBe(true);
+  });
+
+  it('keeps your place when refreshed again before the list has arrived', () => {
+    leave();
+    open('reload', 9000, 1000).pagehide();
+    open('reload');
+    expect(current()).toBe('2');
   });
 
   it('starts fresh when the page is opened, not refreshed', () => {

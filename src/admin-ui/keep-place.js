@@ -19,7 +19,10 @@
       return sel && { sel: sel, at: Array.prototype.indexOf.call(root.querySelectorAll(sel), el), top: el.scrollTop };
     }).filter(Boolean);
   }
+  // What is still being put back. Leaving before it is done must not lose it.
+  var pending = null;
   function save() {
+    if (pending) { try { sessionStorage.setItem(KEY, JSON.stringify(pending)); } catch (e) {} return; }
     var root = view();
     if (!root) return;
     var pick = function (q) {
@@ -37,15 +40,18 @@
   }
 
   function restore(was) {
-    var pressed = false, tries = 0, done = false;
-    // The moment you touch the page it is yours again.
-    var stop = function (e) { if (e.isTrusted) done = true; };
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: true }); });
-    // Lists can arrive a little after the page, so this looks again for a few seconds.
+    var pressed = false, tries = 0, moved = false;
+    pending = was;
+    // Choosing something yourself ends it; scrolling only leaves the scroll where you put it.
+    var stop = function (e) { if (e.isTrusted) pending = null; };
+    var scroll = function (e) { if (e.isTrusted) moved = true; };
+    ['click', 'keydown'].forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: true }); });
+    ['wheel', 'touchmove'].forEach(function (n) { window.addEventListener(n, scroll, { capture: true, passive: true }); });
+    // Chats and lists come from the server after the page, slowly on a weak connection.
     (function step() {
-      if (done) return;
+      if (!pending) return;
       var root = view(), waiting = false;
-      if (!root) return;
+      if (!root || location.hash !== was.hash) { pending = null; return; }
       var tab = was.tabs.map(function (q) { var el = root.querySelector(q); if (!el) waiting = true; return el; })
         .find(function (el) { return el && el.getAttribute('aria-selected') !== 'true'; });
       if (tab) { tab.click(); waiting = true; }
@@ -60,7 +66,9 @@
           waiting = true;
         }
       }
-      if (waiting && ++tries < 25) return setTimeout(step, 200);
+      if (waiting && ++tries < 150) return setTimeout(step, 200);
+      pending = null;
+      if (moved) return;
       was.scroll.forEach(function (s) { var el = root.querySelectorAll(s.sel)[s.at]; if (el) el.scrollTop = s.top; });
       window.scrollTo(0, was.y);
     })();
