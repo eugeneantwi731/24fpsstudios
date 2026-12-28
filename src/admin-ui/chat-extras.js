@@ -440,13 +440,119 @@ document.addEventListener('DOMContentLoaded', function () {
       if (first && !(m.img || []).length && !clips.length) try { time.before(preview(first)); } catch (e) {}
     });
   }
+
+  // Voice notes: record in the chat, then they go out like any other attachment.
+  var MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+  var canRecord = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  var recording = null, players = {}, playing = null;
+  var mmss = function (s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+
+  function record(convId) {
+    if (recording) return;
+    recording = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      // m4a plays on every phone, so it is used wherever the browser can record it.
+      var mp4 = MediaRecorder.isTypeSupported('audio/mp4'), parts = [], seconds = 0, keep = false;
+      var rec = new MediaRecorder(stream, { mimeType: mp4 ? 'audio/mp4' : 'audio/webm', audioBitsPerSecond: 32000 });
+      var bar = el('div', 'cx-rec'), time = el('b', null, '0:00');
+      var stop = function (send) { keep = send; if (rec.state !== 'inactive') rec.stop(); };
+      bar.setAttribute('role', 'dialog');
+      bar.setAttribute('aria-label', 'Recording a voice note');
+      bar.append(el('i'), time, el('span', null, 'Recording'), button('', 'Cancel', function () { stop(false); }), button('cx-go', 'Send', function () { stop(true); }));
+      document.body.append(bar);
+      var clockTimer = setInterval(function () { time.textContent = mmss(++seconds); if (seconds >= 300) stop(true); }, 1000);
+      rec.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
+      rec.onstop = function () {
+        clearInterval(clockTimer);
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        bar.remove();
+        recording = null;
+        if (!keep || !parts.length) return;
+        var name = 'Voice note ' + Math.floor(seconds / 60) + 'm' + ('0' + (seconds % 60)).slice(-2) + 's.' + (mp4 ? 'm4a' : 'weba');
+        var box = new DataTransfer();
+        box.items.add(new File(parts, name, { type: mp4 ? 'audio/mp4' : 'audio/webm' }));
+        if (!root.querySelector('[data-ch-comp="c' + convId + '"]')) chat.go(convId);
+        setTimeout(function () {
+          var input = root.querySelector('[data-ch-comp="c' + convId + '"] [data-ch-file]');
+          if (!input) return;
+          input.files = box.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          setTimeout(function () { var go = root.querySelector('[data-ch-send="c' + convId + '"]'); if (go) go.click(); }, 80);
+        }, 80);
+      };
+      rec.start();
+    }).catch(function () {
+      recording = null;
+      var say = 'Allow the microphone for this site to record a voice note.';
+      if (window.ask) window.ask(say, 'OK'); else alert(say);
+    });
+  }
+
+  // The player is kept outside the page, so a refresh of the chat does not stop it.
+  function player(url, length) {
+    var p = players[url] || (players[url] = { audio: new Audio(), rate: 1, length: length });
+    var box = el('div', 'cx-voice'), line = el('div', 'cx-line'), fill = el('i'), time = el('small', null, mmss(length));
+    var go = button('cx-vplay', '', function () {
+      if (!p.audio.src) p.audio.src = url;
+      if (playing && playing !== p.audio) playing.pause();
+      playing = p.audio;
+      if (p.audio.paused) p.audio.play().catch(function () {}); else p.audio.pause();
+    });
+    var rate = button('cx-fast', p.rate + '×', function () {
+      p.rate = p.rate === 1 ? 1.5 : p.rate === 1.5 ? 2 : 1;
+      p.audio.playbackRate = p.rate;
+      rate.textContent = p.rate + '×';
+    });
+    var draw = function () {
+      var on = !p.audio.paused && !p.audio.ended;
+      go.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (on ? PAUSE : PLAY) + '</svg>';
+      go.setAttribute('aria-label', on ? 'Pause voice note' : 'Play voice note');
+      var at = p.audio.currentTime || 0;
+      fill.style.width = Math.min(100, p.length ? at / p.length * 100 : 0) + '%';
+      time.textContent = mmss(at || p.length);
+    };
+    line.append(fill);
+    line.addEventListener('click', function (e) {
+      var r = line.getBoundingClientRect();
+      if (p.audio.src && p.length) p.audio.currentTime = (e.clientX - r.left) / r.width * p.length;
+    });
+    box.append(go, line, time, rate);
+    // Listened to once; after a redraw of the chat the newest controls take over.
+    if (!p.draw) ['play', 'pause', 'ended', 'timeupdate'].forEach(function (e) {
+      p.audio.addEventListener(e, function () { p.audio.playbackRate = p.rate; p.draw(); });
+    });
+    p.draw = draw;
+    draw();
+    return box;
+  }
+
+  function voice() {
+    if (canRecord) root.querySelectorAll('.ch-comp .ch-att:not([data-cx])').forEach(function (att) {
+      att.dataset.cx = '1';
+      var id = att.closest('[data-ch-comp]').dataset.chComp.slice(1);
+      var mic = button('cx-mic', '', function () { record(Number(id)); });
+      mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + MIC + '</svg>';
+      mic.setAttribute('aria-label', 'Record a voice note');
+      mic.title = 'Record a voice note';
+      att.after(mic);
+    });
+    root.querySelectorAll('.ch-files .ac-file:not([data-cx])').forEach(function (chip) {
+      var link = chip.querySelector('a[href]'), found = /Voice note (\d+)m(\d+)s\.(m4a|weba)/.exec(chip.textContent);
+      if (!link || !found) return;
+      chip.dataset.cx = '1';
+      chip.style.display = 'none';
+      chip.after(player(link.getAttribute('href'), found[1] * 60 + +found[2]));
+    });
+  }
+
   var due = false;
   new MutationObserver(function () {
     if (due) return;
     due = true;
-    requestAnimationFrame(function () { due = false; dress(); });
+    requestAnimationFrame(function () { due = false; dress(); voice(); });
   }).observe(root, { childList: true, subtree: true });
   dress();
+  voice();
 
   // A photo opens in the viewer, with reply, react and forward.
   root.addEventListener('click', function (e) {
@@ -484,7 +590,11 @@ document.addEventListener('DOMContentLoaded', function () {
   root.addEventListener('touchcancel', drop);
 
   var css = document.createElement('style');
-  css.textContent = '.ch-gph{justify-content:center}.ch-gph .cx-gph{position:relative}.ch-gph .cx-gph .ini{width:84px;height:84px}.ch-gph .cx-gph .ini svg.i{width:34px;height:34px}.ch-gph .cx-gph img{width:100%;height:100%;object-fit:cover;border-radius:50%}' +
+  css.textContent = '' +
+    '.ch-comp .cw-ctools{flex-wrap:wrap;min-width:0;max-width:100%}.cx-mic svg,.cx-vplay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '.cx-rec{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:95;display:flex;align-items:center;gap:10px;width:min(440px,calc(100% - 24px));padding:10px 12px 10px 18px;border-radius:999px;background:#1a1a1a;color:#fff;font-size:14px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)}.cx-rec i{width:10px;height:10px;border-radius:50%;background:#FF4D6D;animation:cxBlink 1s infinite}@keyframes cxBlink{50%{opacity:.25}}.cx-rec span{flex:1;opacity:.7}.cx-rec button{color:#fff;font-weight:800;padding:9px 14px;border-radius:999px}.cx-rec .cx-go{background:#D92C62}' +
+    '.cx-voice{display:flex;align-items:center;gap:10px;min-width:220px;max-width:100%;padding:6px 0}.cx-voice .cx-vplay{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:#D92C62;color:#fff}.cx-line{flex:1;height:14px;display:flex;align-items:center;cursor:pointer;position:relative}.cx-line::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:currentColor;opacity:.2}.cx-line i{display:block;height:4px;border-radius:2px;background:#D92C62;position:relative}.cx-voice small{font-weight:800;font-size:12px;min-width:30px}.cx-voice .cx-fast{font-size:12px;font-weight:900;padding:3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1.5px currentColor}' +
+    '.ch-gph{justify-content:center}.ch-gph .cx-gph{position:relative}.ch-gph .cx-gph .ini{width:84px;height:84px}.ch-gph .cx-gph .ini svg.i{width:34px;height:34px}.ch-gph .cx-gph img{width:100%;height:100%;object-fit:cover;border-radius:50%}' +
     '.cx-cam{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#D92C62;color:#fff;box-shadow:0 0 0 3px #fff}.cx-cam svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}' +
     '.ch-gov img[src=""]{display:none}' +
     '.ch-msgs .ch-m{touch-action:pan-y;transition:transform .12s}' +

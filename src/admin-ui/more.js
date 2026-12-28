@@ -533,3 +533,10 @@ window.greeting = (function () {
   html.classList.add('pg-in');
   addEventListener('load', function () { setTimeout(function () { html.classList.remove('pg-in'); }, 900); });
 })();
+
+// The handle that closes the side panel stays in view when the panel is open on a phone.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '@media (max-width:700px){aside .side-tg{display:grid!important;position:absolute;top:14px;right:10px;z-index:2}}';
+  document.head.appendChild(css);
+})();

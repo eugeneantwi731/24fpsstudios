@@ -23,7 +23,7 @@ const control = async (db: any, room: Room) => ({ off: [] as string[], reports: 
 export const chatVersion = async (db: any, room: Room): Promise<number> => (await readRow(db, `chatv:${room}`)) ?? 0;
 const bump = (db: any, room: Room) => changeRow(db, `chatv:${room}`, (v: number | undefined) => (v ?? 0) + 1);
 
-async function all(db: any, room: Room, autos: Auto[]): Promise<Row[]> {
+export async function allConvs(db: any, room: Room, autos: Auto[]): Promise<Row[]> {
   const stored = await rows(db, room);
   const byId = new Map(stored.filter((c) => !c.deleted).map((c) => [c.id, c]));
   for (const a of autos) {
@@ -39,7 +39,7 @@ const inIt = (c: Row, key: string) => (c.kind === 'group' && c.all) || (c.member
 
 export async function chatFor(db: any, room: Room, me: Member, autos: Auto[]) {
   const ctl = await control(db, room);
-  const convs = await all(db, room, autos);
+  const convs = await allConvs(db, room, autos);
   const reports = me.manages
     ? ctl.reports.filter((r: Row) => convs.find((c) => c.id === r.conv)?.msgs.find((m: Row) => m.id === r.msg)?.from !== me.key)
     : [];
@@ -125,7 +125,7 @@ export interface Sent { conv: Row; msgs: Row[] }
 
 export async function saveChat(db: any, room: Room, me: Member, autos: Auto[], op: any, canGroup: boolean, now = new Date()): Promise<{ ok: true; sent: Sent[] } | { ok: false; error: string }> {
   const ctl = await control(db, room);
-  const current = await all(db, room, autos);
+  const current = await allConvs(db, room, autos);
   const sent: Sent[] = [];
   const base: Row[] = Array.isArray(op.base) ? op.base : [], next: Row[] = Array.isArray(op.next) ? op.next : [];
   if (JSON.stringify(next).length > 900_000) return { ok: false, error: 'That did not work.' };

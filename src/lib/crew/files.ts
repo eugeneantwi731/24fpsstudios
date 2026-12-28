@@ -6,7 +6,7 @@ export const FILE_BYTES = 10 * 1024 * 1024;
 
 const TYPES: Record<string, string> = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf',
-  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg',
+  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', weba: 'audio/webm', ogg: 'audio/ogg',
   zip: 'application/zip', blend: 'application/octet-stream', psd: 'application/octet-stream', ai: 'application/octet-stream',
   fbx: 'application/octet-stream', obj: 'application/octet-stream', txt: 'text/plain',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
