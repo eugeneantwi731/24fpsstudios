@@ -18,9 +18,27 @@ export interface SessionUser {
 }
 
 export const SHORT_SESSION = 12 * 3600;
-export const LONG_SESSION = 30 * 86400;
+/** Until they sign out: 400 days is the longest a browser keeps a cookie, and each use starts it again. */
+export const LONG_SESSION = 400 * 86400;
 
 const key = (token: string) => `session:${token}`;
+const RENEW_AFTER = 3600_000;
+
+/**
+ * Starts a session's time again while it is in use, at most once an hour, so an open
+ * app is not signed out. Answers whether it is a kept one, or null if nothing changed.
+ */
+export async function slide(kv: KvStore, name: string, now = Date.now()): Promise<boolean | null> {
+  const raw = await kv.get(name);
+  if (!raw) return null;
+  const session = JSON.parse(raw);
+  // A session from before the app noted the choice is kept, so nobody has to sign in again.
+  const keep: boolean = session.keep ?? true;
+  if (now - (session.at ?? 0) < RENEW_AFTER) return null;
+  await kv.put(name, JSON.stringify({ ...session, keep, at: now }), { expirationTtl: keep ? LONG_SESSION : SHORT_SESSION });
+  return keep;
+}
+export const slideSession = (kv: KvStore, token: string) => slide(kv, key(token));
 
 export async function createSession(
   kv: KvStore,
@@ -28,7 +46,7 @@ export async function createSession(
   persistent: boolean,
 ): Promise<string> {
   const token = crypto.randomUUID();
-  await kv.put(key(token), JSON.stringify({ userId: user.id, version: user.session_version }), {
+  await kv.put(key(token), JSON.stringify({ userId: user.id, version: user.session_version, keep: persistent, at: Date.now() }), {
     expirationTtl: persistent ? LONG_SESSION : SHORT_SESSION,
   });
   return token;

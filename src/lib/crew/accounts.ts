@@ -3,7 +3,7 @@
 
 import { passwordChanged } from '../admin/link';
 import { hashPassword, verifyPassword } from '../auth';
-import { LONG_SESSION, SHORT_SESSION, type KvStore } from '../admin/sessions';
+import { LONG_SESSION, SHORT_SESSION, slide, type KvStore } from '../admin/sessions';
 
 export const INVITE_DAYS = 7;
 export const RESET_HOURS = 24;
@@ -197,9 +197,10 @@ const sessionKey = (token: string) => `crew:session:${token}`;
 
 export async function startSession(kv: KvStore, account: Account, keep: boolean): Promise<string> {
   const token = crypto.randomUUID();
-  await kv.put(sessionKey(token), JSON.stringify({ id: account.id, version: account.sessionVersion }), { expirationTtl: keep ? LONG_SESSION : SHORT_SESSION });
+  await kv.put(sessionKey(token), JSON.stringify({ id: account.id, version: account.sessionVersion, keep, at: Date.now() }), { expirationTtl: keep ? LONG_SESSION : SHORT_SESSION });
   return token;
 }
+export const slideCrew = (kv: KvStore, token: string) => slide(kv, sessionKey(token));
 export const endSession = (kv: KvStore, token: string) => kv.delete(sessionKey(token));
 
 export async function resolveCrew(db: any, kv: KvStore, token: string): Promise<Account | null> {

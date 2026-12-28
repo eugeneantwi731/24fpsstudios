@@ -8,15 +8,15 @@ describe('sessions', () => {
   it('reads back a new session and forgets a destroyed one', async () => {
     const kv = fakeKv();
     const token = await createSession(kv, user, false);
-    expect(await readSession(kv, token)).toEqual({ userId: 'u1', version: 1 });
+    expect(await readSession(kv, token)).toMatchObject({ userId: 'u1', version: 1 });
     await destroySession(kv, token);
     expect(await readSession(kv, token)).toBeNull();
   });
-  it('lasts 12 hours, or 30 days when kept signed in', async () => {
+  it('lasts 12 hours, or 400 days when kept signed in', async () => {
     const kv = fakeKv();
     await createSession(kv, user, false);
     await createSession(kv, user, true);
-    expect(kv.ttls).toEqual([12 * 3600, 30 * 86400]);
+    expect(kv.ttls).toEqual([12 * 3600, 400 * 86400]);
   });
   it('reflects the current role on the next request', async () => {
     const kv = fakeKv();

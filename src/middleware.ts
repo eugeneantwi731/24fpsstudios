@@ -2,7 +2,8 @@ import { defineMiddleware } from 'astro:middleware';
 import { getAdminSupabase } from './lib/supabase-admin';
 import { note } from './lib/admin/activity';
 import { adminHref, routeFor } from './lib/admin/routing';
-import { resolveSession } from './lib/admin/sessions';
+import { resolveSession, slideSession } from './lib/admin/sessions';
+import { adminCookie } from './lib/admin/enter';
 import { runJobs } from './lib/crew/jobs';
 
 // Looked at no more than once every few minutes by each running copy of the site.
@@ -50,6 +51,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   context.locals.adminUser = user;
+  if (await slideSession(env.SESSIONS, token!)) context.cookies.set('admin_session', token!, adminCookie(context.request, true));
   await note(env, getAdminSupabase(env), 'admin', user.id, token!, 'seen', context.request);
   return proceed();
 });

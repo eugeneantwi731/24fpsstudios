@@ -36,6 +36,6 @@ export const POST: APIRoute = async (ctx) => {
   const saved = userId ? await setPassword(db, userId, password) : null;
   if (!saved) return jsonError(410, 'expired');
 
-  await openAdmin(ctx, saved, false);
+  await openAdmin(ctx, saved, true);
   return dropOldCookie(jsonOk(), request);
 };

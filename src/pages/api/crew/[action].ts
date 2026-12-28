@@ -45,7 +45,7 @@ export const POST: APIRoute = async (ctx) => {
     if (tooMany()) return tooManyRequests('Too many tries. Wait 15 minutes.');
     const res = await acceptInvite(db, field('token'), { username: field('username'), password: field('password') });
     if (!res.ok) return refuse(res.error);
-    await keepSignedIn(ctx, res.account, false);
+    await keepSignedIn(ctx, res.account, true);
     await later(locals, mail(env, 'pw-changed', { email: res.account.email, first: res.account.first }, { user: res.account.username, ...about(request) }));
     return reply({ ok: true });
   }

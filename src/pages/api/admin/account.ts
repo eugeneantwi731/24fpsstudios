@@ -27,8 +27,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   // A new password ends every session, so this one is replaced.
   if (result.session) {
     const env = (locals as any).runtime?.env;
-    const token = await createSession(env.SESSIONS, result.session, false);
-    cookies.set('admin_session', token, adminCookie(request, false));
+    const token = await createSession(env.SESSIONS, result.session, true);
+    cookies.set('admin_session', token, adminCookie(request, true));
   }
   const done = jsonOk({ passwordChanged: Boolean(result.session) });
   return result.session ? dropOldCookie(done, request) : done;

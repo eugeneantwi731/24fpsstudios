@@ -23,7 +23,7 @@ const problem = why === 'none' ? 'No admin account uses that Google email.' : wh
         <h2>Sign in</h2>
         <div class="l-field"><label for="l-mail">Username or email</label><span class="box"><input id="l-mail" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username or email" /></span></div>
         <div class="l-field"><label for="l-pass">Password <a href="#" id="l-forgot">Forgot it?</a></label><span class="box"><input id="l-pass" name="password" type="password" autocomplete="current-password" placeholder="Your password" /><button type="button" class="peek" data-peek="l-pass">Show</button></span></div>
-        <label class="l-keep"><input type="checkbox" name="keep" />Keep me signed in on this device</label>
+        <label class="l-keep"><input type="checkbox" name="keep" checked />Keep me signed in on this device</label>
         <p class:list={['l-err', problem && 'show']} role="alert">{problem}</p>
         <button class="l-btn">Sign in</button>
         {google && (

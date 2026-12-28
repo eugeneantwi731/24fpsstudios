@@ -9,7 +9,7 @@ import type { APIContext } from 'astro';
 import { getAdminSupabase } from '../supabase-admin';
 import { note } from '../admin/activity';
 import { LONG_SESSION } from '../admin/sessions';
-import { endSession, resolveCrew, startSession, type Account } from './accounts';
+import { endSession, resolveCrew, slideCrew, startSession, type Account } from './accounts';
 import { forgetDevice, seenDevice } from './devices';
 
 export const COOKIE = 'crew_session';
@@ -17,6 +17,8 @@ export const CREW_HOST = 'crew.24fpsstudios.com';
 
 /** One sign-in for every 24FPS address. */
 const shared = sharedDomain;
+const cookieFor = (request: Request, keep: boolean) =>
+  ({ path: '/', httpOnly: true, secure: true, sameSite: 'lax' as const, ...shared(request), ...(keep ? { maxAge: LONG_SESSION } : {}) });
 
 type Ctx = Pick<APIContext, 'cookies' | 'locals' | 'request'>;
 
@@ -35,6 +37,8 @@ export async function signedIn({ cookies, locals, request }: Ctx): Promise<Accou
     return null;
   }
   await note(env, db, 'crew', account.id, token, 'seen', request);
+  // A kept session starts again on each use, the cookie with it.
+  if (await slideCrew(env.SESSIONS, token)) cookies.set(COOKIE, token, cookieFor(request, true));
   return account;
 }
 
@@ -67,7 +71,7 @@ export async function keepSignedIn({ cookies, locals, request }: Ctx, account: A
   if (before.length && !before.some((d) => d.dev === device(agent(request))))
     await later(locals, mail(env, 'new-signin', { email: account.email, first: account.first }, { user: account.username, ...about(request) }));
   await note(env, db, 'crew', account.id, token, 'in', request);
-  cookies.set(COOKIE, token, { path: '/', httpOnly: true, secure: true, sameSite: 'lax', ...shared(request), ...(keep ? { maxAge: LONG_SESSION } : {}) });
+  cookies.set(COOKIE, token, cookieFor(request, keep));
 }
 
 export async function signOut({ cookies, locals, request }: Ctx) {

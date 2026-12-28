@@ -3196,7 +3196,7 @@ body.sc-full [data-view="showcase"]{margin:0;padding:0}
       <h2>Sign in</h2>
       <div class="l-field"><label for="l-mail">Email</label><span class="box"><input id="l-mail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></span></div>
       <div class="l-field"><label for="l-pass">Password <a href="#" id="l-forgot">Forgot it?</a></label><span class="box"><input id="l-pass" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="peek" id="l-peek">Show</button></span></div>
-      <label class="l-keep"><input type="checkbox" id="l-keep">Keep me signed in on this device</label>
+      <label class="l-keep"><input type="checkbox" id="l-keep" checked>Keep me signed in on this device</label>
       <p class="l-err" id="l-err" role="alert"></p>
       <button class="l-btn" id="l-btn">Sign in</button>
       <div class="l-or"><span>or</span></div>
@@ -7479,7 +7479,7 @@ function crewPjUpload(v,f,d,p){
 }
 // ---- Chat ----
 if(CREW.signedIn)liveChat({chat:CHAT,C:CH,route:"#messages",
-  send:op=>fetch("/api/crew/classroom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"chat",...op})}).then(async r=>{const d=await r.json().catch(()=>({}));return r.ok||d.error?d:{error:"That did not send."}}).catch(()=>({})),
+  send:op=>fetch("/api/crew/classroom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"chat",...op})}).then(async r=>{if(r.status===401){location.reload();return{}}const d=await r.json().catch(()=>({}));return r.ok||d.error?d:{error:"That did not send."}}).catch(()=>({})),
   upload:(f,n,p)=>crewUpload(f,n,p),fileUrl:crewFile,hook:fn=>{CHAT.cfg.upload=fn},
   changed:()=>{if(location.hash.startsWith("#home")&&anEdit==null&&!document.activeElement?.closest?.("[data-an-ed]"))hmDraw();try{ntfDraw()}catch(_){}}});
 // ---- Settings ----
