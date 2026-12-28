@@ -7,6 +7,7 @@ import extras from '../../admin-ui/chat-extras.js?raw';
 import camera from '../../admin-ui/chat-camera.js?raw';
 import more from '../../admin-ui/more.js?raw';
 import calls from '../../admin-ui/calls.js?raw';
+import empty from '../../admin-ui/empty.css?raw';
 import tour from '../../crew-ui/tour.js?raw';
 import { openEmailChange } from '../../lib/crew/email-change';
 import { listAccounts, usernameIdeas, openInvite, openReset } from '../../lib/crew/accounts';
@@ -119,7 +120,7 @@ export const GET: APIRoute = async (ctx) => {
   // Someone signed in is sent the page with the sign-in screen already put away, so it never flashes.
   const shell = data.signedIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page;
   const whole = withLoader(shell, 'Opening Crew', '/images/crew-icon-192.png')
-    .replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${calls}</script><script>${tour}</script></head>`);
+    .replace('</head>', () => `<style>${empty}</style><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${calls}</script><script>${tour}</script></head>`);
   return streamPage(whole, '/*CREW*/', async () => {
     await gather();
     return JSON.stringify(data).replace(/</g, '\\u003c');
