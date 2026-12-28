@@ -1,5 +1,5 @@
 // A short tour of Crew on someone's first visit: where things are, ending on the Start here list, which is what to do.
-// Skipping or finishing is remembered on the account. The account menu and Settings play it again.
+// Skipping or finishing is remembered on the account. Settings plays it again.
 document.addEventListener('DOMContentLoaded', function () {
   if (typeof CREW === 'undefined') return;
 
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ].filter(function (s) { return s.cover || shown(link(s.at)); });
     var todo = document.querySelector('.hm-start');
     list.push(todo ? { el: '.hm-start', title: 'Your turn', text: 'Start here lists your first few things to do. Anything already done is ticked.' }
-      : { cover: true, title: 'You are set', text: 'Have a look round. You can take this tour again from the menu under your name.' });
+      : { cover: true, title: 'You are set', text: 'Have a look round. You can take this tour again from Settings.' });
     return list;
   }
 
@@ -155,15 +155,6 @@ document.addEventListener('DOMContentLoaded', function () {
     e.preventDefault();
     location.hash = '#home';
     setTimeout(start, 250);
-  }
-  // In the menu under their name, just above Settings.
-  var gear = document.querySelector('.mm-head ~ a[href="#settings"]');
-  if (gear) {
-    var item = document.createElement('a');
-    item.href = '#home';
-    item.innerHTML = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>Take the tour';
-    item.addEventListener('click', replay);
-    gear.before(item);
   }
   var settings = document.querySelector('[data-view="settings"]');
   if (settings) {

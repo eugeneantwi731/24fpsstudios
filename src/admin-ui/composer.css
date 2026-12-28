@@ -212,3 +212,7 @@ input[type="checkbox"]:not(.sw input,.pe-sw input,.pe-pick input,.fsx-chip input
 .cm-emfoot .cm-emdel svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cm-all .cm-cats{flex:none;padding-top:6px;border-top:1px solid #EEECF1}
 .ch-comp .cm-pickbody:has(>.cm-pages){padding-bottom:6px}
+
+/* Signing out is red as you point at it. */
+[data-sess-out]:hover,[data-sess-ask]:hover{color:#D92C62!important;border-color:#D92C62!important;background:#FFF0F4!important}
+#signout:hover{color:#fff!important;background:#D92C62!important}

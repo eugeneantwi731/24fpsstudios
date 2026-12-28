@@ -176,7 +176,7 @@ async function crewPush(on){
       await crewCall("push-on",{subscription:JSON.stringify(s)});ST_PUSH.on=true;
       // Everything shown as on is saved as on.
       const all={};document.querySelectorAll("#st-emails [data-pk]").forEach(i=>all[i.dataset.pk]=ST_PUSH.k[i.dataset.pk]??true);await crewCall("prefs",{patch:JSON.stringify({push:all})})}
-  }catch(x){alert(x.message)}
+  }catch(x){alert(/push service/i.test(x.message)?"This browser could not switch notifications on. In Brave, turn on \"Use Google services for push messaging\" in Privacy settings. Otherwise turn off any VPN, leave private browsing, or try Chrome or Edge. Emails still reach you.":x.message)}
   stAppDraw();stPushSync();
 }
 // Already on for this device from an earlier visit.

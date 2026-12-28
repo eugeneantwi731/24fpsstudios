@@ -425,7 +425,7 @@ window.greeting = (function () {
   document.addEventListener('touchmove', function (e) {
     if (e.cancelable && document.documentElement.classList.contains('ch-open') && e.target.closest && e.target.closest('.ch-wrap') && !scrolls(e.target)) e.preventDefault();
   }, { passive: false });
-  var waiting = false;
+  var waiting = false, pinned = null, height0 = 0;
   function fit() {
     waiting = false;
     var open = [].find.call(document.querySelectorAll('.ch-wrap.show-detail'), function (el) { return el.offsetParent !== null; });
@@ -437,8 +437,10 @@ window.greeting = (function () {
     if (!on) { root.classList.remove('ch-kbd'); return; }
     // The add menu and the emoji panel stand where the keyboard does, so the chat keeps the same room for them.
     var typing = typingIn(open) || (touch.matches && !!open.querySelector('.ch-under')), list = open.querySelector('.ch-msgs');
-    // Someone reading the latest messages stays on them when the room changes.
-    var atEnd = list && list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    // Someone reading the latest messages stays on them when the room changes, and only then: this runs
+    // on every change to the page, and pinning each time pulls the chat out from under their finger.
+    var room = list ? list.clientHeight : 0, had = list && list === pinned ? height0 : room;
+    var atEnd = list && list.scrollHeight - list.scrollTop - room - Math.max(0, had - room) < 80;
     root.classList.toggle('ch-kbd', typing);
     // Below the bar at the top, and above the keyboard when it is up.
     var bar = document.querySelector('.mbar') || document.querySelector('main>.top'), view = window.visualViewport;
@@ -447,7 +449,9 @@ window.greeting = (function () {
     // While typing the bar at the top gives up its room too.
     root.style.setProperty('--ch-top', (typing ? from : top) + 'px');
     root.style.setProperty('--ch-h', (typing ? height : from + height - top) + 'px');
-    if (atEnd) requestAnimationFrame(function () { list.scrollTop = list.scrollHeight; });
+    pinned = list;
+    height0 = list ? list.clientHeight : 0;
+    if (atEnd && height0 !== had) requestAnimationFrame(function () { list.scrollTop = list.scrollHeight; });
   }
   function soon() { if (!waiting) { waiting = true; requestAnimationFrame(fit); } }
   new MutationObserver(soon).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });

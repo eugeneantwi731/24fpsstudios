@@ -137,9 +137,23 @@ document.addEventListener('DOMContentLoaded', function () {
       menu.hidden = true;
       var save = el('a', null, 'Download');
       save.href = it.url; save.download = it.n; save.target = '_blank'; save.rel = 'noopener';
+      // The picture or video itself is sent on, never its address: a link only opens for someone signed in here.
+      var fileOf = function () {
+        return fetch(it.url).then(function (r) { if (!r.ok) throw new Error('gone'); return r.blob(); }).then(function (b) {
+          var ext = (b.type.split('/')[1] || 'bin').split('+')[0].replace('jpeg', 'jpg').replace('quicktime', 'mov');
+          return new File([b], String(it.n || 'file').replace(/\.[a-z0-9]{2,4}$/i, '') + '.' + ext, { type: b.type });
+        });
+      };
+      // A picture is fetched ahead: iPhones only open the share sheet straight after the tap.
+      var ready = null;
+      if (navigator.share && !it.video) fileOf().then(function (f) { ready = f; }, function () {});
       var share = function () {
-        if (navigator.share) navigator.share({ url: new URL(it.url, location.href).href, title: it.n }).catch(function () {});
-        else save.click();
+        if (!navigator.share) { save.click(); return; }
+        var send = function (f) {
+          if (!navigator.canShare || !navigator.canShare({ files: [f] })) { save.click(); return; }
+          navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') save.click(); });
+        };
+        if (ready) send(ready); else fileOf().then(send, function () { save.click(); });
       };
       var bin = function () {
         close();
