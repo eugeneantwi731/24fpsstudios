@@ -1,7 +1,9 @@
 {
   "name": "24FPS Crew",
   "short_name": "Crew",
+  "id": "/",
   "start_url": "/",
+  "scope_extensions": [{ "type": "origin", "origin": "https://admin.24fpsstudios.com" }],
   "scope": "/",
   "display": "standalone",
   "background_color": "#1a1a1a",
