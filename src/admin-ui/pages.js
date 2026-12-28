@@ -237,7 +237,7 @@
   if (!me.isAdmin) return;
   const list = root.querySelector('.plist');
   const tones = ['c-pink', 'c-teal', 'c-purple', 'c-yellow'];
-  const roles = { main_admin: 'Main admin', admin: 'Admin', coordinator: 'Coordinator', editor: 'Editor' };
+  const roles = { main_admin: 'Super admin', admin: 'Admin', coordinator: 'Coordinator', editor: 'Editor' };
   // The list is redrawn after every change, so the page never has to load again.
   const drawPeople = () => {
   list.querySelectorAll('.prow').forEach((r) => r.remove());

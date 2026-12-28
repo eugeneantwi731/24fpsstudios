@@ -94,11 +94,12 @@ export async function chatCall(db: any, env: any, room: Room, me: Member, autos:
     sent = res.sent;
     if (Array.isArray(op.arch)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, arch: op.arch.filter(Number.isFinite) }));
     // "Delete for me" only hides a message on this person's screens.
-    if (Array.isArray(op.hid)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, hid: op.hid.filter((x: unknown) => typeof x === 'string' && /^\d+:\d+$/.test(x)).slice(-3000) }));
+    // What the Super admin deleted for them is kept apart, so their own list never takes it over.
+    if (Array.isArray(op.hid)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, hid: op.hid.filter((x: unknown) => typeof x === 'string' && /^\d+:\d+$/.test(x) && !mine?.removed?.includes(x)).slice(-3000) }));
   }
   const view = await chatFor(db, room, me, autos);
   await changeRow(db, `chatgot:${room}`, (all: Row | undefined) => ({ ...all, [me.key]: Date.now() }));
   if (Array.isArray(op.star)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, star: op.star.filter((x: unknown) => typeof x === 'string' && /^\d+:\d+$/.test(x)).slice(-500) }));
   const mine: Row = (await readRow(db, `chatme:${room}:${me.key}`)) ?? {};
-  return { ok: true as const, ...view, arch: mine.arch ?? [], hid: mine.hid ?? [], star: mine.star ?? [], got: await got(), typing: await typing(), sent };
+  return { ok: true as const, ...view, arch: mine.arch ?? [], hid: [...(mine.hid ?? []), ...(mine.removed ?? [])], star: mine.star ?? [], got: await got(), typing: await typing(), sent };
 }

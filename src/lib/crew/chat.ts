@@ -14,17 +14,18 @@ export type Auto = { id: number; name: string; all?: boolean; auto?: boolean; me
 const prefix = (room: Room) => `chat:${room}:`;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-async function rows(db: any, room: Room): Promise<Row[]> {
+/** Every chat row ever stored, deleted ones included. */
+export async function storedConvs(db: any, room: Room): Promise<Row[]> {
   const { data, error } = await db.from('admin_store').select('key, data');
   if (error) throw new Error(error.message);
   return (data ?? []).filter((r: any) => String(r.key).startsWith(prefix(room))).map((r: any) => r.data as Row);
 }
 const control = async (db: any, room: Room) => ({ off: [] as string[], reports: [] as Row[], ...((await readRow(db, `chatctl:${room}`)) ?? {}) });
 export const chatVersion = async (db: any, room: Room): Promise<number> => (await readRow(db, `chatv:${room}`)) ?? 0;
-const bump = (db: any, room: Room) => changeRow(db, `chatv:${room}`, (v: number | undefined) => (v ?? 0) + 1);
+export const bump = (db: any, room: Room) => changeRow(db, `chatv:${room}`, (v: number | undefined) => (v ?? 0) + 1);
 
 export async function allConvs(db: any, room: Room, autos: Auto[]): Promise<Row[]> {
-  const stored = await rows(db, room);
+  const stored = await storedConvs(db, room);
   const byId = new Map(stored.filter((c) => !c.deleted).map((c) => [c.id, c]));
   for (const a of autos) {
     const have = byId.get(a.id);
@@ -46,10 +47,13 @@ export async function chatFor(db: any, room: Room, me: Member, autos: Auto[]) {
   // A coordinator opens a one-to-one chat they are not in only when it was reported.
   const seen = convs.filter((c) => inIt(c, me.key) || reports.some((r: Row) => r.conv === c.id));
   const mine = (await readRow(db, `chatme:${room}:${me.key}`)) ?? {};
-  return { convs: seen.sort((a, b) => a.id - b.id), reports, off: me.manages ? ctl.off : ctl.off.filter((k: string) => k === me.key), blocked: (mine.blocked ?? []) as string[], dels: me.manages ? (((await readRow(db, `chatlog:${room}`)) ?? []) as Row[]) : [], v: await chatVersion(db, room) };
+  return { convs: seen.sort((a, b) => a.id - b.id), reports, off: me.manages ? ctl.off : ctl.off.filter((k: string) => k === me.key), blocked: (mine.blocked ?? []) as string[], dels: me.manages ? (((await readRow(db, `chatlog:${room}`)) ?? []) as Row[]).slice(-1000).map(({ full: _f, ...x }) => x) : [], v: await chatVersion(db, room) };
 }
 
-/** What was deleted or rewritten, as it was, so coordinators can still read it. */
+/** The whole message, kept so the Overseer can put it back. Unsaved pictures are too big to keep twice. */
+export const keepWhole = (m: Row): Row => ({ ...m, img: (m.img ?? []).filter((g: Row) => !String(g.src ?? '').startsWith('data:')) });
+
+/** What was deleted or rewritten, as it was. */
 function removed(before: Row, after: Row | undefined, by: string, at: number): Row[] {
   const now = new Map<number, Row>((after?.msgs ?? []).map((m: Row) => [m.id, m]));
   const where = before.kind === 'dm' ? 'a one-to-one chat' : String(before.name ?? 'a group');
@@ -61,7 +65,7 @@ function removed(before: Row, after: Row | undefined, by: string, at: number): R
     if (!what) continue;
     const files = [...(m.img ?? []).map((g: Row) => ({ n: g.n, url: g.src })), ...(m.files ?? []).map((f: Row) => ({ n: f.n, url: f.url }))]
       .map((f) => ({ n: f.n, url: String(f.url ?? '').startsWith('data:') ? '' : f.url }));
-    out.push({ conv: before.id, where, msg: m.id, from: m.from, by, what, text: m.text ?? '', files, sent: m.ts, at });
+    out.push({ conv: before.id, where, msg: m.id, from: m.from, by, what, text: m.text ?? '', files, sent: m.ts, at, full: keepWhole(m) });
   }
   return out;
 }
@@ -146,9 +150,12 @@ export async function saveChat(db: any, room: Room, me: Member, autos: Auto[], o
       if (!before) continue;
       if (before.kind !== 'group' || before.all || before.auto || before.dept || !(me.manages || before.by === me.key)) return { ok: false, error: 'That group cannot be deleted.' };
       gone.push(...removed(before, undefined, me.key, now.getTime()));
-      writes.push({ id, data: { id, deleted: true } });
+      // The chat is only marked, so the Overseer keeps all of it.
+      writes.push({ id, data: { ...before, deleted: { by: me.key, at: now.getTime() } } });
       continue;
     }
+    // A screen left open must not write over a deleted chat.
+    if (!before && (await readRow(db, prefix(room) + id))?.deleted) continue;
     // A one-to-one chat that was reported is read by coordinators, not written in.
     if (before && !inIt(before, me.key)) continue;
     const merged: Row = before && was ? merge(before, was, after) : after;
@@ -184,7 +191,7 @@ export async function saveChat(db: any, room: Room, me: Member, autos: Auto[], o
     writes.push({ id, data: merged });
     if (fresh.length) sent.push({ conv: merged, msgs: fresh });
   }
-  if (gone.length) await changeRow(db, `chatlog:${room}`, (log: Row[] | undefined) => [...(log ?? []), ...gone].slice(-1000));
+  if (gone.length) await changeRow(db, `chatlog:${room}`, (log: Row[] | undefined) => [...(log ?? []), ...gone]);
   for (const w of writes) await changeRow(db, prefix(room) + w.id, () => w.data);
 
   // Their own block list, and (coordinators) reports and who has chat turned off.

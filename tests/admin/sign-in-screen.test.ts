@@ -11,7 +11,7 @@ describe('signing in', () => {
 
   it('says who to contact without linking anywhere', () => {
     const page = readFileSync('src/pages/admin/sign-in.astro', 'utf8');
-    expect(page).toContain('Contact the main admin and they will reset it for you.');
+    expect(page).toContain('Contact the Super admin and they will reset it for you.');
     expect(page).not.toContain('mailto:');
   });
 

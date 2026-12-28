@@ -460,5 +460,7 @@ fs.mkdirSync('src/admin-ui', { recursive: true });
 // The studio's name is written in capitals wherever people read it; addresses and file names stay as they are.
 s = s.replace(/(?<![\w/.\-@#+=])24fps(?![\w/\-+=]|\.[a-z])/g, '24FPS')
   .replace(/("help","support","status"[^\]]*)"24FPS"/g, '$1"24fps"').replace(/(\["admin","crew",)"24FPS"/g, '$1"24fps"');
+// The role is called Super admin, whatever a design upload says.
+s = s.replace(/[Mm]ain admin/g, 'Super admin');
 fs.writeFileSync('src/admin-ui/admin.html', s);
 console.log('written', s.length);

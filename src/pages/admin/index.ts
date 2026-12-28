@@ -9,7 +9,10 @@ import cropper from '../../admin-ui/crop.js?raw';
 import updater from '../../admin-ui/refresh.js?raw';
 import notice from '../../admin-ui/notice.js?raw';
 import extras from '../../admin-ui/chat-extras.js?raw';
-import review from '../../admin-ui/review.js?raw';
+import camera from '../../admin-ui/chat-camera.js?raw';
+import overseer from '../../admin-ui/overseer.js?raw';
+import watermark from '../../admin-ui/watermark.js?raw';
+import { stickerMaker } from '../../lib/sticker-maker';
 import { streamPage, withLoader } from '../../lib/stream-page';
 import more from '../../admin-ui/more.js?raw';
 import { historyView } from '../../lib/admin/history-view';
@@ -316,12 +319,13 @@ export const GET: APIRoute = async ({ locals, url }) => {
   }).sort((a, b) => (a.last < b.last ? 1 : -1)) : [];
   const extra = {
     activity, mainAdmin: user.role === 'main_admin',
+    overseerOn: user.role === 'main_admin' && row('overseer')?.on === true,
     feedback: await feedbackFor(db, user.id, admin),
     access: accessView(access, user, staff),
     ntf: row(`ntf-${user.id}`) ?? { seen: {}, log: [] },
     prefs: access.prefs[user.id]?.mail ?? {},
     account: {
-      isAdmin: admin, name: me?.name || me?.username || user.name, fullName: me?.name ?? '', username: me?.username ?? '', email: me?.email ?? '', roleLine: me?.role_line || (user.role === 'main_admin' ? 'Main admin' : admin ? 'Admin' : 'Editor'), photo: me?.photo_url ?? '',
+      isAdmin: admin, name: me?.name || me?.username || user.name, fullName: me?.name ?? '', username: me?.username ?? '', email: me?.email ?? '', roleLine: (me?.role_line !== 'Main admin' && me?.role_line) || (user.role === 'main_admin' ? 'Super admin' : admin ? 'Admin' : 'Editor'), photo: me?.photo_url ?? '',
       notifyWhen: me?.notify_when ?? 'now',
     },
     people: admin ? accounts.map((p: any) => ({
@@ -349,7 +353,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     if (r.key === 'trash' && !classroom) r.data = r.data.filter((e: any) => e.kind !== 'classwork');
   }
   const stored = Object.fromEntries(saved.filter((r: any) => STORE_KEYS.includes(r.key) && r.key !== 'form-answers' && (classroom || !CLASSROOM_KEYS.includes(r.key))).map((r: any) => [r.key, { data: r.data, version: r.version }]));
-  const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}`;
+  const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}${user.role === 'main_admin' ? overseer : ''}`;
   return { data, extra, stored, script };
   };
   // The open screens ask for this to update themselves.
@@ -358,6 +362,6 @@ export const GET: APIRoute = async ({ locals, url }) => {
     return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
   const whole = withLoader(page, 'Opening the admin', '/images/everyone-admin.svg')
-    .replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script>${user.role === 'main_admin' ? `<script>${review}</script>` : ''}</head>`);
+    .replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${watermark}</script></head>`);
   return streamPage(whole, '/*DATA*/', async () => (await load()).script);
 };
