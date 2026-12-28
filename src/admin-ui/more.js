@@ -517,3 +517,19 @@ window.greeting = (function () {
     document.querySelectorAll('aside .logo').forEach(function (l) { l.tabIndex = -1; });
   });
 })();
+
+// Once the page has loaded, its parts ease into place, one just after another. Only that first time.
+(function () {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  var html = document.documentElement;
+  var css = document.createElement('style');
+  // "backwards" leaves nothing behind afterwards, so fixed panels inside a page keep their place.
+  css.textContent = '@keyframes pgIn{from{opacity:0;transform:translateY(14px)}}' +
+    'html.pg-in main>.top{animation:pgIn .45s cubic-bezier(.2,.7,.3,1) backwards}' +
+    'html.pg-in main>:not(.top)>*{animation:pgIn .5s cubic-bezier(.2,.7,.3,1) .06s backwards}' +
+    'html.pg-in main>:not(.top)>:nth-child(2){animation-delay:.13s}html.pg-in main>:not(.top)>:nth-child(3){animation-delay:.2s}' +
+    'html.pg-in main>:not(.top)>:nth-child(n+4){animation-delay:.27s}';
+  document.head.appendChild(css);
+  html.classList.add('pg-in');
+  addEventListener('load', function () { setTimeout(function () { html.classList.remove('pg-in'); }, 900); });
+})();
