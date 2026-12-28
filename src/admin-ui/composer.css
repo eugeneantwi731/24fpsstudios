@@ -63,3 +63,50 @@
 #ch-root .ch-comp [contenteditable]:empty::before{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 /* Once something is typed the camera steps aside, leaving the emoji and sticker button and Send. */
 .ch-comp.ch-has .cx-mic[aria-label="Camera"]{display:none}
+/* A sender's photo sits beside the last of their messages in a row; the ones above keep its space. */
+.ch-m.same{padding-left:0}
+.ch-m.ind{padding-left:42px}
+.ch-m.ch-mine.ind{padding-left:0}
+/* In an open chat the muted bell sits beside the name. */
+.ch-hrow h2 .ch-mut{flex:none;width:16px;height:16px;margin-left:6px;vertical-align:-2px;color:#6B6773}
+/* Ticks: one sent, two delivered, pink read. */
+.ch-tk{display:inline-block;width:18px;height:12px;margin-left:5px;vertical-align:-1px;color:#8E8A97}
+.ch-tk svg{display:block;width:18px;height:12px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ch-tk.read{color:#E9295D}
+.ch-row small .ch-tk{margin:0 4px 0 0}
+.ch-hrow h2:has(.ch-mut){display:flex;align-items:center;min-width:0}
+.ch-hrow h2:has(.ch-mut)>button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* On a chat row, in this order: muted, mentioned, how many unread. */
+.ch-row .ch-tags{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;align-self:center}
+.ch-row .ch-tags .n{margin:0}
+.ch-row .ch-tags .n.at{background:#E9295D;color:#fff}
+/* Someone's name, mentioned inside a message, is 24FPS pink. */
+.ch-b [data-at]{color:#D92C62;font-weight:800}
+/* New-message numbers are always pink, muted or not, on the rows and on the chat tabs. */
+.ch-row .ch-tags .n,.ch-row .ch-tags .n.mut{background:#E9295D;color:#fff}
+[data-ch-tabs].ap-tabs .ap-tab b{background:#E9295D;color:#fff}
+@media (max-width:600px){[data-ch-tabs].ap-tabs .ap-tab b{top:33px;margin-left:10px;box-shadow:0 0 0 2px #fff}}
+/* A call in a chat: a symbol for which way it went, the kind of call, and what came of it. Tap to call. */
+.ch-cc{display:flex;align-items:center;gap:11px;min-width:190px;margin:2px 0;padding:10px 14px 10px 10px;border:0;border-radius:14px;background:rgba(255,255,255,.75);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ch-cc i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#C4F2F2;color:#087073}
+.ch-cc i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ch-cc.missed i{background:#FFCCD9;color:#D92C62}
+.ch-cc span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ch-cc b{font-size:14.5px;font-weight:800}
+.ch-cc small{font-size:12.5px;font-weight:700;color:#6B6773}
+.ch-cc.missed small{color:#D92C62}
+/* Dragging along a voice note moves through it instead of scrolling the page. */
+.cx-voice .cx-wave{touch-action:none}
+/* The + after the reactions, and the sheet of every emoji it opens. */
+.ch-emo .ch-emo-more{display:grid;place-items:center;border-radius:50%;background:#F4F2F6;color:#57535e}
+.cm-all{position:fixed;inset:0;z-index:220;display:flex;align-items:flex-end;justify-content:center;background:rgba(26,26,26,.35)}
+.cm-all>div{width:min(440px,100%);max-height:62dvh;overflow-y:auto;overscroll-behavior:contain;padding:8px 14px max(14px,env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#fff;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+.cm-all h4{margin:12px 2px 6px;font-size:12px;font-weight:800;color:#6B6773}
+.cm-all .cm-pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr))}
+.cm-all .cm-pickgrid button{height:42px;border:0;border-radius:10px;background:none;font-size:24px;cursor:pointer}
+.cm-all .cm-pickgrid button:hover{background:#F4F2F6}
+/* A link's card: its picture, title and words, then the site. */
+.ch-b .cx-link b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.ch-b .cx-link small.cx-about{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.ch-b .cx-link small[hidden]{display:none}
+.cx-link em{display:block;padding:0 10px 8px;font-style:normal;font-size:11.5px;font-weight:700;color:#8E8A97}

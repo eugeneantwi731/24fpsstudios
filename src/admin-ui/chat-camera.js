@@ -1550,6 +1550,33 @@ document.addEventListener('DOMContentLoaded', function () {
       c.toBlob(function (blob) { if (blob) post(id, [{ file: new File([blob], 'sticker.png', { type: 'image/png' }), caption: '' }]); }, 'image/png');
     });
   };
+  // The + beside the reactions: every emoji there is.
+  function allEmoji(msg) {
+    var shade = el('div', 'cm-all'), sheet = el('div'), body = el('div', 'cm-pickbody');
+    var shut = function () { shade.remove(); };
+    var lately = recent().filter(function (s) { return s.indexOf('logo:') !== 0; });
+    (lately.length ? [{ name: 'Recent', list: lately }] : []).concat(emojiSet()).forEach(function (g) {
+      var grid = el('div', 'cm-pickgrid');
+      g.list.forEach(function (s) { var b = el('button', '', s); b.type = 'button'; b.dataset.emoji = s; grid.append(b); });
+      body.append(el('h4', '', g.name), grid);
+    });
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Choose a reaction');
+    sheet.append(body); shade.append(sheet); document.body.append(shade);
+    shade.addEventListener('click', function (e) {
+      var hit = e.target.closest('[data-emoji]');
+      if (hit) {
+        used(hit.dataset.emoji);
+        // The chat does the reacting, exactly as it does for the first six.
+        var go = el('button'); go.dataset.chReact = msg; go.dataset.e = hit.dataset.emoji;
+        root.appendChild(go); go.click(); go.remove();
+      }
+      if (hit || e.target === shade) shut();
+    });
+  }
+  root.addEventListener('click', function (e) {
+    var more = e.target.closest('[data-ch-allemo]');
+    if (more) allEmoji(more.dataset.chAllemo);
+  });
   function picker(box, id) {
     var panel = el('div', 'cm-pick'), tabs = el('div', 'cm-picktabs'), body = el('div', 'cm-pickbody');
     var show = function () {

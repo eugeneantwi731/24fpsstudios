@@ -45,6 +45,7 @@ function liveChat(o){
     saved=now;await call(op)}),250)}
   const poll=()=>run(async()=>{if(!same(state(),saved))return push();await call({act:"poll",v})});
   for(const ev of ["click","change","keyup"])document.addEventListener(ev,push);
+  cfg.refresh=poll;
   let n=0;setInterval(()=>{n++;if(document.hidden)return;if(location.hash.startsWith(route)||n%6===0)poll()},4000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
   let typed=0;cfg.root.addEventListener("input",e=>{const ed=e.target.closest("[data-ch-ed]");if(!ed||Date.now()-typed<3000)return;typed=Date.now();send({act:"typing",conv:+ed.dataset.chEd.slice(1)})});

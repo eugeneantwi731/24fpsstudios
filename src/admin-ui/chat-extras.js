@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
           close();
         }));
       });
-      reply.append(icon('', 'More reactions', SMILE, function () { act(msg.id, 'react'); }));
+      reply.append(icon('', 'More reactions', '<path d="M12 5v14M5 12h14"/>', function () { act(msg.id, 'react'); }));
       sheet.append(reply);
 
       if (all.length > 1) {
@@ -365,9 +365,33 @@ document.addEventListener('DOMContentLoaded', function () {
       img.loading = 'lazy';
       a.append(img);
     }
-    var x = new URL(u);
-    a.append(el('b', null, yt ? 'YouTube video' : x.hostname.replace(/^www\./, '')), el('small', null, u));
+    var x = new URL(u), title = el('b', null, yt ? 'YouTube video' : x.hostname.replace(/^www\./, '')), words = el('small', null, u);
+    a.append(title, words);
+    if (!IMAGE.test(u)) details(u, function (card) {
+      if (!card) return;
+      // The page's own picture, title and words, then where it is from.
+      title.textContent = card.title;
+      words.textContent = card.text;
+      words.className = 'cx-about';
+      words.hidden = !card.text;
+      if (card.image && !yt) {
+        var pic = el('img');
+        pic.alt = ''; pic.loading = 'lazy'; pic.referrerPolicy = 'no-referrer';
+        pic.onerror = function () { pic.remove(); };
+        pic.src = card.image;
+        a.prepend(pic);
+      }
+      a.append(el('em', null, card.site));
+    });
     return a;
+  }
+  // Each link is asked about once, however often the chat is redrawn.
+  var cards = {};
+  function details(u, use) {
+    var admin = typeof DATA !== 'undefined' && DATA.chat && DATA.chat.me;
+    if (!cards[u]) cards[u] = fetch(admin ? '/api/admin/unfurl' : '/api/crew/unfurl', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: u }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.card; }).catch(function () { delete cards[u]; return null; });
+    cards[u].then(use);
   }
   function mine(sel, label, ic, run) {
     var b = button('', '', run);
@@ -646,10 +670,23 @@ document.addEventListener('DOMContentLoaded', function () {
     var heights = function (list) { list.forEach(function (v, n) { wave.children[n].style.height = Math.round(4 + v * 20) + 'px'; }); };
     if (p.peaks) heights(p.peaks);
     else (p.loading || (p.loading = shape(url))).then(function (list) { p.peaks = list; heights(list); }).catch(function () {});
-    wave.addEventListener('click', function (e) {
+    // Tap anywhere on the wave to play from there, or drag along it.
+    var seek = function (e) {
       var r = wave.getBoundingClientRect();
-      if (p.audio.src && p.length) p.audio.currentTime = (e.clientX - r.left) / r.width * p.length;
+      if (!p.length || !r.width) return;
+      if (!p.audio.src) p.audio.src = url;
+      p.audio.currentTime = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)) * p.length;
+      p.draw();
+    };
+    wave.addEventListener('pointerdown', function (e) {
+      e.stopPropagation();
+      if (wave.setPointerCapture) try { wave.setPointerCapture(e.pointerId); } catch (x) {}
+      seek(e);
+      wave.onpointermove = seek;
+      wave.onpointerup = wave.onpointercancel = function () { wave.onpointermove = null; };
     });
+    // Dragging along the wave is not a swipe to reply or a long press.
+    wave.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
     mid.append(wave, time);
     box.append(go, mid, rate);
     // Listened to once; after a redraw of the chat the newest controls take over.

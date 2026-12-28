@@ -3082,7 +3082,7 @@ function apDupNote(a){const t=apTwin(a),m=apMember(a);let h="";if(t){const o=t.a
 function faTwin(o,r){const of=r=>{const f=t=>o.fields.find(q=>q.type===t),n=f("name")||o.fields.find(q=>q.type==="short"&&/name/i.test(q.label||"")),e=f("email"),p=f("phone");return dupKey(n?fmVal(r.a[n.id]):"",e?fmVal(r.a[e.id]):"",p?fmVal(r.a[p.id]):"")};const me=of(r);for(const x of o.responses){if(x===r||x.id===r.id)continue;const why=dupWhy(me,of(x));if(why.length)return {other:x,why}}return null}
 function apDraw(){
   const cnt=k=>APPS.filter(a=>k==="all"||a.state===k).length;
-  apTabs.innerHTML=["new","reviewing","accepted","declined","all"].map(k=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===apTab}">${TI("ap",k)}${k==="all"?"All":ST[k].t} <b>${cnt(k)}</b></button>`).join("");
+  apTabs.innerHTML=["new","reviewing","accepted","declined","all"].map(k=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===apTab}">${TI("ap",k)}${k==="all"?"All":ST[k].t}${(k==="new"||k==="reviewing")&&cnt(k)?` <b>${cnt(k)}</b>`:""}</button>`).join("");
   const rows=APPS.filter(a=>apTab==="all"||a.state===apTab);document.querySelectorAll('[data-export="apps"]').forEach(b=>{b.disabled=!rows.length});
   if(!rows.some(a=>a.id===apSel))apSel=rows[0]?rows[0].id:null;
   apList.innerHTML=rows.length?rows.map(a=>`<button class="ap-row ${ST[a.state].c}" data-id="${a.id}" aria-current="${a.id===apSel}"><span class="ini">${a.ini}</span><span class="t"><b>${esc(a.name)}<time>${a.when}</time></b><small>${apTwin(a)||apMember(a)?`<span class="rt" style="color:#C41E4A">POSSIBLE DUPLICATE</span>`:""}${apTab==="all"?`<span class="rt" style="color:${ST[a.state].col}">${ST[a.state].t.toUpperCase()}</span>`:""}${esc(apLv(a))} · ${esc(a.skills.join(", "))}</small></span></button>`).join(""):`<p class="ap-empty">Nothing here.</p>`;
@@ -3271,7 +3271,7 @@ msList.addEventListener("click",async e=>{const b=e.target.closest("[data-bulk]"
   msPicked.clear();msSel=null;msDraw()});
 function msDraw(){
   const cnt=k=>MSGS.filter(m=>msIn(m,k)).length;
-  msTabs.innerHTML=["new","replied","sent","archived","spam","all"].map(k=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===msTab}">${TI("ms",k)}${k==="all"?"All":MST[k].t} <b>${cnt(k)}</b></button>`).join("");
+  msTabs.innerHTML=["new","replied","sent","archived","spam","all"].map(k=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===msTab}">${TI("ms",k)}${k==="all"?"All":MST[k].t}${(k==="new")&&cnt(k)?` <b>${cnt(k)}</b>`:""}</button>`).join("");
   const rows=MSGS.filter(m=>msIn(m,msTab));
   if(msNew)msSel=null;else if(!rows.some(m=>m.id===msSel))msSel=rows[0]?rows[0].id:null;
   msList.innerHTML=rows.length?rows.map(m=>`<button class="ap-row ${MST[m.state].c}${m.read?"":" unread"}" data-id="${m.id}" aria-current="${m.id===msSel}"><span class="ini">${m.ini}</span><span class="t"><b>${esc(m.name)}<time>${m.when}</time></b><small>${msTag(m)}${esc(m.subject)}</small></span>${m.read?"":`<span class="n">${msUnread(m)}</span>`}</button>`).join(""):`<p class="ap-empty">Nothing here.</p>`;
@@ -6689,7 +6689,7 @@ function chatMount(cfg){
   // pinned chats stay at the top (in the order they were pinned); archived chats leave the lists and wait in Archived
   const inTab=(c,k)=>k==="archived"?!!c._arch:!c._arch&&(k==="all"||(k==="people"?c.kind==="dm":c.kind==="group"));
   const used=c=>c.kind!=="dm"||c.msgs.length>0||c.id===sel;
-  const list=()=>C.filter(mine).filter(used).filter(c=>inTab(c,tab)).sort((a,b)=>((b._pin?1:0)-(a._pin?1:0))||((a._pin||0)-(b._pin||0))||(last(b)?.ts||b.ts||0)-(last(a)?.ts||a.ts||0));
+  const list=()=>C.filter(mine).filter(used).filter(c=>inTab(c,tab)).sort((a,b)=>((b.all?1:0)-(a.all?1:0))||((b._pin?1:0)-(a._pin?1:0))||((a._pin||0)-(b._pin||0))||(last(b)?.ts||b.ts||0)-(last(a)?.ts||a.ts||0));
   const hl=(html,s)=>!s?html:html.split(/(<[^>]+>)/).map(p=>p[0]==="<"?p:p.replace(new RegExp("("+s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),"<mark>$1</mark>")).join("");
   const size=b=>b>=1048576?(b/1048576).toFixed(1).replace(/\.0$/,"")+" MB":Math.max(1,Math.round(b/1024))+" KB";
   const fIc=n=>/\.(png|jpe?g|webp|gif)$/i.test(n)?"b-img":/\.(mp4|mov|webm)$/i.test(n)?"b-vid":"b-file";
@@ -6713,8 +6713,30 @@ function chatMount(cfg){
     <div class="cw-cbar"><button type="button" class="ch-plus" data-ch-plus aria-label="More to add" title="More to add" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div class="wb-rt cw-dc" contenteditable="true" data-ch-ed="${k}" data-ph="${ph}" role="textbox" aria-multiline="true" aria-label="${ph}">${draft[k]||""}</div><div class="ch-quick">
       <label class="ch-att" title="Add a photo or file"><input type="file" multiple data-ch-file aria-label="Add a photo or file"><svg class="i"><use href="#f-clip"/></svg></label></div>
     <div class="cw-csend"><button type="button" class="btn2 pink" data-ch-send="${k}" aria-label="${e?"Save":"Send"}" title="${e?"Save":"Send"}">${e?"Save":`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block"><path fill="currentColor" d="M3.4 20.4 21.8 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z"/></svg>`}</button></div></div></div>`}
+  const TK=d=>`<svg viewBox="0 0 18 12" aria-hidden="true"><path d="${d}"/></svg>`;
+  // WhatsApp's ticks: one once it is sent, two once it has reached everyone, pink once everyone has read it.
+  const tickState=(c,m)=>{const ks=mem(c).filter(p=>p&&!p.gone&&p.k!==ME_K).map(p=>p.k),r=m.read||[];
+    if(ks.length&&!rcptOff.has(ME_K)&&ks.every(k=>!rcptOff.has(k)&&r.includes(k)))return "read";
+    return ks.length&&ks.every(k=>r.includes(k)||((cfg.got||{})[k]||0)>=m.ts)?"got":"sent"};
+  const tick=(c,m)=>{const s=tickState(c,m);return `<span class="ch-tk ${s}" data-tk="${c.id}:${m.id}" role="img" aria-label="${s==="read"?"Read":s==="got"?"Delivered":"Sent"}">${TK(s==="sent"?"M4 6.5l3.5 3.5L14 2":"M1 6.5l3.5 3.5L11 2M9 9l1 1 7-8")}</span>`};
+  function ticks(){root.querySelectorAll("[data-tk]").forEach(e=>{const [ci,mi]=e.dataset.tk.split(":"),c=C.find(x=>String(x.id)===ci),m=c&&c.msgs.find(x=>String(x.id)===mi);if(m)e.outerHTML=tick(c,m)})}
+  // Each person keeps their own name colour in a group: 24FPS pink, purple, teal and gold, dark enough to read.
+  const NAMES=["#D92C62","#6A35A8","#087073","#8A6000"];
+  const nameColour=k=>NAMES[[...String(k)].reduce((n,ch)=>(n*31+ch.charCodeAt(0))>>>0,7)%NAMES.length];
+  // A call leaves one line in its chat. It is shown as a card, worded for whoever is looking.
+  const CALLED=/^(?:Missed (voice|video) call|(Voice|Video) call · (declined|(?:\d+ min )?\d+ s(?: · \d+ people)?))$/;
+  function callOf(m){if(!m||m.gone||(m.img||[]).length||(m.files||[]).length)return null;const x=CALLED.exec(txt(m.text));if(!x)return null;
+    const mine=m.from===ME_K,video=(x[1]||x[2]).toLowerCase()==="video",rest=x[3],t=/^(?:(\d+) min )?(\d+) s(?: · (\d+ people))?/.exec(rest||"");
+    return {video,title:video?"Video call":"Voice call",dir:mine?"out":rest?"in":"missed",
+      sub:t?(t[1]?`${+t[1]+(t[2]>=30?1:0)} min`:`${t[2]} s`)+(t[3]?` · ${t[3]}`:""):rest?"Declined":mine?"No answer":"Missed call"}}
+  const HANDSET='<path d="M13.8 16.6a1 1 0 0 0 1.2-.3l.4-.5a2 2 0 0 1 1.6-.8h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.5.4a1 1 0 0 0-.3 1.2 14 14 0 0 0 6.4 6.4"/>';
+  const callIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${k.video
+    ?`<rect x="1.5" y="5.5" width="15" height="13" rx="3"/><path d="M16.5 10.5 22.5 7v10l-6-3.500"/><path d="${k.dir==="out"?"M6 14.500l5-5M7 9.500h4v4":k.dir==="in"?"M11 9.500l-5 5M6 10.500v4h4":"M5.500 9.500 9 13l3.500-3.500"}"/>`
+    :HANDSET+`<path d="${k.dir==="out"?"M15 9l6-6M16 3h5v5":k.dir==="in"?"M21 3l-6 6M15 4v5h5":"M15 3l6 6M21 3l-6 6"}"/>`}</svg>`;
+  const callCard=(c,m,k)=>`<button type="button" class="ch-cc ${k.dir}" data-call-again="${c.id}" data-v="${k.video?1:""}" aria-label="${k.title}, ${k.sub}. Call again"><i>${callIcon(k)}</i><span><b>${k.title}</b><small>${k.sub}</small></span></button>`;
+  cfg.callOf=callOf;
   // ── one message ──
-  function msg(c,m,prev,s){const me=m.from===ME_K,p=P(m.from),same=!s&&prev&&!prev.gone&&!prev.sys&&!prev.poll&&!prev.event&&!m.poll&&!m.event&&!m.reply&&prev.from===m.from&&m.ts-prev.ts<5*6e4&&day(prev.ts)===day(m.ts);
+  function msg(c,m,prev,s,next){const me=m.from===ME_K,p=P(m.from),runs=(a,b)=>!s&&a&&b&&!a.gone&&!a.sys&&!a.poll&&!a.event&&!b.gone&&!b.sys&&!b.poll&&!b.event&&!b.reply&&a.from===b.from&&b.ts-a.ts<5*6e4&&day(a.ts)===day(b.ts),same=runs(prev,m),tail=!runs(m,next)||c._newAt===next.id;
     if(m.sys)return `<div class="ch-sys" id="chm-${m.id}"><span>${esc(m.text)}</span><time>${tm(m.ts)}</time></div>`;
     if(m.gone)return `<div class="ch-m${me?" ch-mine":""}" id="chm-${m.id}">${me?"":p.pic}<div class="ch-b gone"><span>${m.removedBy?"Removed by a coordinator":me?"You deleted this message":"This message was deleted"}</span><time>${tm(m.ts)}</time>${me?"":`<button type="button" class="ch-clear" data-ch-clear="${m.id}" aria-label="Clear this line" title="Clear">×</button>`}</div></div>`;
     const r=m.reply&&c.msgs.find(x=>x.id===m.reply),re=m.reacts||{},rk=Object.keys(re).filter(e=>re[e].length);
@@ -6723,8 +6745,8 @@ function chatMount(cfg){
     const mi=(attr,ic,t,cls)=>`<button type="button" role="menuitem"${cls?` class="${cls}"`:""} ${attr}><svg class="i"><use href="#${ic}"/></svg>${t}</button>`;
     const acts=`<div class="ch-acts" role="toolbar" aria-label="Message actions"><button type="button" data-ch-emo="${m.id}" aria-label="React" title="React"><svg class="i"><use href="#smile"/></svg></button><button type="button" data-ch-reply="${m.id}" aria-label="Reply" title="Reply"><svg class="i"><use href="#t-reply"/></svg></button><button type="button" data-ch-mm="${m.id}" aria-label="More" title="More" aria-expanded="${msgMenu===m.id}">${DOTS3}</button></div>
       ${msgMenu===m.id?`<div class="ch-more ch-mmenu" role="menu">${c.kind==="group"&&!me&&!P(m.from).gone?mi(`data-ch-priv="${m.id}"`,"user",`Reply privately to ${esc(first(m.from))}`):""}${mi(`data-ch-fwd="${m.id}"`,"t-reply","Forward","ch-fwdi")}${txt(m.text)?mi(`data-ch-copy="${m.id}"`,"copy","Copy text"):""}${me&&!(m.img||[]).length&&!(m.files||[]).length&&!m.item&&!m.poll&&!m.event?mi(`data-ch-edit="${m.id}"`,"pen","Edit"):""}${c.kind==="group"&&isMgr(c)?mi(`data-ch-pin="${m.id}"`,"tack",(c.pins||[]).includes(m.id)?"Unpin":"Pin"):""}${mi(`data-ch-sel="${m.id}"`,"t-check","Select")}${mi(`data-ch-del="${m.id}"`,"trash","Delete","dan")}${me?"":mi(`data-ch-rep="${m.id}"`,"flag","Report","dan")}</div>`:""}`;
-    return `<div class="ch-m${me?" ch-mine":""}${same?" same":""}${selM&&selM.has(m.id)?" picked":""}${msgMenu===m.id?" mm-open":""}" id="chm-${m.id}">${me||same?"":`<button type="button" class="ch-pcb" data-ch-card="${esc(m.from)}"><span class="vh">About ${esc(p.name)}</span>${p.pic}</button>`}<div class="ch-bw">
-      <div class="ch-b">${me||same||c.kind==="dm"?"":`<button type="button" class="ch-who" data-ch-card="${esc(m.from)}">${esc(p.name)}</button>`}
+    return `<div class="ch-m${me?" ch-mine":""}${same?" same":""}${tail?"":" ind"}${selM&&selM.has(m.id)?" picked":""}${msgMenu===m.id?" mm-open":""}" id="chm-${m.id}">${me||!tail?"":`<button type="button" class="ch-pcb" data-ch-card="${esc(m.from)}"><span class="vh">About ${esc(p.name)}</span>${p.pic}</button>`}<div class="ch-bw">
+      <div class="ch-b">${me||same||c.kind==="dm"?"":`<button type="button" class="ch-who" data-ch-card="${esc(m.from)}" style="color:${nameColour(m.from)}">${esc(p.name)}</button>`}
         ${m.fwd?`<span class="ch-fwd"><svg class="i"><use href="#t-reply"/></svg>Forwarded${m.fwd.from?` from ${esc(m.fwd.from)}`:""}</span>`:""}
         ${m.pq?`<button type="button" class="ch-quote ch-pq" data-ch-pqgo="${m.pq.conv}:${m.pq.msg}"><b>${esc(m.pq.name)} in ${esc(m.pq.where)}</b><span>${esc(m.pq.text||"A photo")}</span></button>`:""}
         ${m.item?`<button type="button" class="ch-item" data-ch-item="${esc(m.item.kind)}:${esc(String(m.item.id))}"><span class="ch-item-ic">${m.item.ic||""}</span><span class="ch-item-t"><i>${esc(m.item.label)}</i><b>${esc(m.item.title)}</b>${m.item.sub?`<small>${esc(m.item.sub)}</small>`:""}</span></button>`:""}
@@ -6732,12 +6754,12 @@ function chatMount(cfg){
         ${r?`<button type="button" class="ch-quote" data-ch-goto="${r.id}"><b>${esc(P(r.from).name)}</b><span>${r.gone?"This message was deleted":esc(txt(r.text).slice(0,90)||"A photo")}</span></button>`:""}
         ${(m.img||[]).length?`<div class="ch-imgs n${Math.min(m.img.length,4)}">${m.img.map(g=>`<button type="button" data-ch-view><img src="${g.src}" alt="${esc(g.n)}"></button>`).join("")}</div>`:""}
         ${(m.files||[]).length?`<div class="ch-files">${m.files.map(f=>`<span class="ac-file"><svg class="i"><use href="#${fIc(f.n)}"/></svg>${esc(f.n)}<small>${size(f.size)}</small>${f.url?`<a href="${esc(f.url)}" download="${esc(f.n)}" target="_blank" rel="noopener" aria-label="Download ${esc(f.n)}"><svg class="i"><use href="#dl"/></svg></a>`:""}</span>`).join("")}</div>`:""}
-        ${txt(m.text)?`<div class="ms-rich">${hl(m.text,s)}</div>`:""}
+        ${callOf(m)?callCard(c,m,callOf(m)):txt(m.text)?`<div class="ms-rich">${hl(m.text,s)}</div>`:""}
         ${m.up!=null?`<div class="ch-up" role="progressbar" aria-label="Sending" aria-valuenow="${m.up}" aria-valuemin="0" aria-valuemax="100"><span style="width:${m.up}%"></span></div>`:""}
-        <time>${m.up!=null?`Sending… ${m.up}%`:tm(m.ts)}${m.edited?" · edited":""}</time></div>
+        <time>${m.up!=null?`Sending… ${m.up}%`:tm(m.ts)}${m.edited?" · edited":""}${me&&m.up==null&&!m.fail?tick(c,m):""}</time></div>
       ${m.fail?`<div class="ch-fail" role="alert"><svg class="i"><use href="#t-x"/></svg>Not sent<button type="button" data-ch-retry="${m.id}">Try again</button><button type="button" data-ch-faildel="${m.id}">Delete</button></div>`:""}
-      ${rk.length?`<div class="ch-reacts">${rk.map(e=>`<button type="button" class="${re[e].includes(ME_K)?"on":""}" data-ch-react="${m.id}" data-e="${e}" title="${esc(re[e].map(k=>k===ME_K?"You":P(k).name).join(", "))}">${e}<b>${re[e].length}</b></button>`).join("")}</div>`:""}
-      ${emoFor===m.id?`<div class="cw-emo ch-emo" role="menu">${EMO.map(e=>`<button type="button" data-ch-react="${m.id}" data-e="${e}" role="menuitem">${e}</button>`).join("")}</div>`:""}
+      ${rk.length?`<div class="ch-reacts">${rk.map(e=>`<button type="button" class="${re[e].includes(ME_K)?"on":""}" data-ch-react="${m.id}" data-e="${esc(e)}" title="${esc(re[e].map(k=>k===ME_K?"You":P(k).name).join(", "))}">${esc(e)}<b>${re[e].length}</b></button>`).join("")}</div>`:""}
+      ${emoFor===m.id?`<div class="cw-emo ch-emo" role="menu">${EMO.map(e=>`<button type="button" data-ch-react="${m.id}" data-e="${e}" role="menuitem">${e}</button>`).join("")}<button type="button" class="ch-emo-more" data-ch-allemo="${m.id}" role="menuitem" aria-label="More emojis" title="More emojis"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>`:""}
       ${askDel===m.id?`<div class="cw-delq"><span>Delete this message for everyone?</span><button type="button" class="btn2 ghost" data-ch-keep>Keep it</button><button type="button" class="btn2 danger" data-ch-delok="${m.id}">Delete</button></div>`:""}
       ${askRep===m.id?`<div class="ch-repf"><b>Report this message to the coordinators?</b><span>They will see it with the messages around it.</span><textarea data-ch-repnote placeholder="Tell them what happened (optional)" aria-label="What happened" maxlength="500">${esc(repNote)}</textarea><div><button type="button" class="btn2 ghost" data-ch-keep>Cancel</button><button type="button" class="btn2 danger" data-ch-repok="${m.id}">Report</button></div></div>`:""}
       ${(m.reported||[]).includes(ME_K)?`<p class="ch-flag"><svg class="i"><use href="#flag"/></svg>You reported this message</p>`:""}
@@ -6749,14 +6771,13 @@ function chatMount(cfg){
     let prev=null,lastDay="",body="";
     shown.forEach(m=>{const d=day(m.ts);if(d!==lastDay){body+=`<div class="ch-day"><span>${d}</span></div>`;lastDay=d;prev=null}
       if(!s&&c._newAt===m.id)body+=`<div class="ch-new"><span>New</span></div>`;
-      body+=msg(c,m,prev,s);prev=m});
+      body+=msg(c,m,prev,s,shown[shown.indexOf(m)+1]);prev=m});
     const lm=[...c.msgs].reverse().find(m=>!m.gone);
-    const seen=isDm&&lm&&lm.from===ME_K&&(lm.read||[]).includes(other(c))&&!rcptOff.has(ME_K)&&!rcptOff.has(other(c));
     const pins=(c.pins||[]).map(id=>c.msgs.find(m=>m.id===id)).filter(m=>m&&!m.gone);
     const people=mem(c),canEdit=isMgr(c)&&!auto(c);
     const addList=addOpen?LIVE().filter(p=>!c.members.includes(p.k)&&(!addQ||p.name.toLowerCase().includes(addQ.toLowerCase())||(p.u||"").includes(addQ.toLowerCase().replace(/^@/,"")))).slice(0,30):[];
     return `<div class="ch-head"><button class="ad-back" data-back><svg class="i"><use href="#arrow"/></svg>All messages</button>
-      <div class="ch-hrow">${isDm?`<button type="button" class="ch-pcb" data-ch-card="${esc(other(c))}"><span class="vh">About ${esc(ok.name)}</span>${pic(c)}</button>`:`<button type="button" class="ch-gpick" data-ch-gview aria-label="Open the group photo">${pic(c)}</button>`}<div><h2 title="${esc(title(c))}">${isDm?`<button type="button" class="ch-pcn" data-ch-card="${esc(other(c))}">${esc(title(c))}</button>`:`<button type="button" class="ch-pcn" data-ch-mem>${esc(title(c))}</button>`}</h2><p>${isDm?esc(ok.sub||"")+(agoTxt(other(c))?` · <span class="ch-act${onl(other(c))?" on":""}">${agoTxt(other(c))}</span>`:""):`${c.all?"Everyone":people.length+" people"}${muted(c)?" · Muted":""}`}</p></div>
+      <div class="ch-hrow">${isDm?`<button type="button" class="ch-pcb" data-ch-card="${esc(other(c))}"><span class="vh">About ${esc(ok.name)}</span>${pic(c)}</button>`:`<button type="button" class="ch-gpick" data-ch-gview aria-label="Open the group photo">${pic(c)}</button>`}<div><h2 title="${esc(title(c))}">${isDm?`<button type="button" class="ch-pcn" data-ch-card="${esc(other(c))}">${esc(title(c))}</button>`:`<button type="button" class="ch-pcn" data-ch-mem>${esc(title(c))}</button>`}${muted(c)?`<svg class="i ch-mut" aria-label="Muted"><use href="#bell-off"/></svg>`:""}</h2><p>${isDm?esc(ok.sub||"")+(agoTxt(other(c))?` · <span class="ch-act${onl(other(c))?" on":""}">${agoTxt(other(c))}</span>`:""):`${c.all?"Everyone":people.length+" people"}${muted(c)?" · Muted":""}`}</p></div>
         <div class="ch-hact"><div class="ch-mw"><button type="button" class="ch-ib" data-ch-more aria-label="More" title="More" aria-expanded="${moreOpen}"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg></button>${moreOpen?`<div class="an-menu ch-more" role="menu">
             <button type="button" role="menuitem" data-ch-find><svg class="i"><use href="#search"/></svg>Search this chat</button>
             ${c.kind!=="group"?"":muted(c)?`<button type="button" role="menuitem" data-ch-mute="off"><svg class="i"><use href="#bell"/></svg>Unmute notifications${muteEnds(c)}</button>`:`<button type="button" role="menuitem" data-ch-mute="ask"><svg class="i"><use href="#bell-off"/></svg>Mute notifications</button>`}
@@ -6783,7 +6804,7 @@ function chatMount(cfg){
         <div class="ch-mfoot">${canEdit?(askGone?`<div class="cw-delq"><span>Delete this group and its messages for everyone?</span><button type="button" class="btn2 ghost" data-ch-keep>Keep it</button><button type="button" class="btn2 danger" data-ch-gdel>Delete group</button></div>`:`<button type="button" class="btn2 dghost" data-ch-gask>Delete group</button>`):""}${!auto(c)&&c.by!==ME_K?`<button type="button" class="btn2 ghost" data-ch-leave><svg class="i"><use href="#out"/></svg>Leave group</button>`:""}${auto(c)?`<p class="ch-autonote">${c.all?"Everyone in Crew is in this group.":c.dept?`This group follows the ${esc(c.dept.name)} department in ${esc(c.dept.proj)}. People are added and removed there.`:"This group follows the saved group in Classroom."}</p>`:""}</div></div>`:""}
       ${pins.length&&!s?`<div class="ch-pins">${pins.map(m=>`<div class="ch-pin"><svg class="i"><use href="#tack"/></svg><button type="button" data-ch-goto="${m.id}"><b>${esc(P(m.from).name)}</b> ${esc(txt(m.text).slice(0,100)||"A photo")}</button>${isMgr(c)?`<button type="button" class="tl" data-ch-pin="${m.id}">Unpin</button>`:""}</div>`).join("")}</div>`:""}
       </div>
-      <div class="ch-msgs" data-ch-msgs>${body||`<p class="empty">${s?"Nothing found.":"No messages yet. Say hello."}</p>`}${seen?`<p class="ch-seen">Seen</p>`:""}${c.typing&&!s?`<div class="ch-typing">${P(c.typing).pic}<span>${esc(first(c.typing))} is typing<i></i><i></i><i></i></span></div>`:""}</div>
+      <div class="ch-msgs" data-ch-msgs>${body||`<p class="empty">${s?"Nothing found.":"No messages yet. Say hello."}</p>`}${c.typing&&!s?`<div class="ch-typing">${P(c.typing).pic}<span>${esc(first(c.typing))} is typing<i></i><i></i><i></i></span></div>`:""}</div>
       ${toast?`<p class="cw-ok ch-toast">${esc(toast)}</p>`:""}
       ${isDm&&ok.gone?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>${esc(ok.name)} no longer has admin access, so you cannot message them.</span></div>`:c.closed?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>${esc(c.closed)}</span></div>`:chatOff.has(ME_K)?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>A coordinator turned off chat for you, so you can read messages but not send them. If you think this is a mistake, contact the coordinators.</span></div>`:bl?`<div class="ch-bl"><svg class="i"><use href="#block"/></svg><span>You blocked ${esc(ok.name)}. They cannot message you.</span><button type="button" class="btn2 ghost" data-ch-block>Unblock</button></div>`:selM?selBar(c):comp(c)}`}
   const RS={open:["Open","#C41E4A"],removed:["Message removed","#0A7E80"],off:["Chat turned off","#0A7E80"],dismissed:["Dismissed","#6c6874"]};
@@ -6812,14 +6833,14 @@ function chatMount(cfg){
     C.forEach(x=>x.msgs.slice().forEach(m=>{if(m.poll&&!m.poll.closed&&m.poll.closes&&now()>m.poll.closes)closePoll(x,m)}));
     C.forEach(x=>{if(x._arch&&x.msgs.some(m=>m.ts>x._arch))x._arch=0});
     const nArch=C.filter(mine).filter(c=>c._arch).length;if(tab==="archived"&&!nArch)tab="all";
-    const rows=list(),cnt=k=>C.filter(mine).filter(used).filter(c=>inTab(c,k)).length;
+    const rows=list(),cnt=k=>C.filter(mine).filter(used).filter(c=>inTab(c,k)&&!muted(c)&&c.msgs.some(isUnr)).length,missed=()=>C.filter(mine).reduce((n,c)=>n+c.msgs.filter(m=>isUnr(m)&&/^Missed (voice|video) call/.test(txt(m.text))).length,0);
     const openR=seeReps().filter(r=>r.state==="open").length;
-    T.innerHTML=[["all","All","chat"],["people","People","user"],["groups","Groups","team"],["calls","Calls","phone"]].concat(nArch?[["archived","Archived","inbox"]]:[]).concat(cfg.canModerate?[["reports","Reports","flag"]]:[]).map(([k,t,ic])=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===tab}"><svg class="i"><use href="#${ic}"/></svg>${t}${k==="calls"?"":` <b>${k==="reports"?openR:cnt(k)}</b>`}</button>`).join("");
+    T.innerHTML=[["all","All","chat"],["people","People","user"],["groups","Groups","team"],["calls","Calls","phone"]].concat(nArch?[["archived","Archived","inbox"]]:[]).concat(cfg.canModerate?[["reports","Reports","flag"]]:[]).map(([k,t,ic])=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===tab}"><svg class="i"><use href="#${ic}"/></svg>${t}${(n=>n?` <b>${n}</b>`:"")(k==="reports"?openR:k==="calls"?missed():cnt(k))}</button>`).join("");
     if(tab==="calls"){L.innerHTML=cfg.callsHtml?cfg.callsHtml():"";D.innerHTML=`<p class="empty">Press a call to ring back.</p>`;badge();if(cfg.onChange)cfg.onChange();return}
     if(tab==="reports"){const rs=[...seeReps()].sort((a,b)=>(a.state==="open"?0:1)-(b.state==="open"?0:1)||b.ts-a.ts);if(repSel!=="log"&&!rs.some(r=>r.id===repSel))repSel=rs[0]?rs[0].id:null;
       L.innerHTML=(rs.length?rs.map(repRow).join(""):`<p class="empty">No reports.</p>`)+`<button class="ap-row ch-row" data-ch-r="log" aria-current="${repSel==="log"}"><span class="ini c-pink ch-gi"><svg class="i"><use href="#trash"/></svg></span><span class="t"><b>Deleted and edited</b><small>${(cfg.dels||[]).length} saved</small></span></button>`;const r=rs.find(x=>x.id===repSel);D.innerHTML=repSel==="log"?logView():r?repView(r):`<p class="empty">Nothing has been reported.</p>`;badge();if(cfg.onChange)cfg.onChange();return}
     if(!mode&&!rows.some(c=>c.id===sel))sel=rows[0]?rows[0].id:null;
-    L.innerHTML=rows.length?rows.map(c=>{const l=last(c),u=unread(c),at=c.kind==="group"&&c.msgs.some(m=>isUnr(m)&&mentions(m,ME_K));return `<button class="ap-row ch-row${u&&!muted(c)?" unread":""}" data-ch="${c.id}" aria-current="${!mode&&c.id===sel}">${pic(c)}<span class="t"><b>${esc(title(c))}${c._pin?`<svg class="i ch-pinned" aria-label="Pinned"><use href="#tack"/></svg>`:""}${l?`<time>${fmt(l.ts)}</time>`:""}</b><small>${c.typing?`<em>${esc(first(c.typing))} is typing…</em>`:l?(l.gone?"Message deleted":`${l.from===ME_K?"You: ":c.kind==="group"?esc(first(l.from))+": ":""}${esc(txt(l.text)||(l.poll?"Poll: "+l.poll.q:l.event?"Event: "+l.event.title:l.item?"Shared: "+l.item.title:(l.img||[]).length?"Photo":(l.files||[]).length?"File":""))}`):"No messages yet"}</small></span>${muted(c)?`<svg class="i ch-mut" aria-label="Muted"><use href="#bell-off"/></svg>`:""}${u?`<span class="n${muted(c)?" mut":""}">${at?"@":u}</span>`:""}</button>`}).join(""):`<p class="empty">No messages yet.</p>`;
+    L.innerHTML=rows.length?rows.map(c=>{const l=last(c),u=unread(c),at=c.kind==="group"&&c.msgs.some(m=>isUnr(m)&&mentions(m,ME_K));return `<button class="ap-row ch-row${u&&!muted(c)?" unread":""}" data-ch="${c.id}" aria-current="${!mode&&c.id===sel}">${pic(c)}<span class="t"><b>${esc(title(c))}${c._pin?`<svg class="i ch-pinned" aria-label="Pinned"><use href="#tack"/></svg>`:""}${l?`<time>${fmt(l.ts)}</time>`:""}</b><small>${c.typing?`<em>${esc(first(c.typing))} is typing…</em>`:l?(l.gone?"Message deleted":`${l.from===ME_K?tick(c,l):c.kind==="group"?esc(first(l.from))+": ":""}${callOf(l)?esc(callOf(l).title+" · "+callOf(l).sub):esc(txt(l.text)||(l.poll?"Poll: "+l.poll.q:l.event?"Event: "+l.event.title:l.item?"Shared: "+l.item.title:(l.img||[]).length?"Photo":(l.files||[]).length?"File":""))}`):"No messages yet"}</small></span>${muted(c)||u?`<span class="ch-tags">${muted(c)?`<svg class="i ch-mut" aria-label="Muted"><use href="#bell-off"/></svg>`:""}${u&&at?`<span class="n at" aria-label="You were mentioned">@</span>`:""}${u?`<span class="n${muted(c)?" mut":""}">${u}</span>`:""}</span>`:""}</button>`}).join(""):`<p class="empty">No messages yet.</p>`;
     const c=C.find(x=>x.id===sel);
     if(mode){D.innerHTML=newView();if(focus){const i=D.querySelector("[data-ch-q]");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}
     else if(c){const vis=!root.hidden&&(innerWidth>900||wrap.classList.contains("show-detail"));
@@ -7102,7 +7123,7 @@ function chatMount(cfg){
   function sync(list){const keep=new Set(list.map(p=>p.k));cfg.people.forEach(p=>{if(!keep.has(p.k)&&!p.gone){p.gone=true;p.on=false;p.sub="No longer an admin"}});
     list.forEach(n=>{const o=cfg.people.find(p=>p.k===n.k);if(o){Object.assign(o,n);o.gone=false}else cfg.people.push(n)});
     C.forEach(c=>{if(c.kind==="group"&&!c.all)c.members=c.members.filter(k=>!P(k).gone)});draw("keep")}
-  return {cfg,unreadList:()=>C.filter(mine).filter(c=>!muted(c)).map(c=>({c,n:c.msgs.filter(isUnr).length})).filter(x=>x.n).sort((a,b)=>(last(b.c)?last(b.c).ts:0)-(last(a.c)?last(a.c).ts:0)).map(({c,n})=>{const l=last(c);return {id:c.id,title:title(c),pic:pic(c),n,text:l?(txt(l.text)||(l.poll?"Poll: "+l.poll.q:l.event?"Event: "+l.event.title:(l.img||[]).length?"Photo":(l.files||[]).length?"File":"")):"",who:l&&c.kind==="group"?P(l.from).name.split(" ")[0]:"",when:l?fmt(l.ts):""}}),dm:k=>{openDm(k)},ago:k=>agoTxt(k),conv:(o)=>{let c=C.find(x=>x.id===o.id);if(!c){c={kind:"group",msgs:[],ts:now(),...o};C.push(c)}else Object.assign(c,o);return c},go:id=>{sel=id;mode=null;tab="all";wrap.classList.add("show-detail");draw("end")},draw,badge,share,sync,rcpt:on=>{on?rcptOff.delete(ME_K):rcptOff.add(ME_K)},presence:on=>{presOff=!on;draw("keep")},card:cardOpen,
+  return {cfg,unreadList:()=>C.filter(mine).filter(c=>!muted(c)).map(c=>({c,n:c.msgs.filter(isUnr).length})).filter(x=>x.n).sort((a,b)=>(last(b.c)?last(b.c).ts:0)-(last(a.c)?last(a.c).ts:0)).map(({c,n})=>{const l=last(c);return {id:c.id,title:title(c),pic:pic(c),n,text:l?(txt(l.text)||(l.poll?"Poll: "+l.poll.q:l.event?"Event: "+l.event.title:(l.img||[]).length?"Photo":(l.files||[]).length?"File":"")):"",who:l&&c.kind==="group"?P(l.from).name.split(" ")[0]:"",when:l?fmt(l.ts):""}}),dm:k=>{openDm(k)},ago:k=>agoTxt(k),conv:(o)=>{let c=C.find(x=>x.id===o.id);if(!c){c={kind:"group",msgs:[],ts:now(),...o};C.push(c)}else Object.assign(c,o);return c},go:id=>{sel=id;mode=null;tab="all";wrap.classList.add("show-detail");draw("end")},draw,badge,share,sync,ticks,rcpt:on=>{on?rcptOff.delete(ME_K):rcptOff.add(ME_K)},presence:on=>{presOff=!on;draw("keep")},card:cardOpen,
     open:id=>{if(String(id)[0]==="r"){tab="reports";repSel=+String(id).slice(1);mode=null;wrap.classList.add("show-detail");draw();return}const c=C.find(x=>x.id===+id);if(!c)return;sel=c.id;mode=null;tab="all";wrap.classList.add("show-detail");draw()},
     // notifications: direct messages, and mentions in groups, while unread (muted groups stay quiet)
     attendance:k=>{let asked=0,came=0;C.filter(c=>c.kind==="group"&&(c.all||c.members.includes(k))).forEach(c=>c.msgs.forEach(m=>{if(m.event&&!m.gone&&evDone(m.event)){asked++;if(evIn(m.event,k))came++}}));return {asked,came}},
@@ -7277,7 +7298,7 @@ const FBK=fbMount({me:{k:"s:"+ME.name,name:ME.name},app:"Admin",items:FBA,esc,wh
 let fbaTab="new",fbaOpen=null,fbaSt=null,fbaKind="all";
 const fbaTabs=document.getElementById("fba-tabs"),fbaList=document.getElementById("fba-list");
 function fbaDraw(){if(!fbaTabs)return;const cnt=k=>FBA.filter(x=>x.st===k&&(fbaKind==="all"||x.kind===fbaKind)).length;
-  fbaTabs.innerHTML=Object.entries(FB_ST).map(([k,[t]])=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===fbaTab}">${t} <b>${cnt(k)}</b></button>`).join("");
+  fbaTabs.innerHTML=Object.entries(FB_ST).map(([k,[t]])=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===fbaTab}">${t}${(k==="new")&&cnt(k)?` <b>${cnt(k)}</b>`:""}</button>`).join("");
   const L=FBA.filter(x=>x.st===fbaTab&&(fbaKind==="all"||x.kind===fbaKind)).sort((a,b)=>b.ts-a.ts);
   fbaList.innerHTML=L.length?L.map(x=>{const o=fbaOpen===x.id,first=x.name.split(" ")[0];
     return `<div class="fba-row${o?" open":""}" data-fid="${x.id}"><button type="button" class="fba-h" data-fba-open aria-expanded="${o}"><span class="ini ${x.kind==="bug"?"c-pink":"c-yellow"}"><svg class="i"><use href="#${FB_KIND[x.kind][1]}"/></svg></span><span class="t"><i class="kick" style="color:${x.kind==="bug"?"#A8173F":"#946200"}">${FB_KIND[x.kind][0].toUpperCase()} · ${esc(x.app.toUpperCase())} · ${esc(x.page.toUpperCase())}</i><b>${esc(x.text)}</b><small>${esc(x.name)} · ${fbAgo(x.ts)}</small></span></button>
@@ -7399,7 +7420,7 @@ function liveChat(o){
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   function load(d){
     if(d.typing){let ch=false;for(const c of C){const who=(d.typing.find(x=>x.conv===c.id)||{}).k;if((c.typing||undefined)!==who){who?c.typing=who:delete c.typing;ch=true}}d.typingChanged=ch}
-    if(d.got)cfg.got=d.got;
+    if(d.got){cfg.got=d.got;if(chat.ticks)chat.ticks()}
     if(!d.convs){if(d.typingChanged)redraw();return}
     v=d.v;
     cfg.dels=d.dels||[];cfg.star=new Set(d.star||[]);
@@ -7435,6 +7456,7 @@ function liveChat(o){
     saved=now;await call(op)}),250)}
   const poll=()=>run(async()=>{if(!same(state(),saved))return push();await call({act:"poll",v})});
   for(const ev of ["click","change","keyup"])document.addEventListener(ev,push);
+  cfg.refresh=poll;
   let n=0;setInterval(()=>{n++;if(document.hidden)return;if(location.hash.startsWith(route)||n%6===0)poll()},4000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
   let typed=0;cfg.root.addEventListener("input",e=>{const ed=e.target.closest("[data-ch-ed]");if(!ed||Date.now()-typed<3000)return;typed=Date.now();send({act:"typing",conv:+ed.dataset.chEd.slice(1)})});

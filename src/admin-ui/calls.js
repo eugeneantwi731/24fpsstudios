@@ -133,8 +133,26 @@
       '.call-go{border:0;border-radius:99px;padding:13px 32px;background:#E9295D;color:#fff;font-size:15px;font-weight:700}.call-text{border:0;background:none;color:#3FD3D5;font-size:14px;font-weight:700;padding:8px}' +
       // shrunk, to carry on chatting
       '.call.mini{inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 18px;border-radius:99px;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer}' +
-      '.call.mini .call-stage{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}.call.mini .call-top{position:static;background:none;padding:0;opacity:1;pointer-events:auto;width:auto;height:auto}.call.mini .call-bar{position:static;background:none;padding:0;height:auto;transform:none;pointer-events:auto;gap:8px}.call.mini .call-bar::before,.call.mini .call-round,.call.mini .call-gap,.call.mini .call-side,.call.mini .call-bar button:not(.keep),.call.mini .call-sheet,.call.mini .call-fly,.call.mini .call-toast{display:none}.call.mini .call-title{text-align:left;padding:0}.call.mini .call-title b{font-size:14px;max-width:150px}.call.mini .call-title span{font-size:12px}.call.mini .call-bar i{width:42px;height:42px}';
+      '.call.mini .call-stage{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}.call.mini .call-top{position:static;background:none;padding:0;opacity:1;pointer-events:auto;width:auto;height:auto}.call.mini .call-bar{position:static;background:none;padding:0;height:auto;transform:none;pointer-events:auto;gap:8px}.call.mini .call-bar::before,.call.mini .call-round,.call.mini .call-gap,.call.mini .call-side,.call.mini .call-bar button:not(.keep),.call.mini .call-sheet,.call.mini .call-fly,.call.mini .call-toast{display:none}.call.mini .call-title{text-align:left;padding:0}.call.mini .call-title b{font-size:14px;max-width:150px}.call.mini .call-title span{font-size:12px}.call.mini .call-bar i{width:42px;height:42px}' +
+      // Minimised, it is a bar above the chat header: microphone, who the call is with, then end.
+      '.call.mini{inset:calc(var(--tb,62px) + 8px) 10px auto 10px;height:62px;padding:0 10px;gap:12px;z-index:95}' +
+      '.call.mini .call-bar{display:contents}.call.mini .call-bar button[data-act="mute"]{order:-1}.call.mini .call-bar button.keep{flex:none}.call.mini .call-top{flex:1;min-width:0}.call.mini .call-title{min-width:0;width:100%}.call.mini .call-title b,.call.mini .call-title span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      'body.call-docked #ch-root .ch-wrap.show-detail .ap-detail{padding-top:80px}';
     document.head.appendChild(style);
+
+    // The minimised bar sits at the top of the open chat, wherever that is; with no chat open, under the top bar.
+    var dock = function () {
+      var bar = document.querySelector('.call.mini'), panel = bar && root.querySelector('.ch-wrap.show-detail .ap-detail');
+      var r = panel && panel.getBoundingClientRect(), open = !!(r && r.width);
+      document.body.classList.toggle('call-docked', open);
+      if (!bar) return;
+      bar.style.left = open ? r.left + 8 + 'px' : ''; bar.style.right = open ? 'auto' : '';
+      bar.style.width = open ? r.width - 16 + 'px' : '';
+      var tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tb')) || 62;
+      bar.style.top = open ? Math.max(tb + 6, r.top + 8) + 'px' : '';
+    };
+    setInterval(dock, 250);
+    addEventListener('scroll', dock, true);
 
     var signedOut = false;
     var post = function (op) {
@@ -243,9 +261,12 @@
 
     function leave() {
       if (!now) return;
-      if (now.info.id) post({ do: 'end', id: now.info.id });
+      if (now.info.id) post({ do: 'end', id: now.info.id }).then(refresh);
       stop();
     }
+
+    // A call that ends writes its line in the chat: fetch it now, not at the chat's next look.
+    function refresh() { if (cfg.refresh) cfg.refresh(); }
 
     // ── ringing in, as on WhatsApp ──
     function incoming(info) {
@@ -977,8 +998,9 @@
         var conv = convOf(l.conv), title = conv ? name(conv) : l.title || 'Meeting';
         return row(conv, title, 'Tap to join', '', l.video, 'data-join="' + esc(l.id) + '"', true);
       }).join('') + past.slice(0, 60).map(function (x) {
-        var missed = /^Missed/.test(x.m.text) && x.m.from !== ME;
-        return row(x.conv, name(x.conv), (x.m.from === ME ? '↗ ' : '↙ ') + x.m.text + ' · ' + when(x.m.ts), missed ? 'missed' : '', /video/i.test(x.m.text), 'data-again="' + x.conv.id + '"');
+        var k = cfg.callOf && cfg.callOf(x.m), missed = k ? k.dir === 'missed' : /^Missed/.test(x.m.text) && x.m.from !== ME;
+        var said = k ? k.title + ' · ' + k.sub : x.m.text;
+        return row(x.conv, name(x.conv), (x.m.from === ME ? '↗ ' : '↙ ') + said + ' · ' + when(x.m.ts), missed ? 'missed' : '', /video/i.test(x.m.text), 'data-again="' + x.conv.id + '"');
       }).join('');
       return '<div class="calls-box calls-inline"><button type="button" class="calls-row calls-new" data-meet><span class="ini" style="background:#E9295D;color:#fff">' + svg('video') + '</span><span class="t"><b>New meeting</b><small>Start a call and share its link</small></span></button>' +
         (html ? '<h3 class="calls-h">Recent</h3>' + html : '<div class="calls-none"><i>' + svg('phone') + '</i><b>No calls yet</b><span>Calls you make, get or miss will show up here.</span></div>') + '</div>';
@@ -986,6 +1008,13 @@
     // The chat draws the Calls tab with this.
     cfg.callsHtml = callsHtml;
     root.addEventListener('click', function (e) {
+      // Tapping a call card in a chat calls back.
+      var card = e.target.closest('[data-call-again]');
+      if (card && !now) {
+        var chat = cfg.convs.find(function (x) { return String(x.id) === card.dataset.callAgain; });
+        if (chat) ring(chat, !!card.dataset.v);
+        return;
+      }
       if (now || !e.target.closest('.calls-inline')) return;
       var join = e.target.closest('[data-join]'), again = e.target.closest('[data-again]');
       if (e.target.closest('[data-meet]')) start({ conv: 0, video: true, dm: false, by: ME, title: 'Meeting' });
@@ -1018,7 +1047,7 @@
       if (act === 'voice') { remember('cam', false); return toVoice(c); }
       if (act === 'dismiss') return closeSheet();
       if (act === 'flip') return flip(c);
-      if (act === 'shrink') { closeSheet(); c.box.classList.add('mini'); return; }
+      if (act === 'shrink') { closeSheet(); c.box.classList.add('mini'); dock(); return; }
       if (act === 'more') return toggle('more', function () { return more(c); });
       if (act === 'react') return toggle('react', function () { return sheet(emojis()); });
       if (act === 'info') return toggle('info', function () { return details(c); });
@@ -1030,7 +1059,7 @@
         closeSheet(); c.box.classList.add('mini');
         return openChat(c.info.conv);
       }
-      if (c.box.classList.contains('mini')) { c.box.classList.remove('mini'); return; }
+      if (c.box.classList.contains('mini')) { c.box.classList.remove('mini'); c.box.removeAttribute('style'); dock(); return; }
       if (e.target.closest('.call-sheet')) return;
       closeSheet();
       if (t && c.joined && !c.dragged) {
@@ -1086,11 +1115,13 @@
         if (res.ok) {
           var was = JSON.stringify(live);
           live = res.live || [];
-          if (JSON.stringify(live) !== was) dress();
+          if (JSON.stringify(live) !== was) { dress(); refresh(); }
           if (now && now === c) {
             if (c.joined) read(c, res.call);
             else if (c.incoming && (!res.ringing || res.ringing.id !== c.info.id)) stop('Missed call');
           } else if (!now && !c && res.ringing) incoming(res.ringing);
+          // It was on this screen a moment ago and has just ended.
+          if (c && now !== c) refresh();
         }
         var ms = wait();
         if (ms) soon(ms);
