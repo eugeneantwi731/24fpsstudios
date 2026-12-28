@@ -1,10 +1,12 @@
 // Voice and video calls in Crew chat and Admin chat: one-to-one, group and meeting links.
-// The sound and picture go straight between the browsers (WebRTC). This only rings, says who
-// is in the call, passes the messages browsers need to find each other, and writes the call
+// Between a few people the sound and picture go straight between the browsers (WebRTC); in a
+// group call with the Cloudflare SFU keys set, they go through Cloudflare (see sfu.ts). This
+// rings, says who is in the call, passes the messages needed to connect, and writes the call
 // into the chat when it ends.
 
 import { changeRow, readRow } from '../admin/access';
 import { bump, type Room } from './chat';
+import { addTracks, answerOffer, closeTracks, hasSfu, newSession } from './sfu';
 
 type Row = Record<string, any>;
 export interface Person {
@@ -12,6 +14,9 @@ export interface Person {
   dev: string;
   name: string; n: number; seen: number; left?: boolean;
   mic: boolean; cam: boolean; screen: boolean; hand: boolean;
+  /** Their SFU sessions: the one they send on (n changes when it is replaced) and the one they receive on. */
+  pub?: { id: string; n: number };
+  sub?: string;
 }
 export interface Call {
   id: string; conv: number; video: boolean; by: string; at: number;
@@ -26,6 +31,8 @@ export interface Call {
   box: Record<string, { n: number; from: string; j: number; d: Row }[]>;
   reacts: { n: number; from: string; e: string }[];
   seq: number;
+  /** The sound and picture go through the SFU. */
+  sfu?: boolean;
 }
 type Calls = Record<string, Call>;
 export interface Caller {
@@ -35,8 +42,14 @@ export interface Caller {
 }
 
 const RING = 45_000, QUIET_ALONE = 20_000, QUIET = 40_000, KEPT = 60_000;
-/** Every browser sends its picture to every other one, so calls stay small. */
+/** Without the SFU every browser sends its picture to every other one, so calls stay small. */
 export const FULL = 8;
+export const BIG = 50;
+// People in a big call say they are still there in rows of their own, so fifty of them do not
+// all write to the one row of calls. One of them copies those times across now and then.
+const QUIET_BIG = 90_000, STALE = 30_000;
+const room4 = (c: Call) => (c.sfu ? BIG : c.dm ? 2 : FULL);
+const beatKey = (room: Room, id: string, k: string) => `callbeat:${room}:${id}:${k}`;
 /** Groups bigger than this are not rung; they see that a call is on and can join. */
 const RINGS = 16;
 export const REACTIONS = ['👍', '❤️', '😂', '😮', '👏', '🎉'];
@@ -51,7 +64,7 @@ function settle(all: Calls, now: number): Call[] {
   const ended: Call[] = [];
   for (const c of Object.values(all)) {
     if (c.end) { if (now - c.end > KEPT) delete all[c.id]; continue; }
-    for (const [, p] of inCall(c)) if (now - p.seen > (c.on ? QUIET : QUIET_ALONE)) p.left = true;
+    for (const [, p] of inCall(c)) if (now - p.seen > (c.sfu ? QUIET_BIG : c.on ? QUIET : QUIET_ALONE)) p.left = true;
     for (const [k, at] of Object.entries(c.ringing)) if (now - at > RING) delete c.ringing[k];
     const here = inCall(c).length;
     // One-to-one is over when either side goes, or when the ringing stops unanswered.
@@ -88,17 +101,96 @@ async function record(db: any, room: Room, c: Call) {
 }
 
 /** Changes the calls, then writes down whichever calls ended by it. */
-async function change(db: any, room: Room, now: number, edit: (all: Calls) => Call[] | void): Promise<Calls> {
+async function change(db: any, room: Room, now: number, edit: (all: Calls) => Call[] | void, first?: (all: Calls) => void): Promise<Calls> {
   let ended: Call[] = [];
-  const all = await changeRow(db, key(room), (stored: Calls | undefined) => {
+  const write = () => changeRow(db, key(room), (stored: Calls | undefined) => {
     // Calls kept in an older shape are left behind.
     const next: Calls = structuredClone(Object.fromEntries(Object.entries(stored ?? {}).filter(([, c]) => c.people)));
+    first?.(next);
     ended = settle(next, now);
     ended.push(...(edit(next) ?? []));
     return next;
   });
+  // Many people joining at once can get in each other's way, so wait a moment and try again.
+  let all: Calls | undefined;
+  for (let turn = 0; !all; turn++) {
+    try { all = await write(); } catch (err) {
+      if (turn === 4) throw err;
+      await new Promise((done) => setTimeout(done, 40 + Math.random() * 200));
+    }
+  }
   for (const c of ended) await record(db, room, c);
   return all;
+}
+
+/** Big calls: notes that this person is there, and keeps the call's own times from going stale. */
+async function stillThere(db: any, room: Room, all: Calls, id: string, me: string, beat: boolean, now: number) {
+  if (beat) {
+    await changeRow(db, beatKey(room, id, me), () => now);
+  }
+  const here = inCall(all[id]), oldest = Math.min(...here.map(([, p]) => p.seen));
+  // Whoever joined first does the copying; anyone does it if that one has gone.
+  const first = [...here].sort((a, b) => a[1].n - b[1].n)[0]?.[0];
+  if (now - oldest < STALE || (first !== me && now - oldest < STALE * 2)) return;
+  const times = await Promise.all(here.map(async ([k]) => [k, Number(await readRow(db, beatKey(room, id, k))) || 0] as const));
+  // The times go in first, so that only those who have really gone quiet are dropped.
+  Object.assign(all, await change(db, room, now, () => {}, (stored) => {
+    for (const [k, t] of times) { const p = stored[id]?.people[k]; if (p && t > p.seen) p.seen = t; }
+  }));
+}
+
+/** The four things a browser asks of the SFU. Which sessions they touch is decided here, not by it. */
+async function relay(db: any, env: any, room: Room, me: string, dev: string, op: any, now: number): Promise<Row> {
+  const id = String(op.id ?? '');
+  const call: Call | undefined = (await readRow(db, key(room)))?.[id];
+  const mine = call?.people?.[me];
+  if (!call || call.end || !call.sfu || !hasSfu(env) || !mine || mine.left || mine.dev !== dev) return no('That call has ended.');
+  const keep = (edit: (p: Person, c: Call) => void) => change(db, room, now, (all) => {
+    const p = all[id]?.people[me];
+    if (p && !p.left && p.dev === dev) edit(p, all[id]);
+  });
+  const sdp = String(op.sdp ?? '');
+  if (sdp.length > 200_000) return no('That did not work.');
+  const mid = (v: unknown) => String(v ?? '').slice(0, 8);
+  try {
+    if (op.step === 'publish') {
+      const tracks = [['a', op.audio], ['v', op.video]].filter(([, m]) => m != null)
+        .map(([trackName, m]) => ({ location: 'local', trackName, mid: mid(m) }));
+      const session = await newSession(env);
+      const res = await addTracks(env, session, { sessionDescription: { type: 'offer', sdp }, tracks });
+      await keep((p, c) => { p.pub = { id: session, n: ++c.seq }; });
+      return { ok: true, sdp: res.sessionDescription?.sdp };
+    }
+    if (op.step === 'pull') {
+      const wanted = (Array.isArray(op.tracks) ? op.tracks : []).slice(0, 64)
+        .map((t: any) => ({ k: String(t.k), name: t.name === 'v' ? 'v' : 'a' }))
+        .filter((t: any) => t.k !== me && call.people[t.k]?.pub && !call.people[t.k].left);
+      if (!wanted.length) return { ok: true, tracks: [] };
+      let session = op.fresh ? '' : mine.sub;
+      if (!session) {
+        session = await newSession(env);
+        await keep((p) => { p.sub = session; });
+      }
+      const res = await addTracks(env, session!, { tracks: wanted.map((t: any) => ({ location: 'remote', sessionId: call.people[t.k].pub!.id, trackName: t.name })) });
+      return {
+        ok: true,
+        offer: res.requiresImmediateRenegotiation ? res.sessionDescription?.sdp : undefined,
+        // Answered in the order asked. One that is not ready yet is simply asked for again.
+        tracks: wanted.map((t: any, i: number) => ({ ...t, mid: res.tracks?.[i]?.errorCode ? null : res.tracks?.[i]?.mid ?? null })),
+      };
+    }
+    if (!mine.sub) return no('That did not work.');
+    if (op.step === 'answer') { await answerOffer(env, mine.sub, sdp); return { ok: true }; }
+    if (op.step === 'close') {
+      const mids = (Array.isArray(op.mids) ? op.mids : []).slice(0, 64).map(mid).filter(Boolean);
+      if (mids.length) await closeTracks(env, mine.sub, mids);
+      return { ok: true };
+    }
+  } catch (err) {
+    console.error('[calls]', err);
+    return no('The call server did not answer. Trying again.');
+  }
+  return no('That did not work.');
 }
 
 /** Why they cannot ring this chat, or null. */
@@ -141,7 +233,8 @@ function view(c: Call, me: string, dev: string, after: number, seen: number) {
   const mine = c.people[me], here = !!mine && !mine.left && mine.dev === dev;
   return {
     ...about(c), state: c.end ? 'over' : c.on ? 'on' : 'ringing', why: c.why, here, n: mine?.n,
-    people: inCall(c).map(([k, p]) => ({ k, name: p.name, n: p.n, mic: p.mic, cam: p.cam, screen: p.screen, hand: p.hand })),
+    people: inCall(c).map(([k, p]) => ({ k, name: p.name, n: p.n, mic: p.mic, cam: p.cam, screen: p.screen, hand: p.hand, pub: p.pub?.n ?? 0 })),
+    sfu: !!c.sfu,
     ringing: Object.keys(c.ringing),
     signals: here ? (c.box[me] ?? []).filter((s) => s.n > after) : [],
     reacts: c.reacts.filter((r) => r.n > seen),
@@ -161,7 +254,9 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
     let all: Calls = (await readRow(db, key(room))) ?? {};
     all = Object.fromEntries(Object.entries(all).filter(([, c]) => c.people));
     const mine = all[id]?.people[me];
-    const beat = mine && !all[id].end && !mine.left && mine.dev === dev && now - mine.seen > 8_000;
+    const here = !!mine && !all[id].end && !mine.left && mine.dev === dev;
+    if (here && all[id].sfu) await stillThere(db, room, all, id, me, !!op.beat, now);
+    const beat = here && !all[id].sfu && now - mine.seen > 8_000;
     if (beat || settle(structuredClone(all), now).length) {
       all = await change(db, room, now, (next) => { const p = next[id]?.people[me]; if (p && !p.left && p.dev === dev) p.seen = now; });
     }
@@ -174,6 +269,8 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
       live: open.filter((c) => c.conv && sees(c)).map((c) => ({ ...about(c), count: inCall(c).length })),
     };
   }
+
+  if (op.do === 'sfu') return relay(db, env, room, me, dev, op, now);
 
   // A link or a banner shows who is there before joining.
   if (op.do === 'peek') {
@@ -209,13 +306,14 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
         who: conv?.all ? 'all' : number ? [me, ...members] : [me],
         ringing: Object.fromEntries(rings.filter((k) => !busy(all, k)).map((k) => [k, now])),
         people: {}, box: {}, reacts: [], seq: 0,
+        ...(!dm && hasSfu(env) ? { sfu: true } : {}),
       };
       c.people[me] = person(c, dev, who.name, now);
       all[made] = c;
     });
     if (error) return no(error);
     if (joined) return { ok: true, id: joined, join: true };
-    return { ok: true, id: made, notify: rings, ice: await iceServers(env) };
+    return { ok: true, id: made, notify: rings, sfu: !dm && hasSfu(env), ice: await iceServers(env) };
   }
 
   // Somebody added to a call must not be someone who blocked the person adding them.
@@ -225,10 +323,11 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
     if ((theirs?.blocked ?? []).includes(me) || off.includes(String(op.to))) return no('You cannot call them.');
   }
 
-  let error = '', answer: Row = {};
+  let error = '', answer: Row = {}, big = false;
   await change(db, room, now, (all) => {
     error = ''; answer = {};
     const c = all[id];
+    big = !!c?.sfu;
     if (!c || (c.end && op.do !== 'end')) { error = 'That call has ended.'; return; }
     if (c.end) return;
     const mine = c.people[me];
@@ -238,7 +337,7 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
       if (mine && !mine.left && mine.dev !== dev && !op.move) { error = 'You joined on another device.'; return; }
       if (busy(all, me, id)) { error = 'You are already in a call.'; return; }
       if (!here) {
-        if (inCall(c).length >= (c.dm ? 2 : FULL) && !(mine && !mine.left)) { error = 'This call is full.'; return; }
+        if (inCall(c).length >= room4(c) && !(mine && !mine.left)) { error = 'This call is full.'; return; }
         if (c.dm && !sees(c)) { error = 'That call has ended.'; return; }
         c.people[me] = person(c, dev, who.name, now);
         delete c.box[me];
@@ -289,7 +388,7 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
       if (busy(all, k)) { error = 'They are on another call.'; return; }
       // Adding a third person turns a one-to-one call into a group call.
       if (c.dm) { c.dm = false; c.title = 'Group call'; }
-      if (inCall(c).length >= FULL) { error = 'This call is full.'; return; }
+      if (inCall(c).length >= room4(c)) { error = 'This call is full.'; return; }
       c.ringing[k] = now;
       if (c.who !== 'all' && !c.who.includes(k)) c.who.push(k);
       answer = { notify: [k] };
@@ -298,5 +397,5 @@ export async function callOp(db: any, env: any, room: Room, me: string, op: any,
     error = 'That did not work.';
   });
   if (error) return no(error);
-  return op.do === 'join' ? { ok: true, ice: await iceServers(env) } : { ok: true, ...answer };
+  return op.do === 'join' ? { ok: true, sfu: big, ice: await iceServers(env) } : { ok: true, ...answer };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeDb } from '../admin/fakes';
-import { callOp, iceServers, FULL } from '../../src/lib/crew/calls';
+import { callOp, iceServers, FULL, BIG } from '../../src/lib/crew/calls';
 import { chatFor, saveChat, allConvs } from '../../src/lib/crew/chat';
 
 
@@ -112,3 +112,64 @@ describe('group calls and meetings', () => {
     expect(await iceServers({ TURN_KEY_ID: 'a', TURN_API_TOKEN: 'b' }, send)).toHaveLength(3);
   });
 });
+
+describe('big calls through the SFU', () => {
+  async function big() {
+    const db = fakeDb();
+    const members = Array.from({ length: 60 }, (_, i) => `m${i + 1}`);
+    await db.from('admin_store').insert({ key: 'chat:crew:30', data: { id: 30, kind: 'group', name: 'All hands', members }, version: 1 });
+    const asked: { path: string; body: any }[] = [];
+    let made = 0;
+    const env = {
+      SFU_APP_ID: 'app', SFU_APP_SECRET: 'secret',
+      SFU_FETCH: async (url: string, init: any) => {
+        const path = url.split('/sessions/')[1], body = init.body ? JSON.parse(init.body) : null;
+        expect(init.headers.Authorization).toBe('Bearer secret');
+        asked.push({ path, body });
+        if (path === 'new') return new Response(JSON.stringify({ sessionId: `session${++made}` }));
+        return new Response(JSON.stringify({ sessionDescription: { sdp: 'from-sfu' }, requiresImmediateRenegotiation: !body?.sessionDescription, tracks: body?.tracks?.map((t: any, i: number) => ({ ...t, mid: String(i) })) }));
+      },
+    };
+    const who = { name: 'Someone', find: async (n: number) => (await allConvs(db, 'crew', [])).find((c) => c.id === n) };
+    const call = (me: string, op: any, at = T) => callOp(db, env, 'crew', me, { dev: `dev-${me}`, ...op }, who, at) as Promise<any>;
+    return { db, call, asked };
+  }
+
+  it('lets fifty in and no more', async () => {
+    const { call } = await big();
+    const { id, sfu } = await call('m1', { do: 'start', conv: 30 });
+    expect(sfu).toBe(true);
+    for (let i = 2; i <= BIG; i++) expect((await call(`m${i}`, { do: 'join', id })).ok).toBe(true);
+    expect((await call('m51', { do: 'join', id })).error).toBe('This call is full.');
+  });
+
+  it('chooses the sessions itself and never shows them to a browser', async () => {
+    const { call, asked } = await big();
+    const { id } = await call('m1', { do: 'start', conv: 30 });
+    await call('m2', { do: 'join', id });
+    await call('m1', { do: 'sfu', step: 'publish', id, sdp: 'offer', audio: '0', video: '1' });
+    const seen = (await call('m2', { do: 'poll', id })).call;
+    expect(seen.people.find((p: any) => p.k === 'm1').pub).toBeGreaterThan(0);
+    expect(JSON.stringify(seen)).not.toContain('session1');
+    const got = await call('m2', { do: 'sfu', step: 'pull', id, tracks: [{ k: 'm1', name: 'a', sessionId: 'somebody-elses' }] });
+    expect(got).toMatchObject({ ok: true, offer: 'from-sfu', tracks: [{ k: 'm1', name: 'a', mid: '0' }] });
+    expect(asked.at(-1)!.body.tracks).toEqual([{ location: 'remote', sessionId: 'session1', trackName: 'a' }]);
+    expect((await call('m3', { do: 'sfu', step: 'pull', id, tracks: [{ k: 'm1', name: 'a' }] })).ok).toBe(false);
+  });
+
+  it('keeps people who say they are there and drops those who go quiet', async () => {
+    const { call } = await big();
+    const { id } = await call('m1', { do: 'start', conv: 30 });
+    for (const who of ['m2', 'm3']) await call(who, { do: 'join', id });
+    for (let t = 10_000; t <= 300_000; t += 10_000) for (const who of ['m1', 'm2']) await call(who, { do: 'poll', id, beat: true }, T + t);
+    const seen = (await call('m1', { do: 'poll', id }, T + 301_000)).call;
+    expect(seen.people.map((p: any) => p.k).sort()).toEqual(['m1', 'm2']);
+  });
+
+  it('leaves one-to-one calls going straight between the two', async () => {
+    const { db, call } = await big();
+    await db.from('admin_store').insert({ key: 'chat:crew:31', data: { id: 31, kind: 'dm', members: ['m1', 'm2'] }, version: 1 });
+    expect((await call('m1', { do: 'start', conv: 31 })).sfu).toBe(false);
+  });
+});
+

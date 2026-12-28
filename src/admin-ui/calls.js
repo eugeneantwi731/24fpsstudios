@@ -63,6 +63,7 @@
       '.tile{position:absolute;overflow:hidden;background:#2e2d31;display:grid;place-items:center}' +
       '.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tile.sharing video{object-fit:contain;background:#000}.tile.mirror video{transform:scaleX(-1)}.tile.nocam video{opacity:0}' +
       // the big round initial or photo when a camera is off
+      '.tile.tile-rest{border:0;color:#e3e3e3;font:700 16px inherit;font-family:inherit}.lay-spot .tile-rest{font-size:13px}' +
       '.tile-pic{display:none}.tile.nocam .tile-pic{display:grid}.tile-pic>*{display:grid;place-items:center;position:relative;overflow:hidden;width:104px!important;height:104px!important;border-radius:50%;font-size:40px!important;font-weight:600}.tile-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tile-pic .ch-dot{display:none}' +
       '.tile-name{position:absolute;left:12px;bottom:10px;max-width:calc(100% - 24px);font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap}.tile-name b{display:block;overflow:hidden;text-overflow:ellipsis}' +
       '.tile-mute,.tile-talk{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center}.tile-mute{background:rgba(32,33,36,.7);color:#fff}.tile-mute svg{width:17px;height:17px}' +
@@ -100,6 +101,10 @@
       '.call:not(.lobby):not(.wide):not(.mini) .call-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));max-width:430px;margin:0 auto;padding:22px 12px 14px;border-radius:30px;background:rgba(37,36,40,.96)}' +
       '.call:not(.lobby):not(.wide):not(.mini) .call-bar span{display:block;color:#c4c7c5;font-weight:500;white-space:nowrap}.call:not(.lobby):not(.wide):not(.mini) .call-bar i{width:58px;height:58px;border-radius:50%;background:#0f0f10}.call:not(.lobby):not(.wide):not(.mini) .call-bar button.off i,.call:not(.lobby):not(.wide):not(.mini) .call-bar button.lit i{background:#fff;color:#111}.call:not(.lobby):not(.wide):not(.mini) .call-bar .red i{background:#E9295D}' +
       '.call:not(.wide) .lay-duo .tile.float{bottom:232px}.call:not(.wide) .lay-grid{padding-bottom:228px}.call:not(.wide) .lay-spot{padding-bottom:228px}.call:not(.wide) .lay-spot .tile.spot{bottom:328px}.call:not(.wide).quiet .call-bar{transform:translateY(120%)}.call:not(.wide).quiet .lay-duo .tile.float{bottom:16px}.call:not(.wide).quiet .lay-grid{padding-bottom:8px}' +
+      // Beside a shared screen the small tiles share one row on a phone, and one column on a laptop.
+      '.call:not(.wide) .lay-spot{flex-wrap:nowrap;align-items:flex-end}.call:not(.wide) .lay-spot .tile:not(.spot){flex:1 1 0;width:auto;min-width:0}.call.wide .lay-spot .tile:not(.spot){min-height:0}' +
+      // On the small tiles the circle sits above the name, never under it.
+      '.lay-spot .tile:not(.spot) .tile-pic{padding-bottom:20px}.lay-spot .tile:not(.spot) .tile-pic>*{width:34px!important;height:34px!important;font-size:14px!important}.lay-spot .tile:not(.spot) .tile-name{left:8px;right:8px;bottom:7px;max-width:none;font-size:11.5px;text-align:center}.lay-spot .tile:not(.spot) .tile-name span{display:none}' +
       // somebody is calling
       '.call.lobby.ringing{justify-content:flex-start;gap:0;display:flex;flex-direction:column;align-items:center;padding:max(48px,env(safe-area-inset-top)) 20px max(34px,env(safe-area-inset-bottom));box-sizing:border-box;overflow:hidden;background:#1A1A1A}.ring-bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(48px) brightness(.45)}.call.ringing>:not(.ring-bg){position:relative}' +
       '.ring-face>*{display:grid;place-items:center;position:relative;overflow:hidden;width:112px!important;height:112px!important;border-radius:50%;font-size:40px!important;font-weight:600}.ring-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ring-face .ch-dot{display:none}.ringing h2{margin:18px 0 6px;font-size:28px;font-weight:700;color:#fff;text-align:center}.ringing>p{margin:0;font-size:15px;font-weight:500;color:#c4c7c5}' +
@@ -118,7 +123,9 @@
       '.call-fly{position:absolute;bottom:110px;z-index:5;display:grid;justify-items:center;font-size:40px;animation:call-fly 3s ease-out forwards;pointer-events:none}.call-fly small{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.6)}@keyframes call-fly{to{transform:translateY(-55vh);opacity:0}}@media (prefers-reduced-motion:reduce){.call-fly{animation-timing-function:steps(1)}.tile-talk i{animation:none}}' +
       '.call-toast{position:absolute;left:50%;transform:translateX(-50%);top:80px;z-index:5;width:max-content;max-width:88%;padding:10px 16px;border-radius:12px;background:#2b2a2f;font-size:13px;font-weight:600;text-align:center}' +
       // before joining, and ringing
-      '.call.lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;box-sizing:border-box;overflow:auto}.lobby .tile{position:relative;width:min(560px,100%);aspect-ratio:4/3;max-height:52vh;border-radius:16px;flex:none}.lobby .call-bar{position:static;background:none;padding:0;gap:20px}.lobby .call-bar::before{display:none}.lobby h2{margin:0;font-size:24px;font-weight:700;text-align:center;color:#fff}.lobby p{margin:0;font-size:14px;font-weight:500;color:#c4c7c5;text-align:center}' +
+      '.call.lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:14px;padding:max(16px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto}.lobby>*{flex:none}' +
+      // The camera preview gives up height first, so the buttons under it are always in reach.
+      '.lobby .tile{position:relative;width:min(560px,100%);height:min(420px,52vh);flex:0 1 auto;min-height:110px;border-radius:16px}.lobby .tile .tile-pic>*{width:72px!important;height:72px!important;font-size:28px!important}.lobby .call-bar{position:static;background:none;padding:0;gap:28px}.lobby .call-bar::before{display:none}.lobby h2{margin:0;font-size:24px;font-weight:700;text-align:center;color:#fff}.lobby p{margin:0;font-size:14px;font-weight:500;color:#c4c7c5;text-align:center}' +
       '.call-go{border:0;border-radius:99px;padding:13px 32px;background:#E9295D;color:#fff;font-size:15px;font-weight:700}.call-text{border:0;background:none;color:#3FD3D5;font-size:14px;font-weight:700;padding:8px}' +
       // shrunk, to carry on chatting
       '.call.mini{inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 18px;border-radius:99px;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:pointer}' +
@@ -210,6 +217,10 @@
       if (c.ring) c.ring();
       clearInterval(c.clock); clearInterval(c.levels); clearTimeout(c.hide);
       Object.keys(c.peers).forEach(function (k) { drop(c, k); });
+      clearInterval(c.paint);
+      if (c.up) c.up.close();
+      if (c.down) c.down.close();
+      if (c.black) c.black.stop();
       [c.audio, c.cam, c.screen].forEach(function (t) { if (t) t.stop(); });
       if (c.lock) c.lock.release().catch(function () {});
       if (!message) { c.box.remove(); return; }
@@ -266,8 +277,8 @@
     }
 
     // ── the call itself ──
-    function enter(c, ice) {
-      c.joined = true; c.lobby = false; c.incoming = false; c.ice = ice;
+    function enter(c, ice, sfu) {
+      c.joined = true; c.lobby = false; c.incoming = false; c.ice = ice; c.sfu = !!sfu;
       c.box.className = 'call';
       c.box.innerHTML = '<div class="call-stage"></div>' +
         '<div class="call-top">' + round('shrink', 'down', 'Back to the chat') + '<span class="call-gap"></span><div class="call-title"><b></b><span role="status"></span></div><span class="call-flip call-gap"></span>' + round('people', 'add', 'Add people') + '</div>' +
@@ -283,6 +294,7 @@
       stir();
       if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (now === c) c.lock = l; else l.release(); }).catch(function () {});
       tellState(c);
+      if (c.sfu) publish(c);
       soon(300);
     }
 
@@ -290,7 +302,7 @@
       post({ do: 'join', id: c.info.id }).then(function (res) {
         if (now !== c) { post({ do: 'end', id: c.info.id }); return; }
         if (!res.ok) { stop(res.error || 'No connection. Try again.'); return; }
-        enter(c, res.ice);
+        enter(c, res.ice, res.sfu);
       });
     }
 
@@ -306,7 +318,7 @@
           }
           c.info.id = res.id;
           if (res.join) { join(c); return; }
-          enter(c, res.ice);
+          enter(c, res.ice, res.sfu);
           if (c.info.dm) c.ring = ringer(false);
         });
       };
@@ -341,7 +353,8 @@
       var p = person(k, name), t = el('div', 'tile nocam');
       t.dataset.k = k;
       t.innerHTML = '<video autoplay playsinline' + (k === ME ? ' muted' : '') + '></video><div class="tile-pic">' + (p.pic || '') + '</div><div class="tile-name"><b></b></div><div class="tile-mute" hidden>' + svg('micoff') + '</div><div class="tile-talk" aria-hidden="true"><i></i><i></i><i></i></div><div class="tile-hand" hidden>' + svg('hand') + '</div><div class="tile-note" hidden></div>';
-      t.querySelector('.tile-name b').textContent = k === ME ? 'You' : p.name;
+      var full = k === ME ? 'You' : p.name, cut = full.indexOf(' ');
+      t.querySelector('.tile-name b').innerHTML = cut < 0 ? esc(full) : esc(full.slice(0, cut)) + '<span>' + esc(full.slice(cut)) + '</span>';
       c.box.querySelector('.call-stage').appendChild(t);
       return t;
     }
@@ -362,8 +375,16 @@
     function arrange() {
       var c = now;
       if (!c || !c.joined) return;
-      var stage = c.box.querySelector('.call-stage'), others = Object.keys(c.peers);
+      var stage = c.box.querySelector('.call-stage'), everyone = Object.keys(c.peers), others = choose(c);
       var sharer = others.find(function (k) { return c.peers[k].state.screen; });
+      everyone.forEach(function (k) { c.peers[k].tile.hidden = !c.peers[k].shown; });
+      var rest = everyone.length - others.length, extra = stage.querySelector('.tile-rest');
+      if (extra && !rest) { extra.remove(); extra = null; }
+      if (rest && !extra) {
+        extra = el('button', 'tile tile-rest'); extra.type = 'button'; extra.dataset.act = 'people';
+        stage.appendChild(extra);
+      }
+      if (extra) { extra.textContent = '+' + rest + ' others'; stage.appendChild(extra); }
       var spot = c.pinned && c.peers[c.pinned] ? c.pinned : sharer;
       // While a one-to-one voice call rings, the face on screen is the person being called.
       var face = !others.length && c.info.dm && !c.camOn ? (c.info.by === ME ? otherIn(c.info.conv) : c.info.by) : ME;
@@ -379,17 +400,20 @@
         stage.classList.toggle('lonely', !c.camOn && !c.screen && !c.swapped);
       }
       if (lay === 'grid') {
-        var wide = innerWidth > innerHeight, n = all.length;
+        var wide = innerWidth > innerHeight, n = all.length + (rest ? 1 : 0);
         stage.style.gridTemplateColumns = 'repeat(' + (wide ? Math.ceil(Math.sqrt(n)) : n > 2 ? 2 : 1) + ',minmax(0,1fr))';
       }
       if (lay === 'spot') c.peers[spot].tile.classList.add('spot');
+      sync(c);
     }
     addEventListener('resize', function () { bar(); arrange(); });
 
     function status() {
       var c = now;
       if (!c || !c.joined) return;
-      var others = Object.keys(c.peers), up = others.filter(function (k) { return c.peers[k].pc.connectionState === 'connected'; });
+      var others = Object.keys(c.peers), up = c.sfu
+        ? (c.up && c.up.connectionState === 'connected' ? others : [])
+        : others.filter(function (k) { return c.peers[k].pc.connectionState === 'connected'; });
       if (up.length && !c.since) c.since = Date.now();
       var s = c.since ? Math.round((Date.now() - c.since) / 1000) : 0;
       var time = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -399,6 +423,20 @@
     }
 
     function speaking(c) {
+      if (c.sfu) {
+        if (!c.down) return;
+        c.down.getStats().then(function (stats) {
+          var loud = {}, changed = false;
+          stats.forEach(function (r) { if (r.type === 'inbound-rtp' && r.kind === 'audio' && r.audioLevel > 0.02) loud[r.trackIdentifier] = true; });
+          Object.keys(c.peers).forEach(function (k) {
+            var p = c.peers[k], t = p.stream.getAudioTracks()[0], talks = !!(t && loud[t.id]);
+            p.tile.classList.toggle('talking', talks);
+            if (talks) { p.spoke = Date.now(); if (!p.shown) changed = true; }
+          });
+          if (changed && now === c) arrange();
+        }).catch(function () {});
+        return;
+      }
       Object.keys(c.peers).forEach(function (k) {
         var p = c.peers[k];
         p.pc.getStats().then(function (stats) {
@@ -477,6 +515,155 @@
 
     // ── connections: one to each other person ──
     var out = function (c) { return c.screen || (c.camOn ? c.cam : null); };
+    // ── big calls: you send once to Cloudflare's SFU, and take from it only what is on screen ──
+    var ask = function (c, step, more) {
+      var op = { do: 'sfu', id: c.info.id, step: step };
+      Object.keys(more || {}).forEach(function (k) { op[k] = more[k]; });
+      return post(op).then(function (res) { if (!res.ok) throw new Error(res.error || 'No connection'); return res; });
+    };
+    /** Waits for the browser to list its network addresses, so they travel with the description. */
+    function gathered(pc) {
+      return new Promise(function (done) {
+        if (pc.iceGatheringState === 'complete') return done();
+        var t = setTimeout(done, 1500);
+        pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') { clearTimeout(t); done(); } });
+      });
+    }
+    /** A black picture stands in while the camera is off: the SFU forgets a track that sends nothing. */
+    function blank(c) {
+      if (!c.black) {
+        var v = document.createElement('canvas'); v.width = v.height = 16;
+        var g = v.getContext('2d'), paint = function () { g.fillStyle = '#000'; g.fillRect(0, 0, 16, 16); };
+        paint();
+        c.black = v.captureStream(1).getVideoTracks()[0];
+        c.paint = setInterval(paint, 1000);
+      }
+      return c.black;
+    }
+    function connection(c) {
+      var pc = new RTCPeerConnection({ iceServers: c.ice, bundlePolicy: 'max-bundle' });
+      pc.onconnectionstatechange = function () {
+        if (now !== c || (pc !== c.up && pc !== c.down)) return;
+        if (pc.connectionState === 'connected') { if (c.ring && c.info.dm) { c.ring(); c.ring = null; } rate(c); }
+        if (pc.connectionState === 'failed') { toast('Reconnecting…'); if (pc === c.up) publish(c); else listen(c); }
+        status();
+      };
+      return pc;
+    }
+    /** Sends this person's sound and picture. */
+    function publish(c) {
+      if (c.up) c.up.close();
+      var pc = c.up = connection(c);
+      var a = pc.addTransceiver('audio', { direction: 'sendonly' }), v = pc.addTransceiver('video', { direction: 'sendonly' });
+      c.videoOut = v.sender;
+      return Promise.all([a.sender.replaceTrack(c.audio || null), v.sender.replaceTrack(out(c) || blank(c))])
+        .then(function () { return pc.createOffer(); })
+        .then(function (d) { return pc.setLocalDescription(d); })
+        .then(function () { return gathered(pc); })
+        .then(function () { return ask(c, 'publish', { sdp: pc.localDescription.sdp, audio: a.mid, video: v.mid }); })
+        .then(function (res) { return pc.setRemoteDescription({ type: 'answer', sdp: res.sdp }); })
+        .then(function () { rate(c); })
+        .catch(function (e) {
+          console.error('[call]', e);
+          if (now === c && c.up === pc) setTimeout(function () { if (now === c && c.up === pc) publish(c); }, 3000);
+        });
+    }
+    /** The more people, the smaller each picture, so that everyone's data lasts. */
+    function rate(c) {
+      var s = c.videoOut, n = Object.keys(c.peers).length;
+      if (!s) return;
+      var p = s.getParameters();
+      if (!p.encodings || !p.encodings.length) return;
+      p.encodings[0].maxBitrate = c.screen ? 1200000 : n <= 3 ? 700000 : n <= 8 ? 450000 : 220000;
+      p.encodings[0].scaleResolutionDownBy = !c.screen && n > 8 ? 2 : 1;
+      s.setParameters(p).catch(function () {});
+    }
+    /** Drops everything being received and starts that side again. */
+    function listen(c) {
+      if (c.down) c.down.close();
+      c.down = null; c.fresh = true;
+      Object.keys(c.peers).forEach(function (k) { forget(c.peers[k]); });
+      sync(c);
+    }
+    function forget(p) {
+      p.mids = {};
+      p.stream.getTracks().forEach(function (t) { p.stream.removeTrack(t); });
+    }
+    function downward(c) {
+      if (c.down) return c.down;
+      return (c.down = connection(c));
+    }
+    /** Puts each received sound and picture on its person's tile, by the number the SFU gave it. */
+    function attach(c, pc) {
+      pc.getTransceivers().forEach(function (t) {
+        var found = t.mid != null && c.mids[t.mid], p = found && c.peers[found.k], track = t.receiver.track;
+        if (!p || p.mids[found.name] !== t.mid || p.stream.getTracks().indexOf(track) >= 0) return;
+        p.stream.getTracks().forEach(function (old) { if (old.kind === track.kind) p.stream.removeTrack(old); });
+        p.stream.addTrack(track);
+        var v = p.tile.querySelector('video');
+        v.srcObject = p.stream;
+        v.play().catch(function () {});
+      });
+    }
+    /** Makes what is being received match who is here and whose picture is showing. One change at a time. */
+    function sync(c) {
+      if (now !== c || !c.sfu) return;
+      if (c.syncing) { c.again = true; return; }
+      c.mids = c.mids || {};
+      var want = [], stop = [];
+      Object.keys(c.peers).forEach(function (k) {
+        var p = c.peers[k], s = p.state, mids = p.mids;
+        // Someone who reconnected is sending on a new session.
+        if (mids.from && mids.from !== s.pub) { Object.keys(mids).forEach(function (n) { if (n !== 'from') stop.push(mids[n]); }); forget(p); mids = p.mids; }
+        if (!s.pub) return;
+        var picture = p.shown && (s.cam || s.screen);
+        if (!mids.a) want.push({ k: k, name: 'a' });
+        if (picture && !mids.v) want.push({ k: k, name: 'v' });
+        if (!picture && mids.v) { stop.push(mids.v); delete mids.v; p.stream.getVideoTracks().forEach(function (t) { p.stream.removeTrack(t); }); }
+      });
+      (c.gone || []).splice(0).forEach(function (mid) { stop.push(mid); });
+      if (!want.length && !stop.length) return;
+      c.syncing = true; c.again = false;
+      var failed = false;
+      var closing = stop.length && c.down ? ask(c, 'close', { mids: stop }) : Promise.resolve();
+      closing.catch(function () {}).then(function () {
+        if (!want.length || now !== c) return;
+        var pc = downward(c);
+        return ask(c, 'pull', { tracks: want.slice(0, 64), fresh: !!c.fresh }).then(function (res) {
+          if (now !== c || c.down !== pc) return;
+          c.fresh = false;
+          res.tracks.forEach(function (t) {
+            var p = c.peers[t.k];
+            if (!p || t.mid == null) { failed = true; return; }
+            p.mids[t.name] = t.mid; p.mids.from = p.state.pub;
+            c.mids[t.mid] = { k: t.k, name: t.name };
+          });
+          if (!res.offer) return attach(c, pc);
+          return pc.setRemoteDescription({ type: 'offer', sdp: res.offer })
+            .then(function () { return pc.createAnswer(); })
+            .then(function (d) { return pc.setLocalDescription(d); })
+            .then(function () { attach(c, pc); return gathered(pc); })
+            .then(function () { return ask(c, 'answer', { sdp: pc.localDescription.sdp }); });
+        });
+      }).catch(function (e) { console.error('[call]', e); failed = true; }).then(function () {
+        c.syncing = false;
+        if (now === c && (c.again || failed)) setTimeout(function () { sync(c); }, failed ? 2500 : 50);
+      });
+    }
+    /** In a big call only so many fit: the screen being shared, whoever is pinned, speaking or has a hand up, then cameras. */
+    function choose(c) {
+      var others = Object.keys(c.peers), beside = others.some(function (k) { return k === c.pinned || c.peers[k].state.screen; });
+      var room = innerWidth >= 900 ? (beside ? 6 : 8) : 5;
+      if (!c.sfu || others.length <= room) { others.forEach(function (k) { c.peers[k].shown = true; }); return others; }
+      var worth = function (k) {
+        var p = c.peers[k], s = p.state;
+        return (s.screen ? 1e15 : 0) + (c.pinned === k ? 1e14 : 0) + (p.spoke || 0) + (s.hand ? 2e9 : 0) + (s.cam ? 1e9 : 0);
+      };
+      var best = others.slice().sort(function (a, b) { return worth(b) - worth(a); }).slice(0, room - 1);
+      // Whoever is already on screen stays where they are, so tiles do not jump about.
+      others.forEach(function (k) { c.peers[k].shown = best.indexOf(k) >= 0; });
+      return others.filter(function (k) { return c.peers[k].shown; });
+    }
     function send(c, to, data) {
       // One at a time, so the offer is always there before the addresses that follow it.
       c.out = (c.out || Promise.resolve()).then(function () { return post({ do: 'signal', id: c.info.id, to: to, data: data }); });
@@ -496,6 +683,7 @@
     }
     function sendVideo(c) {
       var track = out(c);
+      if (c.sfu) { if (c.videoOut) c.videoOut.replaceTrack(track || blank(c)).then(function () { rate(c); }).catch(function () {}); return; }
       Object.keys(c.peers).forEach(function (k) {
         var s = c.peers[k].video;
         if (s) s.replaceTrack(track).then(function () { throttle(c); }).catch(function () {});
@@ -503,6 +691,7 @@
     }
 
     function meet(c, k, info) {
+      if (c.sfu) return (c.peers[k] = { n: info.n, state: info, stream: new MediaStream(), mids: {}, tile: tile(c, k, info.name) });
       var pc = new RTCPeerConnection({ iceServers: c.ice });
       var p = c.peers[k] = { pc: pc, n: info.n, state: info, stream: new MediaStream(), waiting: [], ices: [], offerer: c.n > info.n };
       p.tile = tile(c, k, info.name);
@@ -542,8 +731,13 @@
 
     function drop(c, k) {
       var p = c.peers[k];
-      p.pc.onconnectionstatechange = p.pc.onicecandidate = p.pc.ontrack = null;
-      p.pc.close();
+      if (p.pc) {
+        p.pc.onconnectionstatechange = p.pc.onicecandidate = p.pc.ontrack = null;
+        p.pc.close();
+      } else if (now === c) {
+        c.gone = c.gone || [];
+        ['a', 'v'].forEach(function (n) { if (p.mids[n]) c.gone.push(p.mids[n]); });
+      }
       p.tile.remove();
       delete c.peers[k];
     }
@@ -824,6 +1018,7 @@
       closeSheet();
       if (t && c.joined && !c.dragged) {
         var lay = c.box.querySelector('.call-stage').classList;
+        if (!t.dataset.k) return;
         if (lay.contains('lay-duo') && t.classList.contains('float')) { c.swapped = !c.swapped; arrange(); }
         else if ((lay.contains('lay-grid') || lay.contains('lay-spot')) && t.dataset.k !== ME) { c.pinned = c.pinned === t.dataset.k ? null : t.dataset.k; arrange(); }
       }
@@ -855,6 +1050,8 @@
     function soon(ms) { clearTimeout(timer); timer = setTimeout(poll, ms); }
     function wait() {
       if (signedOut) return 0;
+      // Fifty screens asking every second would be too many requests.
+      if (now && now.joined && now.sfu) { var n = Object.keys(now.peers).length; return n < 8 ? 2000 : n < 16 ? 3000 : 5000; }
       if (now && now.joined) return Object.keys(now.peers).every(function (k) { return now.peers[k].pc.connectionState === 'connected'; }) && Object.keys(now.peers).length ? 2000 : 1000;
       if (now) return 2000;
       return document.hidden ? 12000 : 4000;
@@ -864,7 +1061,10 @@
       if (signedOut || asking) return;
       var c = now;
       asking = true;
-      post(c && c.joined ? { do: 'poll', id: c.info.id, after: c.after, seen: c.seen } : { do: 'poll' }).then(function (res) {
+      // In a big call, say every so often that this screen is still here.
+      var beat = !!(c && c.joined && c.sfu && !(Date.now() - c.beat < 10000));
+      if (beat) c.beat = Date.now();
+      post(c && c.joined ? { do: 'poll', id: c.info.id, after: c.after, seen: c.seen, beat: beat } : { do: 'poll' }).then(function (res) {
         asking = false;
         if (res.ok) {
           var was = JSON.stringify(live);
