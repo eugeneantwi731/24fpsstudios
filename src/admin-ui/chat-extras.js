@@ -447,36 +447,125 @@ document.addEventListener('DOMContentLoaded', function () {
   var recording = null, players = {}, playing = null;
   var mmss = function (s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
 
-  function record(convId) {
+  // Hold the microphone to talk and let go to send. Slide left to throw it away, slide up to carry on
+  // hands-free. A tap records hands-free straight away.
+  var PLANE = '<path d="M3.4 20.4 21.8 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z" fill="currentColor" stroke="none"/>';
+  var picture = function (paths) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>'; };
+  function held(e, convId) {
+    if (e.button || recording) return;
+    e.preventDefault();
+    var rec = record(convId, true), x = e.clientX, y = e.clientY, since = Date.now(), id = e.pointerId;
+    var over = function () {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', lost);
+    };
+    var move = function (m) {
+      if (m.pointerId !== id) return;
+      if (m.clientX - x < -80) { over(); rec.end(false); }
+      else if (m.clientY - y < -70) { over(); rec.lock(); }
+    };
+    var up = function (m) {
+      if (m.pointerId !== id) return;
+      over();
+      // A quick tap, or letting go before recording has begun, leaves it running.
+      if (Date.now() - since < 350 || !rec.live()) rec.lock(); else rec.end(true);
+    };
+    var lost = function (m) { if (m.pointerId === id) { over(); rec.lock(); } };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', lost);
+  }
+
+  function record(convId, holding) {
     if (recording) return;
-    recording = true;
+    var bar = null, hint = null, stop = null, wanted = null, place = function () {};
+    var lock = function () {
+      holding = false;
+      if (bar) bar.classList.remove('holding');
+      if (hint) hint.remove();
+      if (bar) place();
+    };
+    var control = recording = {
+      live: function () { return !!stop; },
+      lock: lock,
+      end: function (send) { if (stop) stop(send); else wanted = send; }
+    };
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      // Thrown away before the microphone was ready.
+      if (wanted === false) { stream.getTracks().forEach(function (t) { t.stop(); }); recording = null; return; }
       // m4a plays on every phone, so it is used wherever the browser can record it.
       var mp4 = MediaRecorder.isTypeSupported('audio/mp4'), parts = [], seconds = 0, keep = false;
       var rec = new MediaRecorder(stream, { mimeType: mp4 ? 'audio/mp4' : 'audio/webm', audioBitsPerSecond: 32000 });
-      var bar = el('div', 'cx-rec'), time = el('b', null, '0:00'), wave = el('canvas');
+      bar = el('div', 'cx-rec' + (holding ? ' holding' : ''));
+      var time = el('b', null, '0:00'), wave = el('canvas');
       // The waveform scrolls along as the voice comes in.
       var Sound = window.AudioContext || window.webkitAudioContext, ears = new Sound(), mic = ears.createAnalyser();
       ears.createMediaStreamSource(stream).connect(mic);
       var samples = new Uint8Array(mic.fftSize), levels = [], count = 0;
+      // The bar takes the message box's place, and follows it if the screen moves.
+      place = function () {
+        var box = root.querySelector('[data-ch-comp="c' + convId + '"] .cw-cbar');
+        if (!box) return;
+        var at = box.getBoundingClientRect();
+        if (!at.width) return;
+        var floor = Math.min(at.bottom, (window.visualViewport ? visualViewport.height : innerHeight) - 8);
+        bar.style.left = at.left + 'px'; bar.style.width = at.width + 'px';
+        // Held, it is the size of the message box; hands-free it grows upwards from the same place.
+        bar.style.height = holding ? at.height + 'px' : 'auto';
+        var top = floor - (holding ? at.height : bar.offsetHeight);
+        bar.style.top = top + 'px';
+        // The padlock sits straight above the microphone.
+        if (hint) { hint.style.left = at.right - 26 - hint.offsetWidth / 2 + 'px'; hint.style.top = top - hint.offsetHeight - 12 + 'px'; }
+      };
       var meter = setInterval(function () {
+        place();
+        if (rec.state === 'paused') return;
         mic.getByteTimeDomainData(samples);
         var peak = 0;
         for (var i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i] - 128) / 128);
         levels.push(peak);
         var w = wave.width = wave.clientWidth * 2, h = wave.height = 60, pen = wave.getContext('2d');
-        pen.fillStyle = '#fff';
+        pen.fillStyle = '#E9295D';
         for (var x = w - 5, n = levels.length - 1; x >= 0 && n >= 0; x -= 8, n--) {
           var tall = Math.max(5, Math.min(1, levels[n] * 2.2) * h);
           pen.fillRect(x, (h - tall) / 2, 4, tall);
         }
       }, 80);
-      var stop = function (send) { keep = send; if (rec.state !== 'inactive') rec.stop(); };
+      stop = function (send) { keep = send; if (rec.state !== 'inactive') rec.stop(); };
       bar.setAttribute('role', 'dialog');
       bar.setAttribute('aria-label', 'Recording a voice note');
-      bar.append(el('i'), time, wave, button('', 'Cancel', function () { stop(false); }), button('cx-go', 'Send', function () { stop(true); }));
+      var bin = button('cx-bin', '', function () { stop(false); }), send = button('cx-send', '', function () { stop(true); });
+      bin.innerHTML = picture(BIN); bin.title = 'Cancel'; bin.setAttribute('aria-label', 'Cancel');
+      send.innerHTML = picture(PLANE); send.title = 'Send'; send.setAttribute('aria-label', 'Send');
+      var slide = el('span', 'cx-slide');
+      slide.innerHTML = '<span class="cx-shine">slide to cancel</span><span class="cx-arrow2">' + picture('<path d="M19 12H5M11 6l-6 6 6 6"/>') + '</span>';
+      var talking = el('span', 'cx-held');
+      talking.innerHTML = picture(MIC);
+      var PAUSE = '<path d="M9 5v14M15 5v14"/>';
+      var pause = button('cx-pause', '', function () {
+        var going = rec.state === 'recording';
+        if (going) rec.pause(); else rec.resume();
+        bar.classList.toggle('paused', going);
+        show(going);
+      });
+      var show = function (paused) {
+        var name = paused ? 'Carry on recording' : 'Pause';
+        pause.innerHTML = picture(paused ? MIC : PAUSE); pause.title = name; pause.setAttribute('aria-label', name);
+      };
+      show(false);
+      var keys = el('div', 'cx-keys');
+      keys.append(bin, pause, send);
+      bar.append(el('i'), time, wave, slide, talking, keys);
       document.body.append(bar);
-      var clockTimer = setInterval(function () { time.textContent = mmss(++seconds); if (seconds >= 300) stop(true); }, 1000);
+      if (holding) {
+        hint = el('div', 'cx-lockhint');
+        hint.innerHTML = '<span class="cx-padlock">' + picture('<path class="cx-shackle" d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/><rect x="5.500" y="11" width="13" height="9.500" rx="2.500"/>') + '</span><span class="cx-arrow2 up">' + picture('<path d="M7 14l5-5 5 5"/>') + '</span>';
+        document.body.append(hint);
+      }
+      document.body.classList.add('cx-recording');
+      place();
+      var clockTimer = setInterval(function () { if (rec.state !== 'recording') return; time.textContent = mmss(++seconds); if (seconds >= 300) stop(true); }, 1000);
       rec.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
       rec.onstop = function () {
         clearInterval(clockTimer);
@@ -484,6 +573,8 @@ document.addEventListener('DOMContentLoaded', function () {
         ears.close();
         stream.getTracks().forEach(function (t) { t.stop(); });
         bar.remove();
+        if (hint) hint.remove();
+        document.body.classList.remove('cx-recording');
         recording = null;
         if (!keep || !parts.length) return;
         var name = 'Voice note ' + Math.floor(seconds / 60) + 'm' + ('0' + (seconds % 60)).slice(-2) + 's.' + (mp4 ? 'm4a' : 'weba');
@@ -504,6 +595,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var say = 'Allow the microphone for this site to record a voice note.';
       if (window.ask) window.ask(say, 'OK'); else alert(say);
     });
+    return control;
   }
 
   // How loud each slice of a recording is, for drawing its shape.
@@ -573,7 +665,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (canRecord) root.querySelectorAll('.ch-comp .ch-att:not([data-cx])').forEach(function (att) {
       att.dataset.cx = '1';
       var id = att.closest('[data-ch-comp]').dataset.chComp.slice(1);
-      var mic = button('cx-mic', '', function () { record(Number(id)); });
+      // The pointer does the work; a click with no pointer is the keyboard.
+      var mic = button('cx-mic cx-talk', '', function (e) { if (!e.detail) record(Number(id), false); });
+      mic.addEventListener('pointerdown', function (e) { held(e, Number(id)); });
+      mic.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + MIC + '</svg>';
       mic.setAttribute('aria-label', 'Record a voice note');
       mic.title = 'Record a voice note';
@@ -635,9 +730,24 @@ document.addEventListener('DOMContentLoaded', function () {
   var css = document.createElement('style');
   css.textContent = '' +
     '.ch-comp .cw-ctools{flex-wrap:wrap;min-width:0;max-width:100%}.cx-mic svg,.cx-vplay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
-    '.cx-rec{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:95;display:flex;align-items:center;gap:10px;width:min(440px,calc(100% - 24px));padding:10px 12px 10px 18px;border-radius:999px;background:#1a1a1a;color:#fff;font-size:14px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)}.cx-rec i{width:10px;height:10px;border-radius:50%;background:#FF4D6D;animation:cxBlink 1s infinite}@keyframes cxBlink{50%{opacity:.25}}.cx-rec span{flex:1;opacity:.7}.cx-rec button{color:#fff;font-weight:800;padding:9px 14px;border-radius:999px}.cx-rec .cx-go{background:#D92C62}' +
-    '@media (max-width:420px){.ch-comp .cw-ctools>button,.ch-comp .cw-ctools>label{width:29px!important;min-width:0!important}}' +
+    '.cx-rec{position:fixed;left:8px;bottom:12px;width:calc(100% - 16px);box-sizing:border-box;z-index:95;display:flex;align-items:center;gap:10px;padding:5px 5px 5px 18px;border-radius:999px;background:#F4F2F6;color:#1a1a1a;font-size:14px;font-weight:800}.cx-rec[style*="top"]{bottom:auto}.cx-rec i{flex:none;width:10px;height:10px;border-radius:50%;background:#E9295D;animation:cx-blink 1s steps(2,start) infinite}@keyframes cx-blink{to{visibility:hidden}}' +
+    'body.cx-recording .ch-comp .cw-cbar{visibility:hidden}' +
     '.cx-rec canvas{flex:1;min-width:0;height:30px}' +
+    '.cx-talk{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
+    '.cx-rec svg,.cx-lockhint svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    // While held: the timer, then "slide to cancel" with light running along it. The waves come once locked.
+    '.cx-rec.holding canvas{display:none}.cx-rec.holding .cx-slide{flex:1;justify-content:center}' +
+    '.cx-shine{font-size:13.5px;font-weight:700;white-space:nowrap;background:linear-gradient(100deg,#77737f 40%,#d9d5df 50%,#77737f 60%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cx-shine 1.8s linear infinite}@keyframes cx-shine{to{background-position:-50% 0}}' +
+    '.cx-padlock{display:grid;animation:cx-up 1s ease-in-out infinite}.cx-shackle{animation:cx-shut 1s ease-in-out infinite}@keyframes cx-shut{0%,100%{transform:translateY(-3px)}50%{transform:translateY(0)}}' +
+    '@media (prefers-reduced-motion:reduce){.cx-padlock,.cx-shackle,.cx-shine{animation:none}}' +
+    // Held: one line the size of the message box. Hands-free: a card with the waves on top and the three keys below.
+    '.cx-rec:not(.holding){flex-wrap:wrap;row-gap:12px;padding:14px 14px 12px;border-radius:26px;background:#fff;box-shadow:0 8px 30px rgba(26,26,26,.16),0 0 0 1px rgba(26,26,26,.06)}' +
+    '.cx-rec:not(.holding) b{font-variant-numeric:tabular-nums}.cx-rec:not(.holding) canvas{height:36px}.cx-rec.paused i{animation:none;background:#B8B4BE}.cx-rec.paused canvas{opacity:.45}' +
+    '.cx-rec .cx-keys{flex-basis:100%;display:flex;align-items:center;justify-content:space-between}.cx-rec.holding .cx-keys{display:none}' +
+    '.cx-rec .cx-bin,.cx-rec .cx-pause,.cx-rec .cx-send,.cx-rec .cx-held{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%}.cx-rec.holding .cx-held{width:42px;height:42px}' +
+    '.cx-rec .cx-bin{color:#57535e;background:#F4F2F6}.cx-rec .cx-pause{color:#E9295D;background:#FFF1F5}.cx-rec .cx-send,.cx-rec .cx-held{color:#fff;background:#E9295D}.cx-rec .cx-held{display:none}.cx-rec.holding .cx-held{display:grid}' +
+    '.cx-rec .cx-slide{display:none;align-items:center;gap:6px;height:40px;color:#5F5B68}.cx-arrow2{display:grid;animation:cx-left 1s ease-in-out infinite}.cx-arrow2.up{animation-name:cx-up}@keyframes cx-left{50%{transform:translateX(-6px)}}@keyframes cx-up{50%{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.cx-arrow2{animation:none}}.cx-rec.holding .cx-slide{display:flex}' +
+    '.cx-lockhint{position:fixed;z-index:96;display:flex;flex-direction:column;align-items:center;gap:12px;width:44px;box-sizing:border-box;padding:13px 0 9px;border-radius:999px;background:#fff;color:#5F5B68;box-shadow:0 8px 24px rgba(26,26,26,.16),0 0 0 1px rgba(26,26,26,.06)}' +
     '.cx-voice{display:flex;align-items:center;gap:10px;width:272px;max-width:100%;padding:4px 0}.cx-voice .cx-vplay{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:#D92C62;color:#fff}' +
     '.cx-mid2{flex:1;min-width:0}.cx-wave{display:flex;align-items:center;justify-content:space-between;height:26px;cursor:pointer}.cx-wave i{width:2.5px;height:6px;border-radius:2px;background:currentColor;opacity:.28}.cx-wave i.on{background:#D92C62;opacity:1}.cx-voice small{display:block;font-weight:800;font-size:11px;opacity:.7;margin-top:2px}' +
     '.cx-voice .cx-fast{flex:none;align-self:center;width:40px;height:28px;border-radius:999px;background:#1a1a1a;color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center}' +

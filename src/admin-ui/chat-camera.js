@@ -1524,13 +1524,138 @@ document.addEventListener('DOMContentLoaded', function () {
     start(Number(input.closest('[data-ch-comp]').dataset.chComp.slice(1)), 'files', files);
   }, true);
 
-  // The camera button beside the paperclip, and how GIFs and video notes look once sent.
+  // Emoji and stickers, from the smiley in the message box.
+  var picking = null, tab = 'emoji', words = '', shade = '#E9295D';
+  var type = function (box, text) {
+    var ed = box.querySelector('[data-ch-ed]'), sel = getSelection();
+    if (sel.rangeCount && ed.contains(sel.anchorNode)) {
+      var range = sel.getRangeAt(0), node = document.createTextNode(text);
+      range.deleteContents(); range.insertNode(node);
+      range.setStartAfter(node); range.collapse(true);
+      sel.removeAllRanges(); sel.addRange(range);
+    } else ed.append(text);
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  // A sticker is sent as a picture of itself.
+  var sendSticker = function (id, src, backing) {
+    var drawn = new Image();
+    drawn.src = src;
+    drawn.decode().catch(function () {}).then(function () { return new Promise(function (ok) { setTimeout(ok, 150); }); }).then(function () {
+      var c = el('canvas');
+      c.width = 512; c.height = Math.max(1, Math.round(512 * (drawn.height || 1) / (drawn.width || 1)));
+      var pen = c.getContext('2d');
+      // White lettering needs its dark card, or it would not be seen.
+      if (backing) { pen.fillStyle = backing; pen.fillRect(0, 0, c.width, c.height); }
+      pen.drawImage(drawn, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) { if (blob) post(id, [{ file: new File([blob], 'sticker.png', { type: 'image/png' }), caption: '' }]); }, 'image/png');
+    });
+  };
+  function picker(box, id) {
+    var panel = el('div', 'cm-pick'), tabs = el('div', 'cm-picktabs'), body = el('div', 'cm-pickbody');
+    var show = function () {
+      tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
+      body.textContent = '';
+      if (tab === 'emoji') {
+        var lately = recent().filter(function (s) { return s.indexOf('logo:') !== 0; });
+        (lately.length ? [{ name: 'Recent', list: lately }] : []).concat(emojiSet()).forEach(function (g) {
+          var grid = el('div', 'cm-pickgrid');
+          g.list.forEach(function (s) { var b = el('button', '', s); b.type = 'button'; b.dataset.emoji = s; grid.append(b); });
+          body.append(el('h4', '', g.name), grid);
+        });
+        return;
+      }
+      var row = el('div', 'cm-pickstickers');
+      var add = function (src, name, backing) {
+        var b = el('button'), img = el('img');
+        b.type = 'button'; b.setAttribute('aria-label', name); b.title = name;
+        img.src = src; img.alt = '';
+        if (backing) b.style.background = backing;
+        b.append(img);
+        b.addEventListener('click', function () { picking = null; panel.remove(); sendSticker(id, src, backing); });
+        row.append(b);
+      };
+      var svgSrc = function (text) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text); };
+      var makerHere = typeof skSvg === 'function' && typeof SK_PRESETS === 'object';
+      // Words lettered like the site's own stickers.
+      var lettered = function (text, preset) {
+        return svgSrc(skSvg(Object.assign({}, SK, SK_PRESETS[preset], { text: text, seed: 7, bg: 'grid', anim: 'none', lanim: 'none', wobble: 'off', lw: 100, preset: preset }), true));
+      };
+      if (tab === 'make' && makerHere) {
+        var field = el('input');
+        field.type = 'text'; field.maxLength = 24; field.value = words;
+        field.placeholder = 'Type your sticker'; field.setAttribute('aria-label', 'Words for your sticker');
+        field.addEventListener('change', function () { words = field.value.trim(); show(); });
+        body.append(field);
+        Object.keys(SK_PRESETS).forEach(function (p) { add(lettered(words || 'Hello', p), SK_PRESETS[p].n + ' sticker'); });
+      }
+      if (tab === 'shapes') {
+        var dots = el('div', 'cm-pickdots');
+        [['#E9295D', 'Pink'], ['#3FD3D5', 'Teal'], ['#F5C842', 'Yellow'], ['#9F6ACD', 'Purple'], ['#1A1A1A', 'Black']].forEach(function (c) {
+          var b = el('button');
+          b.type = 'button'; b.style.background = c[0]; b.title = c[1]; b.setAttribute('aria-label', c[1]);
+          b.setAttribute('aria-pressed', String(shade === c[0]));
+          b.addEventListener('click', function () { shade = c[0]; show(); });
+          dots.append(b);
+        });
+        body.append(dots);
+        // Every closed shape filled and as an outline; arrows and marks are lines only.
+        var closed = SHAPES.filter(function (s) { return !s[5]; });
+        closed.map(function (s) { return [s, true]; })
+          .concat(closed.map(function (s) { return [s, false]; }), SHAPES.filter(function (s) { return s[5]; }).map(function (s) { return [s, false]; }))
+          .forEach(function (pair) {
+            var s = pair[0], filled = pair[1];
+            add(svgSrc('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-6 ' + (s[3] / 2 - 56) + ' 112 112"><path d="' + s[2] + '" fill="' + (filled ? shade : 'none') + '" stroke="' + shade + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>'), (filled ? 'Filled ' + s[1].toLowerCase() : s[1]));
+          });
+      }
+      if (tab === 'ours') {
+        var logos = typeof BK_ASSET === 'object' ? BK_ASSET : {};
+        Object.keys(logos).forEach(function (k) { add(logos[k], '24FPS ' + k + ' sticker', /Dark$/.test(k) ? '#1A1A1A' : ''); });
+        if (makerHere) add(lettered('Admin', 'admin'), 'Admin sticker');
+      }
+      body.append(row);
+    };
+    var smile = '<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3 7 0M9 9.500h.010M15 9.500h.010"/>';
+    [['emoji', 'Emoji', smile], ['make', 'Make your own sticker', ICON.sticker], ['shapes', 'Shapes', '<path d="M7 3l5 8H2z"/><circle cx="17.500" cy="7" r="4"/><rect x="7" y="14" width="8" height="7" rx="1"/>'], ['ours', '24FPS', '']].forEach(function (t) {
+      var b = el('button');
+      b.type = 'button'; b.dataset.tab = t[0]; b.title = t[1]; b.setAttribute('aria-label', t[1]);
+      var mark = t[0] === 'ours' && typeof BK_ASSET === 'object' && (BK_ASSET.stacked || BK_ASSET[Object.keys(BK_ASSET)[0]]);
+      b.innerHTML = t[2] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg>' : mark ? '<img alt="" src="' + mark + '">' : '<b>24</b>';
+      b.addEventListener('click', function () { tab = t[0]; show(); });
+      tabs.append(b);
+    });
+    // Picking must not take the cursor out of the words.
+    body.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
+    body.addEventListener('click', function (e) {
+      var hit = e.target.closest('[data-emoji]');
+      if (hit) { used(hit.dataset.emoji); type(box, hit.dataset.emoji); }
+    });
+    panel.append(tabs, body);
+    box.prepend(panel);
+    wantEmojiFont();
+    show();
+  }
+  function smiley(att, id) {
+    var b = el('button', 'cx-mic cm-smile');
+    b.type = 'button'; b.title = 'Emoji and stickers'; b.setAttribute('aria-label', 'Emoji and stickers');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3 7 0M9 9.500h.010M15 9.500h.010"/></svg>';
+    b.addEventListener('click', function () {
+      var box = att.closest('.ch-comp'), open = box.querySelector('.cm-pick');
+      picking = open ? null : id;
+      if (open) open.remove(); else picker(box, id);
+    });
+    att.after(b);
+  }
+
+  // The camera and smiley buttons in the message box, and how GIFs and video notes look once sent.
   function dress() {
     root.querySelectorAll('.ch-comp .ch-att:not([data-cm])').forEach(function (att) {
       att.dataset.cm = '1';
       var id = Number(att.closest('[data-ch-comp]').dataset.chComp.slice(1));
       var b = button('cx-mic', 'camera', 'Camera', function () { start(id, 'camera'); });
       att.after(b);
+      smiley(att, id);
+      // The chat redraws as messages arrive; an open panel comes back with it.
+      if (picking === id) picker(att.closest('.ch-comp'), id);
     });
     root.querySelectorAll('.cx-clip:not([data-cm])').forEach(function (clip) {
       clip.dataset.cm = '1';

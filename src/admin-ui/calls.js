@@ -115,7 +115,7 @@
       // Calls list: a round close button, New meeting as a card, and a proper empty state.
       '.calls-box header{padding:6px 8px 14px 12px}.calls-box h2{font-size:26px}.calls-box header button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#F4F2F6;font-size:16px;font-weight:800;line-height:1}' +
       '.calls-box .calls-new{margin-bottom:6px;padding:14px;border-radius:18px;background:#FFF1F5}.calls-box .calls-new:hover{background:#FFE3EC}.calls-new .t b{color:#1A1A1A}.calls-h{text-align:left;margin:16px 12px 4px;font-size:13px;font-weight:800;color:#667781}' +
-      '.calls-none{display:grid;justify-items:center;gap:6px;padding:56px 24px;text-align:center}.calls-none i{display:grid;place-items:center;width:72px;height:72px;margin-bottom:8px;border-radius:50%;background:#FFF1F5;color:var(--pink,#E9295D)}.calls-none svg{width:32px;height:32px}.calls-none b{font-size:17px;font-weight:800}.calls-none span{font-size:13.5px;font-weight:600;color:#667781;max-width:240px}' +
+      '.calls-box.calls-inline{width:auto;height:auto;overflow:visible;padding:0;background:none}.calls-none{display:grid;justify-items:center;gap:6px;padding:56px 24px;text-align:center}.calls-none i{display:grid;place-items:center;width:72px;height:72px;margin-bottom:8px;border-radius:50%;background:#FFF1F5;color:var(--pink,#E9295D)}.calls-none svg{width:32px;height:32px}.calls-none b{font-size:17px;font-weight:800}.calls-none span{font-size:13.5px;font-weight:600;color:#667781;max-width:240px}' +
       '.calls-row{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:14px;text-align:left}.calls-row.on{background:#FFF1F5}.calls-row .ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative;overflow:hidden;font-size:14px;font-weight:800;flex:none}.calls-row .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.calls-row .ch-dot{display:none}.calls-row .t{flex:1;min-width:0;display:grid;gap:2px}.calls-row .t b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calls-row .t small{font-size:12.5px;font-weight:600;color:#667781}.calls-row .t small.missed{color:#C41E4A}.calls-row.on .t b,.calls-row.on .t small{color:#A8173F}.calls-go{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--pink,#E9295D)!important;flex:none}.calls-row.on .calls-go{background:var(--pink,#E9295D)!important;color:#fff!important}' +
       // menus and panels
       '.call-sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;z-index:6;max-width:440px;max-height:70%;overflow:auto;padding:10px 10px max(14px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#2b2a2f;box-shadow:0 -10px 40px rgba(0,0,0,.5)}.call.wide .call-sheet{bottom:88px;border-radius:18px}.call.wide .call-sheet.side{left:auto;right:16px;top:16px;bottom:88px;max-height:none;width:340px;margin:0}' +
@@ -961,9 +961,7 @@
     // ── the Calls list: what is going on now, then every call written in your chats ──
     var panel = null;
     var CALLED = /^(Missed (voice|video) call|(Voice|Video) call · )/;
-    function closeCalls() { if (panel) panel.remove(); panel = null; }
-    function callsList() {
-      closeCalls();
+    function callsHtml() {
       var name = function (conv) { return conv.kind === 'dm' ? person(conv.members.find(function (k) { return k !== ME; })).name : conv.name; };
       var face = function (conv, title) { return conv && conv.kind === 'dm' ? person(conv.members.find(function (k) { return k !== ME; })).pic || '' : '<span class="ini c-purple">' + esc((title || 'M')[0]) + '</span>'; };
       var when = function (ts) { return new Date(ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }); };
@@ -982,23 +980,21 @@
         var missed = /^Missed/.test(x.m.text) && x.m.from !== ME;
         return row(x.conv, name(x.conv), (x.m.from === ME ? '↗ ' : '↙ ') + x.m.text + ' · ' + when(x.m.ts), missed ? 'missed' : '', /video/i.test(x.m.text), 'data-again="' + x.conv.id + '"');
       }).join('');
-      panel = el('div', 'calls-panel', '<div class="calls-box" role="dialog" aria-label="Calls"><header><h2>Calls</h2><button type="button" data-x aria-label="Close" title="Close">✕</button></header>' +
-        '<button type="button" class="calls-row calls-new" data-meet><span class="ini" style="background:#E9295D;color:#fff">' + svg('video') + '</span><span class="t"><b>New meeting</b><small>Start a call and share its link</small></span></button>' +
-        (html ? '<h3 class="calls-h">Recent</h3>' + html : '<div class="calls-none"><i>' + svg('phone') + '</i><b>No calls yet</b><span>Calls you make, get or miss will show up here.</span></div>') + '</div>');
-      panel.addEventListener('click', function (e) {
-        var join = e.target.closest('[data-join]'), again = e.target.closest('[data-again]');
-        if (e.target === panel || e.target.closest('[data-x]')) return closeCalls();
-        if (now) return;
-        if (e.target.closest('[data-meet]')) { closeCalls(); start({ conv: 0, video: true, dm: false, by: ME, title: 'Meeting' }); }
-        else if (join) { closeCalls(); open(join.dataset.join, true); }
-        else if (again) {
-          var conv = cfg.convs.find(function (x) { return String(x.id) === again.dataset.again; });
-          closeCalls();
-          if (conv) ring(conv, !!again.dataset.v);
-        }
-      });
-      document.body.appendChild(panel);
+      return '<div class="calls-box calls-inline"><button type="button" class="calls-row calls-new" data-meet><span class="ini" style="background:#E9295D;color:#fff">' + svg('video') + '</span><span class="t"><b>New meeting</b><small>Start a call and share its link</small></span></button>' +
+        (html ? '<h3 class="calls-h">Recent</h3>' + html : '<div class="calls-none"><i>' + svg('phone') + '</i><b>No calls yet</b><span>Calls you make, get or miss will show up here.</span></div>') + '</div>';
     }
+    // The chat draws the Calls tab with this.
+    cfg.callsHtml = callsHtml;
+    root.addEventListener('click', function (e) {
+      if (now || !e.target.closest('.calls-inline')) return;
+      var join = e.target.closest('[data-join]'), again = e.target.closest('[data-again]');
+      if (e.target.closest('[data-meet]')) start({ conv: 0, video: true, dm: false, by: ME, title: 'Meeting' });
+      else if (join) open(join.dataset.join, true);
+      else if (again) {
+        var conv = cfg.convs.find(function (x) { return String(x.id) === again.dataset.again; });
+        if (conv) ring(conv, !!again.dataset.v);
+      }
+    });
 
     function clicked(e) {
       var c = now;
@@ -1108,12 +1104,11 @@
 
     // ── in the chat: call buttons, "a call is on" and New meeting ──
     function dress() {
-      var head = root.querySelector('.lhead .page-h-row');
-      if (head && !head.querySelector('.call-meet')) {
-        var m = el('button', 'call-meet', svg('phone'));
-        m.type = 'button'; m.title = 'Calls'; m.setAttribute('aria-label', 'Calls');
-        m.addEventListener('click', callsList);
-        head.insertBefore(m, head.querySelector('.addm'));
+      var list = root.querySelector('.calls-inline');
+      if (list) {
+        var fresh = callsHtml(), was = list.dataset.of || '';
+        // Only when something changed, or redrawing it would set this off again.
+        if (was !== String(live.length)) { list.outerHTML = fresh; root.querySelector('.calls-inline').dataset.of = String(live.length); }
       }
       var d = root.querySelector('[data-c]'), box = d && d.querySelector('.ch-head'), hact = box && box.querySelector('.ch-hact');
       if (!hact) return;

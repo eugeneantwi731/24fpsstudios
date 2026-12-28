@@ -1,0 +1,65 @@
+/* The message box in chat: add, words, photo and camera, then one round button (microphone until something is typed). */
+.ch-comp .cw-cbar{display:flex;align-items:flex-end;gap:2px;margin:0;padding:5px;border:0;border-radius:28px;background:#F4F2F6}
+.ch-comp .cw-cbar [data-ch-ed]{flex:1;min-width:0;max-height:132px;min-height:0;overflow-y:auto;margin:0;padding:10px 6px;background:none;border:0;box-shadow:none;font-size:15.5px;line-height:1.4;outline:none}
+.ch-comp .cw-cbar [data-ch-ed]:empty::before{white-space:nowrap}
+.ch-comp .ch-quick{display:contents}
+.ch-comp .cw-cbar .ch-plus,.ch-comp .cw-cbar .ch-att,.ch-comp .cw-cbar .cx-mic,.ch-comp .cw-cbar [data-ch-send]{flex:none;display:grid;place-items:center;width:42px;height:42px;min-width:0;padding:0;border:0;border-radius:50%;background:none;color:#57535e;cursor:pointer}
+.ch-comp .cw-cbar .ch-att svg.i,.ch-comp .cw-cbar .cx-mic svg{width:22px;height:22px}
+.ch-comp .cw-cbar .ch-plus:hover,.ch-comp .cw-cbar .ch-att:hover,.ch-comp .cw-cbar .cx-mic:hover{background:#EAE7EE}
+.ch-comp .cw-csend{order:3;margin:0;flex:none}
+.ch-comp .cw-cbar [data-ch-send]{background:var(--pink,#E9295D);color:#fff;font-size:12.5px;font-weight:800}
+.ch-comp .cw-cbar .cx-mic[aria-label="Record a voice note"]{order:2}
+.ch-comp:not(.ch-has) .cw-cbar .cx-mic[aria-label="Record a voice note"]{background:var(--pink,#E9295D);color:#fff}
+.ch-comp.ch-has .cw-cbar .cx-mic[aria-label="Record a voice note"]{display:none}
+.ch-comp:not(.ch-has):has(.cx-mic[aria-label="Record a voice note"]) .cw-csend{display:none}
+.ch-comp .ch-tray{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;margin:0 0 8px;padding:16px 8px;border-radius:20px;background:#fff;box-shadow:0 6px 24px rgba(26,26,26,.14)}
+.ch-comp .ch-tray[hidden]{display:none}
+.ch-comp .ch-tray button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--pink,#E9295D);font-size:19px;font-weight:800;cursor:pointer}
+.ch-comp .ch-tray button>*,.ch-comp .ch-tray button>span,.ch-comp .ch-tray button::before{box-sizing:border-box;width:48px;height:48px;padding:13px;border-radius:50%;background:#FFF1F5;line-height:22px;text-align:center}
+.ch-comp .ch-tray button[data-ch-at]{font-size:0}
+.ch-comp .ch-tray button[data-ch-at]::before{content:"@";font-size:21px}
+.ch-comp .ch-tray button::after{content:attr(aria-label);font-size:11.5px;font-weight:700;line-height:1.2;text-align:center;color:#3a3740}
+/* The pill is the box, so the old outline around it goes. */
+.ch-comp.cw-comp,.ch-comp.cw-comp:focus-within{box-shadow:none;background:none}
+.ch-comp .ch-tray button>span{display:grid;place-items:center}
+/* Files are picked from the add menu, so the smiley takes the paperclip's place. */
+.ch-comp .cw-cbar .ch-att{display:none}
+.ch-comp .cm-pick{margin:0 0 8px;border-radius:20px;background:#fff;box-shadow:0 6px 24px rgba(26,26,26,.14);overflow:hidden}
+.ch-comp .cm-picktabs{display:flex;gap:8px;padding:10px 10px 0}
+.ch-comp .cm-picktabs button{display:grid;place-items:center;width:56px;height:36px;padding:0;border:0;border-radius:99px;background:none;color:#5F5B68;cursor:pointer}
+.ch-comp .cm-picktabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ch-comp .cm-picktabs button[aria-selected="true"]{background:#FFF1F5;color:#A8173F}
+.ch-comp .cm-pickbody{height:240px;padding:8px 10px 10px;overflow-y:auto;overscroll-behavior:contain}
+.ch-comp .cm-pickbody h4{margin:8px 2px 4px;font-size:12px;font-weight:800;color:#5F5B68}
+.ch-comp .cm-pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
+.ch-comp .cm-pickgrid button{height:40px;padding:0;border:0;border-radius:10px;background:none;font-size:25px;line-height:1;font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;cursor:pointer}
+.ch-comp .cm-pickgrid button:hover{background:#F4F2F6}
+.ch-comp .cm-pickstickers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ch-comp .cm-pickstickers button{display:grid;place-items:center;height:92px;padding:6px;border:0;border-radius:14px;background:#FAF8FB;cursor:pointer}
+.ch-comp .cm-pickstickers img{max-width:100%;max-height:100%}
+.ch-comp .cm-pickbody input{box-sizing:border-box;width:100%;margin:0 0 8px;padding:10px 14px;border:0;border-radius:99px;background:#F4F2F6;font:inherit;font-size:14px}
+.ch-comp .cm-picktabs img{width:30px;height:24px;object-fit:contain}
+.ch-comp .cm-pickdots{display:flex;gap:10px;margin:2px 2px 10px}
+.ch-comp .cm-pickdots button{width:28px;height:28px;padding:0;border:0;border-radius:50%;cursor:pointer}
+.ch-comp .cm-pickdots button[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px #1A1A1A}
+/* The chat tabs stay on one line. On a phone they share the width, icon above name, so none is off the edge. */
+[data-ch-tabs].ap-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+[data-ch-tabs].ap-tabs .ap-tab{flex:none;white-space:nowrap}
+@media (max-width:600px){
+  [data-ch-tabs].ap-tabs{gap:6px;overflow:visible}
+  [data-ch-tabs].ap-tabs .ap-tab{flex:1 1 0;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;height:auto;padding:8px 2px;border-radius:16px;font-size:11.5px;line-height:1.2}
+  [data-ch-tabs].ap-tabs .ap-tab svg{margin:0}
+  [data-ch-tabs].ap-tabs .ap-tab b{position:absolute;margin:-30px 0 0 30px;min-width:16px;padding:1px 5px;border-radius:99px;background:#F4F2F6;font-size:10.5px;line-height:1.4;text-align:center}
+  [data-ch-tabs].ap-tabs .ap-tab{position:relative}
+  [data-ch-tabs].ap-tabs .ap-tab b{top:36px;left:50%;margin-left:6px}
+}
+/* On a phone an open chat has the screen to itself, so its header never slides under the tabs and the message box stays in view. */
+@media (max-width:900px){
+  #ch-root:has(.ch-wrap.show-detail) .lhead{display:none}
+  #ch-root .ch-wrap.show-detail .ap-detail{height:calc(100dvh - var(--tb,62px) - 24px);min-height:0;max-height:none}
+}
+/* The typing space never grows a sideways scroll bar, and a long chat name in the hint ends in dots. */
+#ch-root .ch-comp [contenteditable]{overflow-x:hidden;overflow-wrap:anywhere;min-width:0;padding-left:2px;padding-right:2px}
+#ch-root .ch-comp [contenteditable]:empty::before{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* Once something is typed the camera steps aside, leaving the emoji and sticker button and Send. */
+.ch-comp.ch-has .cx-mic[aria-label="Camera"]{display:none}
