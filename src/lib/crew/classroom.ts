@@ -37,7 +37,7 @@ export const num = (uid: string) => parseInt(uid.replace(/-/g, '').slice(0, 12),
 const uidOf = (n: unknown, people: Person[]) => people.find((p) => num(p.uid) === Number(n))?.uid;
 
 const esc = (t: string) => t.replace(/&(?!(#\d+|#x[\da-f]+|[a-z]+);)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const ALLOWED = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'h3', 'h4', 'ul', 'ol', 'li', 'a', 'span', 'div']);
+const ALLOWED = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'code', 'blockquote', 'h3', 'h4', 'ul', 'ol', 'li', 'a', 'span', 'div']);
 
 /** Text people type is shown to other people, so only plain formatting survives. */
 export function cleanHtml(html: unknown): string {

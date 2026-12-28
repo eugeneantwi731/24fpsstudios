@@ -6654,7 +6654,15 @@ function chatMount(cfg){
   const muted=c=>(c.muted||[]).includes(ME_K);
   const isUnr=m=>m.from!==ME_K&&!m.gone&&!(m.read||[]).includes(ME_K);
   const unread=c=>c.msgs.filter(isUnr).length;
-  const last=c=>{for(let i=c.msgs.length-1;i>=0;i--)if(!c.msgs[i].gone)return c.msgs[i];return c.msgs[c.msgs.length-1]};
+  const mineOnly=c=>c.msgs.filter(m=>!(c._hid||[]).includes(m.id)&&!(m.gone&&m.from===ME_K&&!m.removedBy));
+  const last=c=>{const M=mineOnly(c);for(let i=M.length-1;i>=0;i--)if(!M[i].gone)return M[i];return M[M.length-1]};
+  let selM=null,selIn=null,held=0;
+  const copyText=m=>{const d=document.createElement("div");d.innerHTML=m.text||"";return d.textContent.trim()};
+  const hideMsgs=(c,ids)=>{c._hid=[...new Set([...(c._hid||[]),...ids])]};
+  const wipe=(c,ids)=>{for(const m of c.msgs)if(ids.includes(m.id)&&m.from===ME_K){m.gone=true;m.text="";m.img=[];m.files=[];m.reacts={}}c.pins=(c.pins||[]).filter(x=>!ids.includes(x))};
+  const selBar=c=>{const M=c.msgs.filter(m=>selM.has(m.id));
+    return `<div class="ch-selbar" role="toolbar" aria-label="Selected messages"><b>${M.length} selected</b><button type="button" class="btn2 ghost" data-ch-scopy>Copy</button><button type="button" class="btn2 danger" data-ch-sdel>Delete</button><button type="button" class="tl" data-ch-scancel>Cancel</button></div>`};
+  const logView=()=>{const L=cfg.dels||[];return `<button class="ad-back" data-back><svg class="i"><use href="#arrow"/></svg>All messages</button><div class="ch-head"><div class="ch-hrow"><span class="ini c-pink ch-gi"><svg class="i"><use href="#trash"/></svg></span><div><h2>Deleted and edited messages</h2><p>Only coordinators see this</p></div></div></div><div class="ch-msgs ch-log">${L.length?[...L].reverse().map(x=>`<div class="ch-logrow"><b>${esc(P(x.from).name)}</b><small>${x.what==="edited"?"Edited":"Deleted"}${x.by!==x.from?" by "+esc(P(x.by).name):""} · ${fmt(x.at)} · ${esc(x.where)}</small><p>${esc(copyText(x))||"(no text)"}</p>${(x.files||[]).map(f=>f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.n)}</a>`:`<span>${esc(f.n)}</span>`).join(" ")}</div>`).join(""):'<p class="empty">Nothing has been deleted or edited.</p>'}</div>`};
   const other=c=>c.members.find(k=>k!==ME_K)||ME_K;
   const title=c=>c.kind==="dm"?P(other(c)).name:c.name;
   // online: a green dot and "Active now"; otherwise when they were last active. Turning yours off hides everyone's from you too
@@ -6703,14 +6711,14 @@ function chatMount(cfg){
   // ── one message ──
   function msg(c,m,prev,s){const me=m.from===ME_K,p=P(m.from),same=!s&&prev&&!prev.gone&&!prev.sys&&!prev.poll&&!prev.event&&!m.poll&&!m.event&&!m.reply&&prev.from===m.from&&m.ts-prev.ts<5*6e4&&day(prev.ts)===day(m.ts);
     if(m.sys)return `<div class="ch-sys" id="chm-${m.id}"><span>${esc(m.text)}</span><time>${tm(m.ts)}</time></div>`;
-    if(m.gone)return `<div class="ch-m${me?" ch-mine":""}" id="chm-${m.id}">${me?"":p.pic}<div class="ch-b gone"><span>${m.removedBy?"Removed by a coordinator":me?"You deleted this message":"This message was deleted"}</span><time>${tm(m.ts)}</time></div></div>`;
+    if(m.gone)return `<div class="ch-m${me?" ch-mine":""}" id="chm-${m.id}">${me?"":p.pic}<div class="ch-b gone"><span>${m.removedBy?"Removed by a coordinator":me?"You deleted this message":"This message was deleted"}</span><time>${tm(m.ts)}</time>${me?"":`<button type="button" class="ch-clear" data-ch-clear="${m.id}" aria-label="Clear this line" title="Clear">×</button>`}</div></div>`;
     const r=m.reply&&c.msgs.find(x=>x.id===m.reply),re=m.reacts||{},rk=Object.keys(re).filter(e=>re[e].length);
     // on hover: react, reply and a "more" menu; everything else (reply privately, forward, copy, edit, pin, delete, report) is inside it
     const DOTS3=`<svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg>`;
     const mi=(attr,ic,t,cls)=>`<button type="button" role="menuitem"${cls?` class="${cls}"`:""} ${attr}><svg class="i"><use href="#${ic}"/></svg>${t}</button>`;
     const acts=`<div class="ch-acts" role="toolbar" aria-label="Message actions"><button type="button" data-ch-emo="${m.id}" aria-label="React" title="React"><svg class="i"><use href="#smile"/></svg></button><button type="button" data-ch-reply="${m.id}" aria-label="Reply" title="Reply"><svg class="i"><use href="#t-reply"/></svg></button><button type="button" data-ch-mm="${m.id}" aria-label="More" title="More" aria-expanded="${msgMenu===m.id}">${DOTS3}</button></div>
-      ${msgMenu===m.id?`<div class="ch-more ch-mmenu" role="menu">${c.kind==="group"&&!me&&!P(m.from).gone?mi(`data-ch-priv="${m.id}"`,"user",`Reply privately to ${esc(first(m.from))}`):""}${mi(`data-ch-fwd="${m.id}"`,"t-reply","Forward","ch-fwdi")}${txt(m.text)?mi(`data-ch-copy="${m.id}"`,"copy","Copy text"):""}${me&&!(m.img||[]).length&&!(m.files||[]).length&&!m.item&&!m.poll&&!m.event?mi(`data-ch-edit="${m.id}"`,"pen","Edit"):""}${c.kind==="group"&&isMgr(c)?mi(`data-ch-pin="${m.id}"`,"tack",(c.pins||[]).includes(m.id)?"Unpin":"Pin"):""}${me?mi(`data-ch-del="${m.id}"`,"trash","Delete","dan"):mi(`data-ch-rep="${m.id}"`,"flag","Report","dan")}</div>`:""}`;
-    return `<div class="ch-m${me?" ch-mine":""}${same?" same":""}${msgMenu===m.id?" mm-open":""}" id="chm-${m.id}">${me||same?"":`<button type="button" class="ch-pcb" data-ch-card="${esc(m.from)}"><span class="vh">About ${esc(p.name)}</span>${p.pic}</button>`}<div class="ch-bw">
+      ${msgMenu===m.id?`<div class="ch-more ch-mmenu" role="menu">${c.kind==="group"&&!me&&!P(m.from).gone?mi(`data-ch-priv="${m.id}"`,"user",`Reply privately to ${esc(first(m.from))}`):""}${mi(`data-ch-fwd="${m.id}"`,"t-reply","Forward","ch-fwdi")}${txt(m.text)?mi(`data-ch-copy="${m.id}"`,"copy","Copy text"):""}${me&&!(m.img||[]).length&&!(m.files||[]).length&&!m.item&&!m.poll&&!m.event?mi(`data-ch-edit="${m.id}"`,"pen","Edit"):""}${c.kind==="group"&&isMgr(c)?mi(`data-ch-pin="${m.id}"`,"tack",(c.pins||[]).includes(m.id)?"Unpin":"Pin"):""}${mi(`data-ch-sel="${m.id}"`,"t-check","Select")}${mi(`data-ch-del="${m.id}"`,"trash","Delete","dan")}${me?"":mi(`data-ch-rep="${m.id}"`,"flag","Report","dan")}</div>`:""}`;
+    return `<div class="ch-m${me?" ch-mine":""}${same?" same":""}${selM&&selM.has(m.id)?" picked":""}${msgMenu===m.id?" mm-open":""}" id="chm-${m.id}">${me||same?"":`<button type="button" class="ch-pcb" data-ch-card="${esc(m.from)}"><span class="vh">About ${esc(p.name)}</span>${p.pic}</button>`}<div class="ch-bw">
       <div class="ch-b">${me||same||c.kind==="dm"?"":`<button type="button" class="ch-who" data-ch-card="${esc(m.from)}">${esc(p.name)}</button>`}
         ${m.fwd?`<span class="ch-fwd"><svg class="i"><use href="#t-reply"/></svg>Forwarded${m.fwd.from?` from ${esc(m.fwd.from)}`:""}</span>`:""}
         ${m.pq?`<button type="button" class="ch-quote ch-pq" data-ch-pqgo="${m.pq.conv}:${m.pq.msg}"><b>${esc(m.pq.name)} in ${esc(m.pq.where)}</b><span>${esc(m.pq.text||"A photo")}</span></button>`:""}
@@ -6731,7 +6739,8 @@ function chatMount(cfg){
       </div>${acts}</div>`}
   // ── one conversation ──
   function thread(c){const s=(c._q||"").trim(),isDm=c.kind==="dm",ok=isDm?P(other(c)):null,bl=isDm&&blocked.has(other(c));
-    const shown=s?c.msgs.filter(m=>!m.gone&&txt(m.text).toLowerCase().includes(s.toLowerCase())):c.msgs;
+    if(selIn!==c.id){selIn=c.id;selM=null}
+    const shown=s?mineOnly(c).filter(m=>!m.gone&&txt(m.text).toLowerCase().includes(s.toLowerCase())):mineOnly(c);
     let prev=null,lastDay="",body="";
     shown.forEach(m=>{const d=day(m.ts);if(d!==lastDay){body+=`<div class="ch-day"><span>${d}</span></div>`;lastDay=d;prev=null}
       if(!s&&c._newAt===m.id)body+=`<div class="ch-new"><span>New</span></div>`;
@@ -6770,7 +6779,7 @@ function chatMount(cfg){
       </div>
       <div class="ch-msgs" data-ch-msgs>${body||`<p class="empty">${s?"Nothing found.":"No messages yet. Say hello."}</p>`}${seen?`<p class="ch-seen">Seen</p>`:""}${c.typing&&!s?`<div class="ch-typing">${P(c.typing).pic}<span>${esc(first(c.typing))} is typing<i></i><i></i><i></i></span></div>`:""}</div>
       ${toast?`<p class="cw-ok ch-toast">${esc(toast)}</p>`:""}
-      ${isDm&&ok.gone?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>${esc(ok.name)} no longer has admin access, so you cannot message them.</span></div>`:c.closed?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>${esc(c.closed)}</span></div>`:chatOff.has(ME_K)?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>A coordinator turned off chat for you, so you can read messages but not send them. If you think this is a mistake, contact the coordinators.</span></div>`:bl?`<div class="ch-bl"><svg class="i"><use href="#block"/></svg><span>You blocked ${esc(ok.name)}. They cannot message you.</span><button type="button" class="btn2 ghost" data-ch-block>Unblock</button></div>`:comp(c)}`}
+      ${isDm&&ok.gone?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>${esc(ok.name)} no longer has admin access, so you cannot message them.</span></div>`:c.closed?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>${esc(c.closed)}</span></div>`:chatOff.has(ME_K)?`<div class="ch-bl"><svg class="i"><use href="#lock"/></svg><span>A coordinator turned off chat for you, so you can read messages but not send them. If you think this is a mistake, contact the coordinators.</span></div>`:bl?`<div class="ch-bl"><svg class="i"><use href="#block"/></svg><span>You blocked ${esc(ok.name)}. They cannot message you.</span><button type="button" class="btn2 ghost" data-ch-block>Unblock</button></div>`:selM?selBar(c):comp(c)}`}
   const RS={open:["Open","#C41E4A"],removed:["Message removed","#0A7E80"],off:["Chat turned off","#0A7E80"],dismissed:["Dismissed","#6c6874"]};
   function repRow(r){const c=C.find(x=>x.id===r.conv),m=c&&c.msgs.find(x=>x.id===r.msg),a=m?P(m.from):{name:"Someone"};return `<button class="ap-row ch-row${r.state==="open"?" unread":""}" data-ch-r="${r.id}" aria-current="${r.id===repSel}"><span class="ini c-pink ch-gi"><svg class="i"><use href="#flag"/></svg></span><span class="t"><b>${esc(a.name)}<time>${fmt(r.ts)}</time></b><small><span style="color:${RS[r.state][1]};font-weight:800">${RS[r.state][0]}</span> · reported by ${esc(P(r.by).name)}</small></span></button>`}
   function repView(r){const c=C.find(x=>x.id===r.conv),m=c&&c.msgs.find(x=>x.id===r.msg);if(!c||!m)return `<p class="empty">This conversation no longer exists.</p>`;
@@ -6800,8 +6809,8 @@ function chatMount(cfg){
     const rows=list(),cnt=k=>C.filter(mine).filter(used).filter(c=>inTab(c,k)).length;
     const openR=seeReps().filter(r=>r.state==="open").length;
     T.innerHTML=[["all","All","chat"],["people","People","user"],["groups","Groups","team"]].concat(nArch?[["archived","Archived","inbox"]]:[]).concat(cfg.canModerate?[["reports","Reports","flag"]]:[]).map(([k,t,ic])=>`<button class="ap-tab" role="tab" data-k="${k}" aria-selected="${k===tab}"><svg class="i"><use href="#${ic}"/></svg>${t} <b>${k==="reports"?openR:cnt(k)}</b></button>`).join("");
-    if(tab==="reports"){const rs=[...seeReps()].sort((a,b)=>(a.state==="open"?0:1)-(b.state==="open"?0:1)||b.ts-a.ts);if(!rs.some(r=>r.id===repSel))repSel=rs[0]?rs[0].id:null;
-      L.innerHTML=rs.length?rs.map(repRow).join(""):`<p class="empty">No reports.</p>`;const r=rs.find(x=>x.id===repSel);D.innerHTML=r?repView(r):`<p class="empty">Nothing has been reported.</p>`;badge();if(cfg.onChange)cfg.onChange();return}
+    if(tab==="reports"){const rs=[...seeReps()].sort((a,b)=>(a.state==="open"?0:1)-(b.state==="open"?0:1)||b.ts-a.ts);if(repSel!=="log"&&!rs.some(r=>r.id===repSel))repSel=rs[0]?rs[0].id:null;
+      L.innerHTML=(rs.length?rs.map(repRow).join(""):`<p class="empty">No reports.</p>`)+`<button class="ap-row ch-row" data-ch-r="log" aria-current="${repSel==="log"}"><span class="ini c-pink ch-gi"><svg class="i"><use href="#trash"/></svg></span><span class="t"><b>Deleted and edited</b><small>${(cfg.dels||[]).length} saved</small></span></button>`;const r=rs.find(x=>x.id===repSel);D.innerHTML=repSel==="log"?logView():r?repView(r):`<p class="empty">Nothing has been reported.</p>`;badge();if(cfg.onChange)cfg.onChange();return}
     if(!mode&&!rows.some(c=>c.id===sel))sel=rows[0]?rows[0].id:null;
     L.innerHTML=rows.length?rows.map(c=>{const l=last(c),u=unread(c),at=c.kind==="group"&&c.msgs.some(m=>isUnr(m)&&mentions(m,ME_K));return `<button class="ap-row ch-row${u&&!muted(c)?" unread":""}" data-ch="${c.id}" aria-current="${!mode&&c.id===sel}">${pic(c)}<span class="t"><b>${esc(title(c))}${c._pin?`<svg class="i ch-pinned" aria-label="Pinned"><use href="#tack"/></svg>`:""}${l?`<time>${fmt(l.ts)}</time>`:""}</b><small>${c.typing?`<em>${esc(first(c.typing))} is typing…</em>`:l?(l.gone?"Message deleted":`${l.from===ME_K?"You: ":c.kind==="group"?esc(first(l.from))+": ":""}${esc(txt(l.text)||(l.poll?"Poll: "+l.poll.q:l.event?"Event: "+l.event.title:l.item?"Shared: "+l.item.title:(l.img||[]).length?"Photo":(l.files||[]).length?"File":""))}`):"No messages yet"}</small></span>${muted(c)?`<svg class="i ch-mut" aria-label="Muted"><use href="#bell-off"/></svg>`:""}${u?`<span class="n${muted(c)?" mut":""}">${at?"@":u}</span>`:""}</button>`}).join(""):`<p class="empty">No messages yet.</p>`;
     const c=C.find(x=>x.id===sel);
@@ -6889,7 +6898,7 @@ function chatMount(cfg){
     if(on("[data-ch-jump]")){const ms=root.querySelector("[data-ch-msgs]");if(ms)ms.scrollTo({top:ms.scrollHeight,behavior:"smooth"});return}
     const r=on("[data-ch]");if(r){if(c&&+r.dataset.ch!==c.id){c._newAt=null;c._q=null;c._open=false}mode=null;sel=+r.dataset.ch;moreOpen=askBlock=false;msgMenu=null;askRm=null;replyTo=editId=emoFor=askDel=askRep=null;askGone=addOpen=false;toast="";wrap.classList.add("show-detail");draw();return}
     if(on("[data-back]")){mode=null;wrap.classList.remove("show-detail");draw();return}
-    const rr=on("[data-ch-r]");if(rr){repSel=+rr.dataset.chR;wrap.classList.add("show-detail");draw();return}
+    const rr=on("[data-ch-r]");if(rr){repSel=rr.dataset.chR==="log"?"log":+rr.dataset.chR;wrap.classList.add("show-detail");draw();return}
     if(tab==="reports"){const r=reports.find(x=>x.id===repSel);if(!r)return;const c2=C.find(x=>x.id===r.conv),m2=c2&&c2.msgs.find(x=>x.id===r.msg);
       if(on("[data-ch-rdis]")){r.state="dismissed";r.by2=ME_K;draw();return}
       if(on("[data-ch-rrm]")&&m2){m2.gone=true;m2.removedBy=ME_K;m2.text="";m2.img=[];m2.files=[];r.state="removed";draw();return}
@@ -6946,7 +6955,13 @@ function chatMount(cfg){
     const ce=on("[data-ch-edit]");if(ce){msgMenu=null;const m=c.msgs.find(x=>x.id===+ce.dataset.chEdit);editId=m.id;replyTo=null;draft["c"+c.id]=m.text;draw("ed");return}
     if(on("[data-ch-ctxx]")){if(editId)draft["c"+c.id]="";replyTo=editId=null;draw("ed");const ed=root.querySelector("[data-ch-ed]");if(ed&&!draft["c"+c.id])ed.innerHTML="";return}
     const pn=on("[data-ch-pin]");if(pn){const id=+pn.dataset.chPin;c.pins=c.pins||[];const i=c.pins.indexOf(id);i<0?c.pins.push(id):c.pins.splice(i,1);draw("keep");return}
-    const dl=on("[data-ch-del]");if(dl){msgMenu=null;askDel=askRep=null;const did=+dl.dataset.chDel;draw("keep");ask("Delete this message for everyone?","Delete").then(yes=>{const c2=cur(),m=yes&&c2&&c2.msgs.find(x=>x.id===did);if(!m)return;m.gone=true;m.text="";m.img=[];m.files=[];m.reacts={};c2.pins=(c2.pins||[]).filter(x=>x!==m.id);draw("keep")});return}
+    const chClr=on("[data-ch-clear]");if(chClr){hideMsgs(c,[+chClr.dataset.chClear]);draw("keep");return}
+    const sm=on("[data-ch-sel]");if(sm){msgMenu=null;selM=new Set([+sm.dataset.chSel]);draw("keep");return}
+    if(selM&&on("[data-ch-scancel]")){selM=null;draw("keep");return}
+    if(selM&&on("[data-ch-scopy]")){const t=c.msgs.filter(m=>selM.has(m.id)&&!m.gone).map(copyText).filter(Boolean).join("\n");selM=null;try{navigator.clipboard.writeText(t).then(()=>{toast="Copied.";draw("keep")},()=>{})}catch(_){}draw("keep");return}
+    if(selM&&on("[data-ch-sdel]")){const ids=[...selM],n=ids.length===1?"this message":ids.length+" messages",mine=c.msgs.filter(m=>selM.has(m.id)).every(m=>m.from===ME_K&&!m.gone);
+      ask(mine?"Delete "+n+"?":"Delete "+n+" for you? Others still see them.",mine?"Delete for everyone":"Delete for me",mine&&"Delete for me").then(y=>{const c2=cur();if(y&&c2){y===true&&mine?wipe(c2,ids):hideMsgs(c2,ids);selM=null;draw("keep")}});return}
+    const dl=on("[data-ch-del]");if(dl){msgMenu=null;askDel=askRep=null;const did=+dl.dataset.chDel;draw("keep");const own=c.msgs.some(x=>x.id===did&&x.from===ME_K);ask(own?"Delete this message?":"Delete this message for you? Others still see it.",own?"Delete for everyone":"Delete for me",own&&"Delete for me").then(yes=>{const c2=cur(),m=yes&&c2&&c2.msgs.find(x=>x.id===did);if(!m)return;if(!own||yes==="other"){hideMsgs(c2,[did]);draw("keep");return}m.gone=true;m.text="";m.img=[];m.files=[];m.reacts={};c2.pins=(c2.pins||[]).filter(x=>x!==m.id);draw("keep")});return}
     const dk=on("[data-ch-delok]");if(dk){const m=c.msgs.find(x=>x.id===+dk.dataset.chDelok);m.gone=true;m.text="";m.img=[];m.files=[];m.reacts={};c.pins=(c.pins||[]).filter(x=>x!==m.id);askDel=null;draw("keep");return}
     const rq=on("[data-ch-rep]");if(rq){msgMenu=null;askRep=+rq.dataset.chRep;askDel=null;draw("keep");return}
     const rk=on("[data-ch-repok]");if(rk){const m=c.msgs.find(x=>x.id===+rk.dataset.chRepok);m.reported=m.reported||[];m.reported.push(ME_K);reports.push({id:now(),conv:c.id,msg:m.id,by:ME_K,ts:now(),note:(root.querySelector("[data-ch-repnote]")?.value||"").trim(),state:"open"});askRep=null;repNote="";toast="Reported. The coordinators will look at it.";draw("keep");if(cfg.onReport)cfg.onReport(c,m);return}
@@ -6983,6 +6998,16 @@ function chatMount(cfg){
       ed.focus();const s=getSelection();if(range){s.removeAllRanges();s.addRange(range)}
       if(s.isCollapsed)document.execCommand("insertHTML",false,`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>&nbsp;`);else{document.execCommand("createLink",false,u);ed.querySelectorAll(`a[href="${u}"]`).forEach(a=>{a.target="_blank";a.rel="noopener"})}return}
     const sd=on("[data-ch-send]");if(sd){send(sd.dataset.chSend);return}});
+  const msgAt=t=>{const b=t.closest&&t.closest(".ch-msgs .ch-m");return b&&b.id.startsWith("chm-")?{el:b,id:+b.id.slice(4)}:null};
+  let hold=0,hx=0,hy=0;const drop=()=>clearTimeout(hold);
+  root.addEventListener("pointerdown",e=>{drop();const h=msgAt(e.target);if(!h||selM||e.pointerType!=="touch"||!e.target.closest(".ch-b")||e.target.closest(".ch-poll,.ch-ev,input"))return;hx=e.clientX;hy=e.clientY;
+    hold=setTimeout(()=>{held=Date.now();selM=new Set([h.id]);msgMenu=null;if(navigator.vibrate)navigator.vibrate(15);draw("keep")},480)});
+  root.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-hx)>10||Math.abs(e.clientY-hy)>10)drop()});
+  for(const ev of ["pointerup","pointercancel","scroll"])root.addEventListener(ev,drop,true);
+  root.addEventListener("contextmenu",e=>{const h=msgAt(e.target);if(h&&!(selM&&selM.has(h.id))&&matchMedia("(pointer:coarse)").matches)e.preventDefault()});
+  root.addEventListener("click",e=>{const h=msgAt(e.target);if(!h)return;
+    if(Date.now()-held<600){e.preventDefault();e.stopPropagation();return}
+    if(!selM)return;e.preventDefault();e.stopPropagation();selM.has(h.id)?selM.delete(h.id):selM.add(h.id);if(!selM.size)selM=null;draw("keep")},true);
   root.addEventListener("mousedown",e=>{if(e.target.closest("[data-ch-fmt],[data-ch-at]"))e.preventDefault();const mi=e.target.closest("[data-ch-ment]");if(mi){e.preventDefault();mentPick(mi.dataset.chMent)}});
   root.addEventListener("click",e=>{const t=e.target,old=root.querySelector(".ch-gov");
     if(old&&(t===old||t.closest("[data-gv-x],[data-ch-gphx]"))){old.remove();return}
@@ -7002,7 +7027,7 @@ function chatMount(cfg){
       if(e.key==="Enter"||e.key==="Tab"){e.preventDefault();mentPick(it[Math.max(0,i)].dataset.chMent);return}if(e.key==="Escape"){box.hidden=true;return}}
     if(e.key==="Backspace"){const s=getSelection();if(s.isCollapsed&&s.anchorNode){const n=s.anchorNode,prev=n.nodeType===3&&s.anchorOffset===0?n.previousSibling:n.nodeType===1?n.childNodes[s.anchorOffset-1]:null;if(prev&&prev.classList&&prev.classList.contains("cw-at")){e.preventDefault();prev.remove();return}}}
     if(e.key==="Escape"&&(replyTo||editId)){replyTo=editId=null;draw("ed");return}
-    if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(ed.dataset.chEd)}});
+    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();send(ed.dataset.chEd)}});
   root.addEventListener("input",e=>{if(e.target.closest("[data-ch-repnote]")){repNote=e.target.value;return}const i=e.target.closest("[data-ch-q]");if(i){q=i.value;gname=root.querySelector("#ch-gn")?.value||gname;draw(true);return}
     const q2=e.target.closest("[data-ch-q2]");if(q2){const c=cur();c._q=q2.value;draw("q2");return}
     const aq=e.target.closest("[data-ch-addq]");if(aq){addQ=aq.value;draw("addq");return}
@@ -7362,18 +7387,21 @@ function liveChat(o){
   const {chat,C,send,upload,fileUrl,route}=o,cfg=chat.cfg,SKIP=new Set(["up","typing","fail","file"]);
   const clean=x=>JSON.parse(JSON.stringify(x,(k,v)=>k.startsWith("_")||SKIP.has(k)?undefined:v));
   const ready=c=>clean({...c,msgs:c.msgs.filter(m=>m.up==null&&!m.fail)});
-  const state=()=>({convs:C.filter(c=>c.kind!=="dm"||c.msgs.length).map(ready),blocked:[...cfg.blocked],reports:clean(cfg.reports),off:[...cfg.chatOff],arch:C.filter(c=>c._arch).map(c=>c.id)});
+  const state=()=>({convs:C.filter(c=>c.kind!=="dm"||c.msgs.length).map(ready),blocked:[...cfg.blocked],reports:clean(cfg.reports),off:[...cfg.chatOff],arch:C.filter(c=>c._arch).map(c=>c.id),hid:C.flatMap(c=>(c._hid||[]).map(i=>c.id+":"+i)),star:[...(cfg.star||[])]});
   let saved=state(),v=-1,busy=Promise.resolve(),t=0;
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   function load(d){
     if(d.typing){let ch=false;for(const c of C){const who=(d.typing.find(x=>x.conv===c.id)||{}).k;if((c.typing||undefined)!==who){who?c.typing=who:delete c.typing;ch=true}}d.typingChanged=ch}
+    if(d.got)cfg.got=d.got;
     if(!d.convs){if(d.typingChanged)redraw();return}
     v=d.v;
+    cfg.dels=d.dels||[];cfg.star=new Set(d.star||[]);
     const next=d.convs.map(s=>{const c=C.find(x=>x.id===s.id),arch=d.arch.includes(s.id)?(c&&c._arch)||Date.now():undefined;
+      s._hid=(d.hid||[]).filter(x=>x.startsWith(s.id+":")).map(x=>+x.split(":")[1]);
       if(!c)return Object.assign(s,arch?{_arch:arch}:{});
       const waiting=c.msgs.filter(m=>(m.up!=null||m.fail)&&!s.msgs.some(x=>x.id===m.id));
       for(const k of Object.keys(c))if(!k.startsWith("_")&&k!=="typing"&&!(k in s))delete c[k];
-      Object.assign(c,s,{msgs:s.msgs.concat(waiting),_arch:arch});return c});
+      Object.assign(c,s,{msgs:s.msgs.concat(waiting),_arch:arch,_hid:s._hid});return c});
     // A chat just opened with someone, with nothing said yet, stays.
     for(const c of C)if(c.kind==="dm"&&!c.msgs.some(m=>m.up==null&&!m.fail)&&!next.includes(c))next.push(c);
     C.splice(0,C.length,...next);
@@ -7394,7 +7422,7 @@ function liveChat(o){
   async function call(op){const d=await send(op);if(d.error){alert(d.error);const fresh=await send({act:"all"});saved=state();if(!fresh.error){C.splice(0,C.length);load(fresh);redraw()}return}load(d)}
   function push(){clearTimeout(t);t=setTimeout(()=>run(async()=>{const now=state();if(same(now,saved))return;
     const op={act:"save",base:saved.convs,next:now.convs};
-    for(const k of ["blocked","arch"])if(!same(now[k],saved[k]))op[k]=now[k];
+    for(const k of ["blocked","arch","hid","star"])if(!same(now[k],saved[k]))op[k]=now[k];
     if(!same(now.reports,saved.reports))op.reports=now.reports;
     if(!same(now.off,saved.off))op.off=now.off;
     saved=now;await call(op)}),250)}

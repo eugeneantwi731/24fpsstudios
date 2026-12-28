@@ -82,7 +82,9 @@ export async function chatCall(db: any, env: any, room: Room, me: Member, autos:
     await env?.SESSIONS?.put(typingKey, JSON.stringify({ ...live, [me.key]: { conv: Number(op.conv), ts: Date.now() } }), { expirationTtl: 60 });
     return { ok: true as const };
   }
-  if (op.act === 'poll' && op.v === await chatVersion(db, room)) return { ok: true as const, same: true, typing: await typing() };
+  // When each person's screen last took in the messages, for "delivered" under message info.
+  const got = async (): Promise<Row> => (await readRow(db, `chatgot:${room}`)) ?? {};
+  if (op.act === 'poll' && op.v === await chatVersion(db, room)) return { ok: true as const, same: true, typing: await typing(), got: await got() };
   if (room === 'admin' && (op.act === 'all' || op.act === 'prefs' || Math.random() < 0.1)) await adminPresence(db, me, op.act === 'prefs' ? op : undefined);
   if (op.act === 'prefs') return { ok: true as const };
   let sent: Row[] = [];
@@ -91,8 +93,12 @@ export async function chatCall(db: any, env: any, room: Room, me: Member, autos:
     if (!res.ok) return res;
     sent = res.sent;
     if (Array.isArray(op.arch)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, arch: op.arch.filter(Number.isFinite) }));
+    // "Delete for me" only hides a message on this person's screens.
+    if (Array.isArray(op.hid)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, hid: op.hid.filter((x: unknown) => typeof x === 'string' && /^\d+:\d+$/.test(x)).slice(-3000) }));
   }
   const view = await chatFor(db, room, me, autos);
-  const arch = ((await readRow(db, `chatme:${room}:${me.key}`)) ?? {}).arch ?? [];
-  return { ok: true as const, ...view, arch, typing: await typing(), sent };
+  await changeRow(db, `chatgot:${room}`, (all: Row | undefined) => ({ ...all, [me.key]: Date.now() }));
+  if (Array.isArray(op.star)) await changeRow(db, `chatme:${room}:${me.key}`, (mine: Row | undefined) => ({ ...mine, star: op.star.filter((x: unknown) => typeof x === 'string' && /^\d+:\d+$/.test(x)).slice(-500) }));
+  const mine: Row = (await readRow(db, `chatme:${room}:${me.key}`)) ?? {};
+  return { ok: true as const, ...view, arch: mine.arch ?? [], hid: mine.hid ?? [], star: mine.star ?? [], got: await got(), typing: await typing(), sent };
 }

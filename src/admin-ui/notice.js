@@ -85,7 +85,8 @@ window.sendingNote = function (job) {
 })();
 
 // "Are you sure?" inside the system, not a browser box. Resolves true only for Yes; Escape means no.
-window.ask = function (question, yes) {
+// A third choice, when given, resolves 'other'.
+window.ask = function (question, yes, other) {
   return new Promise(function (resolve) {
     var d = document.createElement('dialog');
     d.id = 'app-ask';
@@ -94,9 +95,11 @@ window.ask = function (question, yes) {
     words.style.margin = '0';
     words.textContent = question;
     var row = document.createElement('div');
-    row.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;margin-top:18px';
+    row.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:18px';
+    if (other) { row.style.flexDirection = 'column-reverse'; d.style.width = 'min(340px,calc(100vw - 32px))'; }
     var done = function (answer) { d.close(); d.remove(); resolve(answer); };
-    [['Cancel', false, 'background:#fff;color:#1A1A1A;box-shadow:inset 0 0 0 1.5px #E4E1E8'], [yes || 'Yes', true, 'background:#D92C62;color:#fff']].forEach(function (b) {
+    var plain = 'background:#fff;color:#1A1A1A;box-shadow:inset 0 0 0 1.5px #E4E1E8';
+    [['Cancel', false, plain]].concat(other ? [[other, 'other', plain]] : [], [[yes || 'Yes', true, 'background:#D92C62;color:#fff']]).forEach(function (b) {
       var button = document.createElement('button');
       button.type = 'button';
       button.textContent = b[0];

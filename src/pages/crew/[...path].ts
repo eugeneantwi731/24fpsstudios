@@ -3,6 +3,7 @@ import { readRow } from '../../lib/admin/access';
 import type { APIRoute } from 'astro';
 import page from '../../crew-ui/crew.html?raw';
 import notice from '../../admin-ui/notice.js?raw';
+import extras from '../../admin-ui/chat-extras.js?raw';
 import more from '../../admin-ui/more.js?raw';
 import tour from '../../crew-ui/tour.js?raw';
 import { openEmailChange } from '../../lib/crew/email-change';
@@ -111,5 +112,5 @@ export const GET: APIRoute = async (ctx) => {
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   // Someone signed in is sent the page with the sign-in screen already put away, so it never flashes.
   const shell = data.signedIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page;
-  return new Response(shell.replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${tour}</script></head>`).replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  return new Response(shell.replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script><script>${tour}</script></head>`).replace('/*CREW*/', () => json), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 };

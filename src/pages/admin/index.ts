@@ -8,6 +8,7 @@ import screens from '../../admin-ui/pages.js?raw';
 import cropper from '../../admin-ui/crop.js?raw';
 import updater from '../../admin-ui/refresh.js?raw';
 import notice from '../../admin-ui/notice.js?raw';
+import extras from '../../admin-ui/chat-extras.js?raw';
 import more from '../../admin-ui/more.js?raw';
 import { historyView } from '../../lib/admin/history-view';
 import { canManage, isAdmin } from '../../lib/admin/permissions';
@@ -347,7 +348,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
   const script = `const DATA=${json({ ...data, ...extra, me: { ...data.me, isAdmin: admin } })};const STORED=${json(stored)};const SITE=${json(site)};const BASE=${json(adminHref(url.hostname, '/').replace(/\/?$/, '/'))};${client}${updater}${cropper}${screens}`;
   // The open screens ask for this to update themselves.
   if (url.searchParams.has('data')) return new Response(JSON.stringify({ data: { ...data, ...extra }, stored }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-  return new Response(page.replace('</head>', () => `<script>${notice}</script><script>${more}</script></head>`).replace('/*DATA*/', () => script), {
+  return new Response(page.replace('</head>', () => `<script>${notice}</script><script>${more}</script><script>${extras}</script></head>`).replace('/*DATA*/', () => script), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 };

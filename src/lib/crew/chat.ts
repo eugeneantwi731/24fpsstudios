@@ -46,7 +46,24 @@ export async function chatFor(db: any, room: Room, me: Member, autos: Auto[]) {
   // A coordinator opens a one-to-one chat they are not in only when it was reported.
   const seen = convs.filter((c) => inIt(c, me.key) || reports.some((r: Row) => r.conv === c.id));
   const mine = (await readRow(db, `chatme:${room}:${me.key}`)) ?? {};
-  return { convs: seen.sort((a, b) => a.id - b.id), reports, off: me.manages ? ctl.off : ctl.off.filter((k: string) => k === me.key), blocked: (mine.blocked ?? []) as string[], v: await chatVersion(db, room) };
+  return { convs: seen.sort((a, b) => a.id - b.id), reports, off: me.manages ? ctl.off : ctl.off.filter((k: string) => k === me.key), blocked: (mine.blocked ?? []) as string[], dels: me.manages ? (((await readRow(db, `chatlog:${room}`)) ?? []) as Row[]) : [], v: await chatVersion(db, room) };
+}
+
+/** What was deleted or rewritten, as it was, so coordinators can still read it. */
+function removed(before: Row, after: Row | undefined, by: string, at: number): Row[] {
+  const now = new Map<number, Row>((after?.msgs ?? []).map((m: Row) => [m.id, m]));
+  const where = before.kind === 'dm' ? 'a one-to-one chat' : String(before.name ?? 'a group');
+  const out: Row[] = [];
+  for (const m of (before.msgs ?? []) as Row[]) {
+    if (m.gone || m.sys) continue;
+    const next = now.get(m.id);
+    const what = !next || next.gone ? 'deleted' : next.text !== m.text ? 'edited' : '';
+    if (!what) continue;
+    const files = [...(m.img ?? []).map((g: Row) => ({ n: g.n, url: g.src })), ...(m.files ?? []).map((f: Row) => ({ n: f.n, url: f.url }))]
+      .map((f) => ({ n: f.n, url: String(f.url ?? '').startsWith('data:') ? '' : f.url }));
+    out.push({ conv: before.id, where, msg: m.id, from: m.from, by, what, text: m.text ?? '', files, sent: m.ts, at });
+  }
+  return out;
 }
 
 /** Why this change to a conversation is not theirs to make, or null. */
@@ -122,11 +139,13 @@ export async function saveChat(db: any, room: Room, me: Member, autos: Auto[], o
 
   // Check every change before writing any of them.
   const writes: { id: number; data: Row }[] = [];
+  const gone: Row[] = [];
   for (const { id, before, was, after } of changes) {
     if (!Number.isSafeInteger(id)) return { ok: false, error: 'That did not work.' };
     if (!after) {
       if (!before) continue;
       if (before.kind !== 'group' || before.all || before.auto || before.dept || !(me.manages || before.by === me.key)) return { ok: false, error: 'That group cannot be deleted.' };
+      gone.push(...removed(before, undefined, me.key, now.getTime()));
       writes.push({ id, data: { id, deleted: true } });
       continue;
     }
@@ -148,11 +167,24 @@ export async function saveChat(db: any, room: Room, me: Member, autos: Auto[], o
       if (m.text) m.text = cleanHtml(m.text);
     }
     merged.ts = fresh.length ? now.getTime() : merged.ts;
+    // A line in the chat when somebody is added, removed or leaves.
+    if (before && merged.kind === 'group' && !merged.all && !autos.some((a) => a.id === id)) {
+      const was: string[] = before.members ?? [], is: string[] = merged.members ?? [];
+      const added = is.filter((k) => !was.includes(k));
+      const out = [...new Set([...was.filter((k) => !is.includes(k)), ...(merged.left ?? []).filter((k: string) => !(before.left ?? []).includes(k))])];
+      const lines = [
+        ...(added.length ? [{ ev: 'add', who: added }] : []),
+        ...(out.length ? [{ ev: out.length === 1 && out[0] === me.key ? 'left' : 'remove', who: out }] : []),
+      ];
+      lines.forEach((line, i) => merged.msgs.push({ ...line, id: now.getTime() * 10 + i, sys: true, by: me.key, from: me.key, text: 'The people in this group changed', read: [me.key], ts: now.getTime() }));
+    }
     delete merged.typing;
     if (autos.some((a) => a.id === id)) merged.appRun = true;
+    if (before) gone.push(...removed(before, merged, me.key, now.getTime()));
     writes.push({ id, data: merged });
     if (fresh.length) sent.push({ conv: merged, msgs: fresh });
   }
+  if (gone.length) await changeRow(db, `chatlog:${room}`, (log: Row[] | undefined) => [...(log ?? []), ...gone].slice(-1000));
   for (const w of writes) await changeRow(db, prefix(room) + w.id, () => w.data);
 
   // Their own block list, and (coordinators) reports and who has chat turned off.

@@ -312,7 +312,12 @@ window.greeting = (function () {
 (function () {
   var css = document.createElement('style');
   css.textContent = '.sw-go{position:fixed;inset:0;z-index:4000;background:#1a1a1a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;font-size:18px;font-weight:900}' +
-    '.sw-go span{display:block;width:min(230px,60vw);line-height:0;transform:rotate(-4deg)}.sw-go span svg{display:block;width:100%;height:auto}';
+    '.sw-go span{display:block;width:min(230px,60vw);line-height:0;transform:rotate(-4deg)}.sw-go span svg{display:block;width:100%;height:auto}' +
+    // Something moves the whole time, so it is plain that the other side is on its way.
+    '.sw-go span{animation:swPop .45s cubic-bezier(.2,1.6,.4,1) both,swBob 1.1s ease-in-out .45s infinite alternate}' +
+    '.sw-go i{display:block;width:min(230px,60vw);height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}.sw-go i b{display:block;height:100%;border-radius:99px;background:#ec2a5a;animation:swBar .9s cubic-bezier(.3,.6,.4,1) both}' +
+    '@keyframes swPop{from{transform:scale(.5) rotate(-12deg);opacity:0}to{transform:rotate(-4deg);opacity:1}}@keyframes swBob{to{transform:rotate(-4deg) translateY(-8px)}}@keyframes swBar{from{width:6%}to{width:100%}}' +
+    '@media (prefers-reduced-motion:reduce){.sw-go span{animation:none}}';
   document.head.append(css);
 
   function show(to) {
@@ -327,7 +332,10 @@ window.greeting = (function () {
       box.append(mark);
       if (window.sparkle) window.sparkle(mark);
     }
-    box.append(admin ? 'Opening the admin' : 'Opening Crew');
+    var bar = document.createElement('i');
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<b></b>';
+    box.append(admin ? 'Opening the admin' : 'Opening Crew', bar);
     document.body.append(box);
     // Long enough to be read, even when the other side loads at once.
     setTimeout(function () { location.href = to; }, 900);
@@ -431,4 +439,81 @@ window.greeting = (function () {
   // A moment later, so that pressing Send does not make the chat jump before the press lands.
   document.addEventListener('focusout', function () { setTimeout(soon, 250); });
   soon();
+})();
+
+// Message tools stay inside the screen, and picking messages (hold one, or Select) has its own bar.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.ch-m .ch-acts,.ch-m .ch-mmenu{right:auto;left:8px}.ch-m.ch-mine .ch-acts,.ch-m.ch-mine .ch-mmenu{left:auto;right:8px}' +
+    '.ch-m.picked{background:#FFE9F0;border-radius:14px;box-shadow:0 0 0 4px #FFE9F0}.ch-m.picked .ch-acts{display:none!important}' +
+    '.ch-selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}.ch-selbar b{margin-right:auto;font-size:14px}' +
+    '.ch-clear{margin-left:8px;width:22px;height:22px;border-radius:50%;font-size:15px;line-height:1;color:var(--muted);vertical-align:middle}.ch-clear:hover{background:rgba(26,26,26,.08)}' +
+    '.ch-logrow{padding:10px 0;border-bottom:1px solid var(--line)}.ch-logrow small{display:block;color:var(--muted);font-weight:700;font-size:12px}.ch-logrow p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.ch-logrow a{margin-right:8px;color:var(--pink);font-weight:800}' +
+    '@media (pointer:coarse){.ch-msgs .ch-b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    // once a message is picked, holding its words selects part of the text
+    '.ch-msgs .ch-m.picked .ch-b{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}}';
+  document.head.appendChild(css);
+})();
+
+// Typing shortcuts, as in WhatsApp: *bold*, _italic_, ~crossed out~, ```fixed width```,
+// and "1. ", "- " or "> " at the start of a line.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '.ms-rich code,[contenteditable] code{font-family:"DM Mono",monospace;font-size:.92em;background:rgba(26,26,26,.07);border-radius:5px;padding:1px 4px}' +
+    '.ms-rich blockquote,[contenteditable] blockquote{margin:4px 0;padding-left:10px;border-left:3px solid #D92C62}';
+  document.head.appendChild(css);
+
+  var marks = { '*': 'b', '_': 'i', '~': 's', '```': 'code' };
+  var busy = false;
+  function select(node, from, to) {
+    var r = document.createRange();
+    r.setStart(node, from);
+    r.setEnd(node, to);
+    var s = getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+  document.addEventListener('input', function (e) {
+    var box = e.target.closest && e.target.closest('[contenteditable]');
+    if (busy || !box || !e.data || !/^insert/.test(e.inputType || '')) return;
+    // Just after the keystroke: the browser refuses to change the text while it is still typing it.
+    var typed = e.data;
+    setTimeout(function () { shortcut(typed); }, 0);
+  });
+  function shortcut(typed) {
+    var s = getSelection(), node = s.anchorNode, at = s.anchorOffset;
+    if (!s.isCollapsed || !node || node.nodeType !== 3 || node.parentNode.closest('code,a')) return;
+    var before = node.textContent.slice(0, at);
+    busy = true;
+    var start = /^(1\.|-|\*|>)[ \u00a0]$/.exec(before);
+    var first = !node.previousSibling || node.previousSibling.nodeName === 'BR';
+    var found = /(^|[\s\u00a0(])(```|[*_~])(?![\s\u00a0])([^*_~`]*[^\s\u00a0*_~`])\2$/.exec(before);
+    if (/[ \u00a0]$/.test(typed) && start && first && !node.parentNode.closest('li,blockquote')) {
+      select(node, 0, at);
+      document.execCommand('delete');
+      if (start[1] === '>') document.execCommand('formatBlock', false, '<blockquote>');
+      else document.execCommand(start[1] === '1.' ? 'insertOrderedList' : 'insertUnorderedList');
+    } else if (found) {
+      var words = found[3].replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      var tag = marks[found[2]];
+      select(node, at - found[0].length + found[1].length, at);
+      // The empty space after it keeps what is typed next plain.
+      document.execCommand('insertHTML', false, '<' + tag + '>' + words + '</' + tag + '>\u200b');
+    }
+    busy = false;
+  }
+})();
+
+// The side panel: the logo is not a link, nothing runs under the divider above the switch,
+// and on a phone the scroll bar no longer sits on the current page.
+(function () {
+  var css = document.createElement('style');
+  css.textContent = 'aside .logo,aside .logo-sub{pointer-events:none;cursor:default}' +
+    '@media (max-width:700px){aside>nav{flex:1 1 auto!important;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}' +
+    'aside>nav::-webkit-scrollbar{display:none}aside>nav>*{flex:none}}' +
+    'aside .crew-sw{margin-top:18px!important}';
+  document.head.appendChild(css);
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('aside .logo').forEach(function (l) { l.tabIndex = -1; });
+  });
 })();

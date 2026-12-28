@@ -43,4 +43,19 @@ describe('chat', () => {
     expect((await chatFor(db, 'crew', kofi, autos)).blocked).toEqual(['m1']);
     expect((await send(db, ama, (c) => c.find((x) => x.id === 20).msgs.push(say('m1', 22)))).ok).toBe(false);
   });
+  it('keeps what was deleted or rewritten, for coordinators only', async () => {
+    const db = fakeDb();
+    await send(db, ama, (c) => c[0].msgs.push({ ...say('m1', 10), text: 'first' }));
+    await send(db, ama, (c) => { c[0].msgs[0].text = 'second'; });
+    await send(db, ama, (c) => { c[0].msgs[0].gone = true; c[0].msgs[0].text = ''; });
+    expect((await chatFor(db, 'crew', sam, autos)).dels.map((x: any) => [x.what, x.text])).toEqual([['edited', 'first'], ['deleted', 'second']]);
+    expect((await chatFor(db, 'crew', kofi, autos)).dels).toEqual([]);
+  });
+  it('leaves a line when somebody is added to or removed from a group', async () => {
+    const db = fakeDb();
+    await send(db, sam, (c) => c.push({ id: 30, kind: 'group', members: ['s:Sam', 'm1'], name: 'Edit', msgs: [] }));
+    await send(db, sam, (c) => { c.find((x) => x.id === 30).members = ['s:Sam', 'm2']; });
+    const lines = (await chatFor(db, 'crew', sam, autos)).convs.find((c) => c.id === 30)!.msgs.map((m: any) => [m.ev, m.who]);
+    expect(lines).toEqual([['add', ['m2']], ['remove', ['m1']]]);
+  });
 });

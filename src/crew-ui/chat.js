@@ -4,18 +4,21 @@ function liveChat(o){
   const {chat,C,send,upload,fileUrl,route}=o,cfg=chat.cfg,SKIP=new Set(["up","typing","fail","file"]);
   const clean=x=>JSON.parse(JSON.stringify(x,(k,v)=>k.startsWith("_")||SKIP.has(k)?undefined:v));
   const ready=c=>clean({...c,msgs:c.msgs.filter(m=>m.up==null&&!m.fail)});
-  const state=()=>({convs:C.filter(c=>c.kind!=="dm"||c.msgs.length).map(ready),blocked:[...cfg.blocked],reports:clean(cfg.reports),off:[...cfg.chatOff],arch:C.filter(c=>c._arch).map(c=>c.id)});
+  const state=()=>({convs:C.filter(c=>c.kind!=="dm"||c.msgs.length).map(ready),blocked:[...cfg.blocked],reports:clean(cfg.reports),off:[...cfg.chatOff],arch:C.filter(c=>c._arch).map(c=>c.id),hid:C.flatMap(c=>(c._hid||[]).map(i=>c.id+":"+i)),star:[...(cfg.star||[])]});
   let saved=state(),v=-1,busy=Promise.resolve(),t=0;
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   function load(d){
     if(d.typing){let ch=false;for(const c of C){const who=(d.typing.find(x=>x.conv===c.id)||{}).k;if((c.typing||undefined)!==who){who?c.typing=who:delete c.typing;ch=true}}d.typingChanged=ch}
+    if(d.got)cfg.got=d.got;
     if(!d.convs){if(d.typingChanged)redraw();return}
     v=d.v;
+    cfg.dels=d.dels||[];cfg.star=new Set(d.star||[]);
     const next=d.convs.map(s=>{const c=C.find(x=>x.id===s.id),arch=d.arch.includes(s.id)?(c&&c._arch)||Date.now():undefined;
+      s._hid=(d.hid||[]).filter(x=>x.startsWith(s.id+":")).map(x=>+x.split(":")[1]);
       if(!c)return Object.assign(s,arch?{_arch:arch}:{});
       const waiting=c.msgs.filter(m=>(m.up!=null||m.fail)&&!s.msgs.some(x=>x.id===m.id));
       for(const k of Object.keys(c))if(!k.startsWith("_")&&k!=="typing"&&!(k in s))delete c[k];
-      Object.assign(c,s,{msgs:s.msgs.concat(waiting),_arch:arch});return c});
+      Object.assign(c,s,{msgs:s.msgs.concat(waiting),_arch:arch,_hid:s._hid});return c});
     // A chat just opened with someone, with nothing said yet, stays.
     for(const c of C)if(c.kind==="dm"&&!c.msgs.some(m=>m.up==null&&!m.fail)&&!next.includes(c))next.push(c);
     C.splice(0,C.length,...next);
@@ -36,7 +39,7 @@ function liveChat(o){
   async function call(op){const d=await send(op);if(d.error){alert(d.error);const fresh=await send({act:"all"});saved=state();if(!fresh.error){C.splice(0,C.length);load(fresh);redraw()}return}load(d)}
   function push(){clearTimeout(t);t=setTimeout(()=>run(async()=>{const now=state();if(same(now,saved))return;
     const op={act:"save",base:saved.convs,next:now.convs};
-    for(const k of ["blocked","arch"])if(!same(now[k],saved[k]))op[k]=now[k];
+    for(const k of ["blocked","arch","hid","star"])if(!same(now[k],saved[k]))op[k]=now[k];
     if(!same(now.reports,saved.reports))op.reports=now.reports;
     if(!same(now.off,saved.off))op.off=now.off;
     saved=now;await call(op)}),250)}
