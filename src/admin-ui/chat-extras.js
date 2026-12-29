@@ -662,6 +662,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var keys = el('div', 'cx-keys');
       keys.append(bin, pause, send);
       bar.append(el('i'), time, wave, slide, talking, keys);
+      // Pressing its buttons leaves the keyboard where it is.
+      bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
       document.body.append(bar);
       if (holding) {
         hint = el('div', 'cx-lockhint');
@@ -693,9 +695,17 @@ document.addEventListener('DOMContentLoaded', function () {
         setTimeout(function () {
           var input = root.querySelector('[data-ch-comp="c' + convId + '"] [data-ch-file]');
           if (!input) return;
+          // Sending redraws the chat. The keyboard stays as it was, open or closed.
+          var field = '[data-ch-ed="c' + convId + '"]';
+          var typing = !!(document.activeElement && document.activeElement.matches(field));
+          var keyboard = function () {
+            var ed = root.querySelector(field);
+            if (ed && typing) ed.focus(); else if (ed && ed === document.activeElement) ed.blur();
+          };
           input.files = box.files;
           input.dispatchEvent(new Event('change', { bubbles: true }));
-          setTimeout(function () { var go = root.querySelector('[data-ch-send="c' + convId + '"]'); if (go) go.click(); }, 80);
+          keyboard();
+          setTimeout(function () { var go = root.querySelector('[data-ch-send="c' + convId + '"]'); if (go) go.click(); keyboard(); }, 80);
         }, 80);
       };
       rec.start();
@@ -790,6 +800,8 @@ document.addEventListener('DOMContentLoaded', function () {
       // The pointer does the work; a click with no pointer is the keyboard.
       var mic = button('cx-mic cx-talk', '', function (e) { if (!e.detail) record(Number(id), false); });
       mic.addEventListener('pointerdown', function (e) { held(e, Number(id)); });
+      // A finger on the microphone must not take the keyboard from the message box.
+      mic.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
       mic.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + MIC + '</svg>';
       mic.setAttribute('aria-label', 'Record a voice note');
@@ -855,7 +867,7 @@ document.addEventListener('DOMContentLoaded', function () {
   css.textContent = '' +
     '.ch-comp .cw-ctools{flex-wrap:wrap;min-width:0;max-width:100%}.cx-mic svg,.cx-vplay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.cx-rec{position:fixed;left:8px;bottom:12px;width:calc(100% - 16px);box-sizing:border-box;z-index:95;display:flex;align-items:center;gap:10px;padding:5px 5px 5px 18px;border-radius:999px;background:#F4F2F6;color:#1a1a1a;font-size:14px;font-weight:800}.cx-rec[style*="top"]{bottom:auto}.cx-rec i{flex:none;width:10px;height:10px;border-radius:50%;background:#E9295D;animation:cx-blink 1s steps(2,start) infinite}@keyframes cx-blink{to{visibility:hidden}}' +
-    'body.cx-recording .ch-comp .cw-cbar{visibility:hidden}' +
+    'body.cx-recording .ch-comp .cw-cbar{opacity:0;pointer-events:none}' +
     '.cx-rec canvas{flex:1;min-width:0;height:30px}' +
     '.cx-talk{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
     '.cx-rec svg,.cx-lockhint svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
