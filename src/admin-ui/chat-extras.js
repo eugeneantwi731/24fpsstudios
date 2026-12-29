@@ -424,12 +424,14 @@ document.addEventListener('DOMContentLoaded', function () {
   function dress() {
     var c = openConv();
     if (!c) return;
+    root.querySelectorAll('.ch-pins:not([data-cx])').forEach(function (list) { onePin(c, list); });
     root.querySelectorAll('.ch-mmenu:not([data-cx])').forEach(function (menu) {
       menu.dataset.cx = '1';
       var m = msgOf(menu);
       if (!m) return;
       menu.prepend(mine('star', starred(c, m) ? 'Unstar' : 'Star', STAR, function () { toggleStar(c, m); }));
       if (m.from === ME) menu.prepend(mine('info', 'Info', INFO, function () { info(c, m); }));
+      fit(menu);
     });
     root.querySelectorAll('.ch-more:not(.ch-mmenu):not([data-cx])').forEach(function (menu) {
       menu.dataset.cx = '1';
@@ -479,6 +481,47 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // However many are pinned, one shows: the latest first. A tap goes to it and brings up the one before.
+  var pinned = {};
+  function onePin(c, list) {
+    list.dataset.cx = '1';
+    var rows = Array.from(list.children), ids = (c.pins || []).join();
+    if (rows.length < 2) return;
+    // Something newly pinned or unpinned starts again from the latest.
+    var at = pinned[c.id] && pinned[c.id].ids === ids ? pinned[c.id] : (pinned[c.id] = { ids: ids, back: 0 });
+    var count = el('small', 'cx-pinno');
+    var show = function () {
+      var on = rows.length - 1 - at.back % rows.length;
+      rows.forEach(function (row, i) { row.hidden = i !== on; });
+      count.textContent = (on + 1) + ' of ' + rows.length;
+      rows[on].querySelector('svg').after(count);
+    };
+    rows.forEach(function (row) {
+      row.querySelector('[data-ch-goto]').addEventListener('click', function () {
+        // After the chat has gone to the message.
+        setTimeout(function () { at.back++; show(); }, 0);
+      });
+    });
+    show();
+  }
+
+  // A message menu too tall for the space under the pins would be cut off, so it is lifted out of
+  // the list and kept whole on the screen.
+  function fit(menu) {
+    var list = menu.closest('.ch-msgs');
+    if (!list) return;
+    var at = menu.getBoundingClientRect(), box = list.getBoundingClientRect();
+    if (!at.height || (at.top >= box.top && at.bottom <= box.bottom)) return;
+    var high = window.innerHeight - 16, tall = Math.min(at.height, high);
+    var top = Math.max(8, Math.min(at.top, window.innerHeight - 8 - tall));
+    var put = function (name, value) { menu.style.setProperty(name, value, 'important'); };
+    put('position', 'fixed'); put('left', at.left + 'px'); put('top', top + 'px');
+    put('right', 'auto'); put('bottom', 'auto'); put('width', at.width + 'px');
+    put('max-height', high + 'px'); put('overflow-y', 'auto'); put('z-index', '120');
+    // Lifted out, it no longer travels with its message, so scrolling the chat closes it.
+    list.addEventListener('scroll', function () { if (menu.isConnected) list.click(); }, { once: true, passive: true });
+  }
+
   // Voice notes: record in the chat, then they go out like any other attachment.
   var MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
   var canRecord = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -489,6 +532,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // hands-free. A tap records hands-free straight away.
   var PLANE = '<path d="M3.4 20.4 21.8 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z" fill="currentColor" stroke="none"/>';
   var picture = function (paths) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>'; };
+  var CANCEL_AT = 80, LOCK_AT = 70, LEAVE_MS = 260;
   function held(e, convId) {
     if (e.button || recording) return;
     e.preventDefault();
@@ -500,8 +544,12 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     var move = function (m) {
       if (m.pointerId !== id) return;
-      if (m.clientX - x < -80) { over(); rec.end(false); }
-      else if (m.clientY - y < -70) { over(); rec.lock(); }
+      // The button goes whichever way the finger is heading most.
+      var left = Math.max(0, x - m.clientX), up = Math.max(0, y - m.clientY);
+      if (left > up) up = 0; else left = 0;
+      rec.drag(Math.min(left, CANCEL_AT), Math.min(up, LOCK_AT));
+      if (left >= CANCEL_AT) { over(); rec.bin(); }
+      else if (up >= LOCK_AT) { over(); rec.lock(true); }
     };
     var up = function (m) {
       if (m.pointerId !== id) return;
@@ -517,16 +565,34 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function record(convId, holding) {
     if (recording) return;
-    var bar = null, hint = null, stop = null, wanted = null, place = function () {};
-    var lock = function () {
+    var bar = null, hint = null, stop = null, wanted = null, leaving = false, place = function () {};
+    // Slid up to the padlock, it snaps shut and pops before it goes.
+    var lock = function (slid) {
       holding = false;
       if (bar) bar.classList.remove('holding');
-      if (hint) hint.remove();
+      var gone = hint;
+      hint = null;
+      if (gone && slid) { gone.classList.add('shut'); setTimeout(function () { gone.remove(); }, 450); }
+      else if (gone) gone.remove();
       if (bar) place();
+    };
+    // How far the finger has gone, for the button and the padlock to follow.
+    var drag = function (left, up) {
+      if (!bar || !hint) return;
+      var c = left / CANCEL_AT, p = up / LOCK_AT;
+      bar.style.setProperty('--x', -left);
+      bar.style.setProperty('--y', -up);
+      bar.style.setProperty('--c', c);
+      hint.style.setProperty('--p', p);
+      hint.style.setProperty('--c', c);
+      hint.classList.toggle('pulled', p > 0 || c > 0);
     };
     var control = recording = {
       live: function () { return !!stop; },
       lock: lock,
+      drag: drag,
+      // Slid all the way left: the button carries on off and the bar fades behind it.
+      bin: function () { leaving = true; if (bar) bar.classList.add('binned'); control.end(false); },
       end: function (send) { if (stop) stop(send); else wanted = send; }
     };
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
@@ -554,7 +620,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var top = floor - (holding ? at.height : bar.offsetHeight);
         bar.style.top = top + 'px';
         // The padlock sits straight above the microphone.
-        if (hint) { hint.style.left = at.right - 26 - hint.offsetWidth / 2 + 'px'; hint.style.top = top - hint.offsetHeight - 12 + 'px'; }
+        // Its first height is kept, so it shrinks from the bottom as the arrow folds away.
+        if (hint) { hint.tall = hint.tall || hint.offsetHeight; hint.style.left = at.right - 26 - hint.offsetWidth / 2 + 'px'; hint.style.top = top - hint.tall - 12 + 'px'; }
       };
       var meter = setInterval(function () {
         place();
@@ -610,9 +677,13 @@ document.addEventListener('DOMContentLoaded', function () {
         clearInterval(meter);
         ears.close();
         stream.getTracks().forEach(function (t) { t.stop(); });
-        bar.remove();
-        if (hint) hint.remove();
-        document.body.classList.remove('cx-recording');
+        var out = bar, lockPill = hint;
+        var tidy = function () {
+          out.remove();
+          if (lockPill) lockPill.remove();
+          if (!document.querySelector('.cx-rec')) document.body.classList.remove('cx-recording');
+        };
+        if (leaving) setTimeout(tidy, LEAVE_MS); else tidy();
         recording = null;
         if (!keep || !parts.length) return;
         var name = 'Voice note ' + Math.floor(seconds / 60) + 'm' + ('0' + (seconds % 60)).slice(-2) + 's.' + (mp4 ? 'm4a' : 'weba');
@@ -791,8 +862,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // While held: the timer, then "slide to cancel" with light running along it. The waves come once locked.
     '.cx-rec.holding canvas{display:none}.cx-rec.holding .cx-slide{flex:1;justify-content:center}' +
     '.cx-shine{font-size:13.5px;font-weight:700;white-space:nowrap;background:linear-gradient(100deg,#77737f 40%,#d9d5df 50%,#77737f 60%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cx-shine 1.8s linear infinite}@keyframes cx-shine{to{background-position:-50% 0}}' +
-    '.cx-padlock{display:grid;animation:cx-up 1s ease-in-out infinite}.cx-shackle{animation:cx-shut 1s ease-in-out infinite}@keyframes cx-shut{0%,100%{transform:translateY(-3px)}50%{transform:translateY(0)}}' +
-    '@media (prefers-reduced-motion:reduce){.cx-padlock,.cx-shackle,.cx-shine{animation:none}}' +
+    '.cx-padlock{display:grid;animation:cx-up 1s ease-in-out infinite}.cx-padlock svg{overflow:visible}' +
+    // --p runs from 0 to 1 on the way up: the open shackle swings round and drops in as the pill rises.
+    '.cx-shackle{transform-origin:15.5px 11px;transform:translateY(calc((1 - var(--p,0)) * -3px)) rotate(calc((1 - var(--p,0)) * 32deg));transition:transform .08s linear}' +
+    '@media (prefers-reduced-motion:reduce){.cx-padlock,.cx-shine{animation:none}}' +
     // Held: one line the size of the message box. Hands-free: a card with the waves on top and the three keys below.
     '.cx-rec:not(.holding){flex-wrap:wrap;row-gap:12px;padding:14px 14px 12px;border-radius:26px;background:#fff;box-shadow:0 8px 30px rgba(26,26,26,.16),0 0 0 1px rgba(26,26,26,.06)}' +
     '.cx-rec:not(.holding) b{font-variant-numeric:tabular-nums}.cx-rec:not(.holding) canvas{height:36px}.cx-rec.paused i{animation:none;background:#B8B4BE}.cx-rec.paused canvas{opacity:.45}' +
@@ -801,7 +874,22 @@ document.addEventListener('DOMContentLoaded', function () {
     '.cx-rec .cx-bin{color:#57535e;background:#F4F2F6}.cx-rec .cx-pause{color:#E9295D;background:#FFF1F5}.cx-rec .cx-send,.cx-rec .cx-held{color:#fff;background:#E9295D}.cx-rec .cx-held{display:none}.cx-rec.holding .cx-held{display:grid}' +
     '.cx-rec .cx-slide{display:none;align-items:center;gap:6px;height:40px;color:#5F5B68}.cx-arrow2{display:grid;animation:cx-left 1s ease-in-out infinite}.cx-arrow2.up{animation-name:cx-up}@keyframes cx-left{50%{transform:translateX(-6px)}}@keyframes cx-up{50%{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.cx-arrow2{animation:none}}.cx-rec.holding .cx-slide{display:flex}' +
     '.cx-lockhint{position:fixed;z-index:96;display:flex;flex-direction:column;align-items:center;gap:12px;width:44px;box-sizing:border-box;padding:13px 0 9px;border-radius:999px;background:#fff;color:#5F5B68;box-shadow:0 8px 24px rgba(26,26,26,.16),0 0 0 1px rgba(26,26,26,.06)}' +
+    '.cx-lockhint{transform:translateY(calc(var(--p,0) * -30px));opacity:calc(1 - var(--c,0));transition:color .2s,background .2s}' +
+    '.cx-lockhint .cx-arrow2{height:20px;overflow:hidden}.cx-lockhint.pulled .cx-arrow2{animation:none;height:calc((1 - var(--p,0)) * 20px);margin-top:calc(var(--p,0) * -12px);opacity:calc(1 - var(--p,0))}.cx-lockhint.pulled .cx-padlock{animation:none}' +
+    '.cx-lockhint.shut{--p:1!important;color:#fff;background:#E9295D;animation:cx-snap .45s ease forwards}@keyframes cx-snap{35%{transform:translateY(-30px) scale(1.25)}60%{transform:translateY(-30px) scale(1);opacity:1}to{transform:translateY(-30px) scale(.6);opacity:0}}' +
+    // The held button and the words travel with the finger.
+    '.cx-rec.holding .cx-held{position:relative;z-index:1;transform:translate(calc(var(--x,0) * 1px),calc(var(--y,0) * 1px)) scale(1.12);transition:transform .08s linear}' +
+    '.cx-rec.holding .cx-slide{transform:translateX(calc(var(--x,0) * .6px));opacity:calc(1 - var(--c,0) * .9)}' +
+    '.cx-rec.binned{pointer-events:none;opacity:0;transition:opacity .2s ease .06s}.cx-rec.binned .cx-held{transform:translateX(-150px) scale(.5);transition:transform .26s ease-in}' +
     '.cx-voice{display:flex;align-items:center;gap:10px;width:272px;max-width:100%;padding:4px 0}.cx-voice .cx-vplay{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:#D92C62;color:#fff}' +
+    '.ch-bw>.ch-b{max-width:100%;min-width:0}.ch-b .cx-voice{min-width:0}' +
+    // The actions for a selection stay on one line, narrowing to fit a small phone.
+    '.ch-head .ch-selbar{flex-wrap:nowrap;gap:0}.ch-head .ch-selbar button{flex:0 1 36px;min-width:0}' +
+    '.ch-pin[hidden]{display:none}.cx-pinno{flex:none;font-size:11px;font-weight:800;color:#8A6000}' +
+    // Anything selected wears a tick.
+    '.ch-m.picked::after,.ch-row.ch-picked::after,.calls-row.ch-picked::after,.cx-gal .picked::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px #fff;background:#E9295D url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M3.5 8.5l3 3 6-6.5%27/%3E%3C/svg%3E") center/14px no-repeat;pointer-events:none;z-index:2}' +
+    '.ch-m.picked::after{top:calc(50% - 11px);right:-28px}.ch-m.ch-mine.picked::after{right:auto;left:-28px}' +
+    '.ch-row.ch-picked,.calls-row.ch-picked{position:relative}.ch-row.ch-picked::after,.calls-row.ch-picked::after{left:36px;bottom:6px}.cx-gal .picked::after{top:6px;right:6px}' +
     '.cx-mid2{flex:1;min-width:0}.cx-wave{display:flex;align-items:center;justify-content:space-between;height:26px;cursor:pointer}.cx-wave i{width:2.5px;height:6px;border-radius:2px;background:currentColor;opacity:.28}.cx-wave i.on{background:#D92C62;opacity:1}.cx-voice small{display:block;font-weight:800;font-size:11px;opacity:.7;margin-top:2px}' +
     '.cx-voice .cx-fast{flex:none;align-self:center;width:40px;height:28px;border-radius:999px;background:#1a1a1a;color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center}' +
     '.ch-gph{justify-content:center}.ch-gph .cx-gph{position:relative}.ch-gph .cx-gph .ini{width:84px;height:84px}.ch-gph .cx-gph .ini svg.i{width:34px;height:34px}.ch-gph .cx-gph img{width:100%;height:100%;object-fit:cover;border-radius:50%}' +
