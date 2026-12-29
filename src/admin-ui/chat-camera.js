@@ -501,12 +501,24 @@ document.addEventListener('DOMContentLoaded', function () {
       video.addEventListener('loadedmetadata', function () { video.classList.toggle('wide', video.videoWidth > video.videoHeight); });
       lens.append(video);
       var clock = el('span', 'cm-clock', '00:00');
-      var hardTorch = false, hardZoom = false;
-      var light = function (on) { if (hardTorch && stream) stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); };
+      var hardZoom = false;
+      // Asked each time: some phones only report the lamp a moment after the camera opens.
+      var lamp = function () {
+        var t = stream && stream.getVideoTracks()[0];
+        return !!(t && t.getCapabilities && t.getCapabilities().torch);
+      };
+      // Tried even where no lamp is reported; a camera without one ignores it.
+      var light = function (on) { if (stream) stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); };
       var flash = button('cm-round', 'noflash', 'Flash', function () {
         torch = !torch;
         flash.innerHTML = svg(torch ? 'flash' : 'noflash');
         flash.setAttribute('aria-pressed', String(torch));
+        light(torch);
+        // The front camera has no lamp; its screen flashes as the photo is taken.
+        if (torch && stream && !lamp() && !video.classList.contains('front')) {
+          said.textContent = 'This browser cannot turn on the flashlight'; said.hidden = false;
+          setTimeout(function () { if (stream) said.hidden = true; }, 2200);
+        }
       });
       var top = el('div', 'cm-top');
       top.append(button('cm-round', 'close', 'Close the camera', leave), el('span', 'cm-sp'), clock, el('span', 'cm-sp'), flash);
@@ -604,7 +616,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var first = s.getVideoTracks()[0], settings = first.getSettings(), can = first.getCapabilities ? first.getCapabilities() : {};
           video.classList.toggle('front', settings.facingMode !== 'environment');
           video.hidden = false; said.hidden = true; go.disabled = false;
-          hardTorch = !!can.torch;
+          if (torch) light(true);
           hardZoom = !!(can.zoom && can.zoom.max >= 2);
           zoom = 1; near.textContent = '1×';
           aim();
@@ -631,9 +643,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!torch) return grab();
         // With no lamp on this camera, the screen lights the face instead.
         light(true);
-        var white = hardTorch ? null : el('div', 'cm-white');
+        var white = lamp() ? null : el('div', 'cm-white');
         if (white) page.append(white);
-        setTimeout(function () { grab(); light(false); if (white) white.remove(); }, 250);
+        setTimeout(function () { grab(); if (white) white.remove(); }, 250);
       }
 
       function startRecording() {
@@ -655,7 +667,6 @@ document.addEventListener('DOMContentLoaded', function () {
         rec.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
         rec.onstop = function () {
           clearInterval(clockTimer); clearTimeout(draw);
-          light(false);
           var secs = (Date.now() - began) / 1000;
           recorder = null;
           go.classList.remove('on'); clock.classList.remove('on'); clock.textContent = '00:00';

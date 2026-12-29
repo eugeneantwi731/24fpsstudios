@@ -106,6 +106,35 @@
   }
   window.chatPanelClose = function () { if (open) show(null); };
 
+  // Photos and Document each have a picker of their own that stays put: the chat can redraw while
+  // someone is still choosing, and what they chose must not go with it.
+  var KINDS = { photos: 'image/*,video/*', doc: 'application/*,text/*' }, pickers = {};
+  function choose(kind, id) {
+    var input = pickers[kind];
+    if (!input || !input.isConnected) {
+      input = pickers[kind] = document.createElement('input');
+      input.type = 'file';
+      input.multiple = true;
+      input.accept = KINDS[kind];
+      input.hidden = true;
+      input.className = 'ch-picker';
+      input.setAttribute('data-ch-picker', kind);
+      input.addEventListener('change', function () {
+        var into = document.querySelector('[data-ch-comp="' + input.dataset.for + '"] [data-ch-file]');
+        if (into && input.files.length) {
+          var held = new window.DataTransfer();
+          [].forEach.call(input.files, function (f) { held.items.add(f); });
+          into.files = held.files;
+          into.dispatchEvent(new window.Event('change', { bubbles: true }));
+        }
+        input.value = '';
+      });
+      document.body.append(input);
+    }
+    input.dataset.for = id;
+    input.click();
+  }
+
   var toggles = '[data-ch-plus],[data-ch-smile]';
   // Pressing a toggle must not drop the keyboard first, or the message box would jump down and up.
   document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest(toggles)) e.preventDefault(); });
@@ -126,14 +155,7 @@
       if (add.dataset.chAdd === 'camera') {
         var camera = box.querySelector('.cx-mic[aria-label="Camera"]');
         if (camera) camera.click();
-      } else {
-        var file = box.querySelector('[data-ch-file]');
-        if (add.dataset.chAdd === 'photos') file.accept = 'image/*,video/*';
-        // With nothing asked for, a phone offers its camera and gallery instead of its files.
-        if (add.dataset.chAdd === 'doc') file.accept = 'application/*,text/*';
-        file.click();
-        file.removeAttribute('accept');
-      }
+      } else choose(add.dataset.chAdd, box.dataset.chComp);
     }
     if (add || e.target.closest('.ch-tray [data-ch-fmt],.ch-tray [data-ch-kit]')) show(null);
   });
