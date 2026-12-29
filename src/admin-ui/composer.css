@@ -259,3 +259,11 @@ input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{transit
 .ch-pick{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .ch-pick>.ap-row{flex:none}
 .dd-list{max-height:min(320px,42vh);overflow-y:auto;overscroll-behavior:contain}
+
+/* A profile photo stays inside its circle wherever it is shown. */
+.ini:has(>img){position:relative;overflow:hidden}
+.ini>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* No blue flash or blue ring on what is touched; a keyboard still shows where it is. */
+html{-webkit-tap-highlight-color:transparent}
+.ap-row:focus,.ch-prow:focus,.cw-mi:focus{outline:0}
+.ap-row:focus-visible,.ch-prow:focus-visible,.cw-mi:focus-visible{outline:2px solid #E9295D;outline-offset:-2px}

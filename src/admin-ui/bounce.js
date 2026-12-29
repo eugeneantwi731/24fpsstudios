@@ -15,6 +15,13 @@
   var atEnd = function (el) { return el.scrollTop + el.clientHeight >= el.scrollHeight - 1; };
   // The further it is pulled, the harder it gets.
   var stretch = function (d) { return (d < 0 ? -1 : 1) * LIMIT * (1 - 1 / (1 + Math.abs(d) / (LIMIT * 2))); };
+  // A list with its own scrolling inside one of these is left alone, or it could never be dragged.
+  var inner = function (from, box) {
+    for (var el = from; el && el !== box; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+    }
+    return false;
+  };
   function pull(el, px) {
     el.classList.remove('spring');
     el.classList.add('bounce');
@@ -31,6 +38,7 @@
   document.addEventListener('touchstart', function (e) {
     touching = true;
     box = e.touches.length === 1 && e.target.closest ? e.target.closest(LISTS) : null;
+    if (box && inner(e.target, box)) box = null;
     if (!box) return;
     last = e.touches[0].clientY;
     side = e.touches[0].clientX;
