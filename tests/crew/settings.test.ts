@@ -42,9 +42,10 @@ describe('devices', () => {
 });
 
 describe('settings', () => {
-  it('keeps only known choices and emails by default', async () => {
+  it('keeps only known choices and only the needed emails by default', async () => {
     const { db, account } = await joined();
-    expect(wants(account, 'challenges')).toBe(true);
+    expect(wants(account, 'challenges')).toBe(false);
+    expect(wants(account, 'dues')).toBe(true);
     await savePrefs(db, account.id, { emails: { challenges: false, nonsense: false }, often: 'daily', receipts: false });
     const saved = (await getAccount(db, account.id))!;
     expect(wants(saved, 'challenges')).toBe(false);

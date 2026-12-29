@@ -174,8 +174,8 @@ async function crewPush(on){
       const key=Uint8Array.from(atob(CREW.vapid.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
       const s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
       await crewCall("push-on",{subscription:JSON.stringify(s)});ST_PUSH.on=true;
-      // Everything shown as on is saved as on.
-      const all={};document.querySelectorAll("#st-emails [data-pk]").forEach(i=>all[i.dataset.pk]=ST_PUSH.k[i.dataset.pk]??true);await crewCall("prefs",{patch:JSON.stringify({push:all})})}
+      // Every kind is on unless the person has switched it off, whether or not Settings has been opened.
+      const all={};"challenges feedback replies deadlines announcements anncomments profile prod dues chat work questions mentions grad".split(" ").forEach(k=>all[k]=ST_PUSH.k[k]??(CREW.prefs.push||{})[k]??true);Object.assign(ST_PUSH.k,all);await crewCall("prefs",{patch:JSON.stringify({push:all})})}
   }catch(x){alert(/push service/i.test(x.message)?"This browser could not switch notifications on. In Brave, turn on \"Use Google services for push messaging\" in Privacy settings. Otherwise turn off any VPN, leave private browsing, or try Chrome or Edge. Emails still reach you.":x.message)}
   stAppDraw();stPushSync();
 }

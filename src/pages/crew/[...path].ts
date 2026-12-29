@@ -20,6 +20,7 @@ import emojiSearch from '../../admin-ui/emoji-search.js?raw';
 import keepPlace from '../../admin-ui/keep-place.js?raw';
 import { sendIcons } from '../../lib/send-icon';
 import tour from '../../crew-ui/tour.js?raw';
+import notifyAsk from '../../crew-ui/notify-ask.js?raw';
 import { openEmailChange } from '../../lib/crew/email-change';
 import { listAccounts, usernameIdeas, openInvite, openReset } from '../../lib/crew/accounts';
 import { myProfile } from '../../lib/crew/profile';
@@ -39,7 +40,7 @@ export const prerender = false;
 const shells: Record<string, string> = {};
 export const crewShell = (isIn: boolean) => shells[String(isIn)] ??= externalise(
   sendIcons(isIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page)
-    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
+    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${notifyAsk}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
 
 const KIND: Record<string, string> = { student: 'Student', alumni: 'Alumni', faculty: 'Faculty' };
 const COLOURS = ['pink', 'teal', 'yellow', 'purple'];

@@ -12,7 +12,8 @@ describe('jobs', () => {
   });
   it('emails about missed chat only when switched on', () => {
     expect(wants({ prefs: {} }, 'chat')).toBe(false);
-    expect(wants({ prefs: {} }, 'challenges')).toBe(true);
+    expect(wants({ prefs: {} }, 'challenges')).toBe(false);
+    for (const kind of ['dues', 'deadlines', 'announcements']) expect(wants({ prefs: {} }, kind)).toBe(true);
   });
   it('runs at most every quarter hour, and the daily work once a day', async () => {
     const db = fakeDb({ members: [], join_submissions: [], member_submissions: [], admin_users: [] });

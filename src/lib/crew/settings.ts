@@ -10,8 +10,9 @@ import { listClasses } from './classroom';
 
 export const KEYS = ['challenges', 'feedback', 'replies', 'deadlines', 'announcements', 'anncomments', 'profile', 'prod', 'dues', 'chat', 'work', 'questions', 'mentions', 'grad'];
 
-/** Everything is on until someone turns it off, except missed chat messages, which wait to be turned on. */
-export const wants = (a: Pick<Account, 'prefs'>, kind: string) => (kind === 'chat' ? a.prefs?.emails?.chat === true : a.prefs?.emails?.[kind] !== false);
+/** The only emails sent without being asked for: money, deadlines and what a coordinator chooses to email. Account and safety emails have no switch. */
+export const EMAIL_ON = ['dues', 'deadlines', 'announcements'];
+export const wants = (a: Pick<Account, 'prefs'>, kind: string) => a.prefs?.emails?.[kind] ?? EMAIL_ON.includes(kind);
 
 const switches = (v: unknown) =>
   Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).filter(([k]) => KEYS.includes(k)).map(([k, on]) => [k, !!on]));

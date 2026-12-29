@@ -5040,7 +5040,7 @@ function stOff(){const k=QS.get("off");if(!k)return;const i=document.querySelect
 function stDraw(){const box=document.getElementById("st");setTimeout(stPushSync,0);if(box.dataset.done){const pf=box.querySelector(".st-pf .st-pfrow");if(pf&&ME.pm){const d=PF.pend||ME.pm;pf.innerHTML=`${tmPic(d,"tm-photo")}<div><b>${esc(tmName(d))}</b><span>${esc(d.role||"")}${d.role?" · ":""}${esc(CAT[ME.pm.cat]||"Member")}</span></div>`}return}box.dataset.done=1;
   const sw=(k,t,on)=>`<label class="swrow"><span class="sw"><input type="checkbox" data-k="${k}"${on?" checked":""}><span></span></span>${t}</label>`;
   // each email switch has a key, so the "Turn these emails off" link in an email (settings?off=key) can switch the right one off
-  const list=(cwCan()?[["work","Work sent in",1],["questions","Questions and replies from members",1],["mentions","Mentions",1],["anncomments","Comments on my announcements",1],["grad","People with a job who graduate soon",1]]:[["challenges","New challenges",1],["feedback","Feedback on my work",1],["replies","Replies and mentions",1],["deadlines","Deadline reminders",1],["announcements","New announcements",1],["anncomments","Comments on announcements I commented on",1],["profile","When my profile is approved",1]]).concat([["prod","Productions: tasks, reviews and being added to a department",1],["dues","Dues: receipts and reminders",1],["feedback","Feedback: answers to what you sent",1],["chat","Messages I missed in Crew chat",0]]);
+  const list=(cwCan()?[["work","Work sent in",0],["questions","Questions and replies from members",0],["mentions","Mentions",0],["anncomments","Comments on my announcements",0],["grad","People with a job who graduate soon",0]]:[["challenges","New challenges",0],["feedback","Feedback on my work",0],["replies","Replies and mentions",0],["deadlines","Deadline reminders",1],["announcements","New announcements",1],["anncomments","Comments on announcements I commented on",0],["profile","When my profile is approved",0]]).concat([["prod","Productions: tasks, reviews and being added to a department",0],["dues","Dues: receipts and reminders",1],["feedback","Feedback: answers to what you sent",0],["chat","Messages I missed in Crew chat",0]]);
   // grouped the way people look for things: who you are, how you sign in, what you hear about, chat privacy, then your data last
   box.innerHTML=`<div class="panel"><div class="tm-form st-form">
     <section class="wk-sec"><h2 class="wk-h">PROFILE</h2>
@@ -7584,8 +7584,8 @@ async function crewPush(on){
       const key=Uint8Array.from(atob(CREW.vapid.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
       const s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
       await crewCall("push-on",{subscription:JSON.stringify(s)});ST_PUSH.on=true;
-      // Everything shown as on is saved as on.
-      const all={};document.querySelectorAll("#st-emails [data-pk]").forEach(i=>all[i.dataset.pk]=ST_PUSH.k[i.dataset.pk]??true);await crewCall("prefs",{patch:JSON.stringify({push:all})})}
+      // Every kind is on unless the person has switched it off, whether or not Settings has been opened.
+      const all={};"challenges feedback replies deadlines announcements anncomments profile prod dues chat work questions mentions grad".split(" ").forEach(k=>all[k]=ST_PUSH.k[k]??(CREW.prefs.push||{})[k]??true);Object.assign(ST_PUSH.k,all);await crewCall("prefs",{patch:JSON.stringify({push:all})})}
   }catch(x){alert(/push service/i.test(x.message)?"This browser could not switch notifications on. In Brave, turn on \"Use Google services for push messaging\" in Privacy settings. Otherwise turn off any VPN, leave private browsing, or try Chrome or Edge. Emails still reach you.":x.message)}
   stAppDraw();stPushSync();
 }

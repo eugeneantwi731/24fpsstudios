@@ -900,7 +900,7 @@ document.addEventListener('DOMContentLoaded', function () {
     '.ch-pin[hidden]{display:none}.cx-pinno{flex:none;font-size:11px;font-weight:800;color:#8A6000}' +
     // Anything selected wears a tick.
     '.ch-m.picked::after,.ch-row.ch-picked::after,.calls-row.ch-picked::after,.cx-gal .picked::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px #fff;background:#E9295D url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M3.5 8.5l3 3 6-6.5%27/%3E%3C/svg%3E") center/14px no-repeat;pointer-events:none;z-index:2}' +
-    '.ch-m.picked::after{top:calc(50% - 11px);right:-28px}.ch-m.ch-mine.picked::after{right:auto;left:-28px}' +
+    '.ch-m.picked::after{top:calc(50% - 11px);right:-28px;pointer-events:auto;cursor:pointer}.ch-m.ch-mine.picked::after{right:auto;left:-28px}' +
     '.ch-row.ch-picked,.calls-row.ch-picked{position:relative}.ch-row.ch-picked::after,.calls-row.ch-picked::after{left:36px;bottom:6px}.cx-gal .picked::after{top:6px;right:6px}' +
     '.cx-mid2{flex:1;min-width:0}.cx-wave{display:flex;align-items:center;justify-content:space-between;height:26px;cursor:pointer}.cx-wave i{width:2.5px;height:6px;border-radius:2px;background:currentColor;opacity:.28}.cx-wave i.on{background:#D92C62;opacity:1}.cx-voice small{display:block;font-weight:800;font-size:11px;opacity:.7;margin-top:2px}' +
     '.cx-voice .cx-fast{flex:none;align-self:center;width:40px;height:28px;border-radius:999px;background:#1a1a1a;color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center}' +
