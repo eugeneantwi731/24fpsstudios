@@ -494,7 +494,7 @@ document.addEventListener('DOMContentLoaded', function () {
       cancelAnimationFrame(frame);
       items.forEach(function (it) { if (it.video && it.src) it.src.pause(); });
       ed.textContent = ''; cam.textContent = '';
-      var page = el('div', 'cm-epage'), screen = el('div', 'cm-screen'), lens = el('div', 'cm-lens');
+      var page = el('div', 'cm-page'), screen = el('div', 'cm-screen'), lens = el('div', 'cm-lens');
       var video = el('video'), said = el('p', 'cm-say', 'Opening the camera…');
       video.muted = true; video.autoplay = true; video.playsInline = true; video.hidden = true;
       // A wide webcam picture is shown whole; a phone's tall one fills the screen.
@@ -717,7 +717,7 @@ document.addEventListener('DOMContentLoaded', function () {
       playing = false; tool = ''; toolMark = null;
       if (window.requestIdleCallback) requestIdleCallback(emojiSet, { timeout: 3000 });
       var it = items[at];
-      var page = el('div', 'cm-epage'), media = el('div', 'cm-media'), up = el('div', 'cm-over up'), down = el('div', 'cm-over down');
+      var page = el('div', 'cm-page'), media = el('div', 'cm-media'), up = el('div', 'cm-over up'), down = el('div', 'cm-over down');
       var stage = el('div', 'cm-stage'), holder = el('div', 'cm-holder'), canvas = el('canvas'), ctx = canvas.getContext('2d');
       holder.append(canvas);
       stage.append(holder);
@@ -1398,7 +1398,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var conv = chat.cfg.convs.find(function (c) { return c.id === convId; }) || {};
       var other = conv.kind === 'dm' && (conv.members || []).find(function (k) { return k !== chat.cfg.me; });
       var to = conv.kind === 'dm' ? (chat.cfg.people.find(function (p) { return p.k === other; }) || {}).name : conv.name;
-      var foot = el('div', 'cm-emfoot'), go = button('cm-send', 'send', items.length > 1 ? 'Send all ' + items.length : 'Send', send);
+      var foot = el('div', 'cm-foot'), go = button('cm-send', 'send', items.length > 1 ? 'Send all ' + items.length : 'Send', send);
       if (items.length > 1) go.append(el('b', '', String(items.length)));
       var row = el('div', 'cm-row');
       row.append(el('span', 'cm-to', to || 'This chat'), go);

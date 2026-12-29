@@ -3373,8 +3373,8 @@ function ddMake(sel){
   const paint=()=>{const so=sel.options[sel.selectedIndex],ic=so.dataset.ic&&DD_ICONS&&DD_ICONS[so.dataset.ic];btn.innerHTML=`${ic?`<span class="dd-ic" data-p="${so.dataset.ic}">${ic}</span>`:""}<span>${so.text}</span>${CHEV}`;opts.forEach((o,i)=>{o.setAttribute("aria-selected",i===sel.selectedIndex);o.classList.toggle("hl",i===hl)})};
   const close=()=>{dd.classList.remove("open");btn.setAttribute("aria-expanded","false")};
   const open=()=>{document.querySelectorAll(".dd.open").forEach(x=>x!==dd&&x.classList.remove("open"));
-    const r=btn.getBoundingClientRect();dd.classList.toggle("up",innerHeight-r.bottom<220);
-    hl=sel.selectedIndex;paint();dd.classList.add("open");btn.setAttribute("aria-expanded","true")};
+    const r=btn.getBoundingClientRect();dd.classList.toggle("up",innerHeight-r.bottom<330&&r.top>innerHeight-r.bottom);
+    hl=sel.selectedIndex;paint();dd.classList.add("open");btn.setAttribute("aria-expanded","true");const on=opts[hl];if(on)list.scrollTop=on.offsetTop-list.clientHeight/2};
   const pick=i=>{if(i!==sel.selectedIndex){sel.selectedIndex=i;sel.dispatchEvent(new Event("change",{bubbles:true}))}paint();close();btn.focus()};
   btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();dd.classList.contains("open")?close():open()});
   opts.forEach((o,i)=>o.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();pick(i)}));
@@ -4268,6 +4268,8 @@ function chatMount(cfg){
     return `<button class="ad-back" data-back><svg class="i"><use href="#arrow"/></svg>All messages</button><div class="ch-hrow"><div><h2>${cfg.newLabel||"New message"}</h2></div>${cfg.canGroup?`<button type="button" class="tm-view" data-ch-gmode><svg class="i"><use href="#team"/></svg>New group</button>`:""}</div>
       <label class="box ch-q"><svg class="i"><use href="#search"/></svg><input data-ch-q value="${esc(q)}" placeholder="Search by name or username" aria-label="Search people"></label>
       <div class="ch-pick">${ppl.length?ppl.map(p=>`<button type="button" class="ap-row" data-ch-to="${esc(p.k)}">${p.pic}<span class="t"><b>${esc(p.name)}</b><small>${esc(p.sub||"")}</small></span></button>`).join(""):`<p class="empty">Nobody found.</p>`}</div>`}
+  // only a mouse and keyboard get a search box focused for them
+  const typing=()=>matchMedia("(pointer:fine)").matches;
   function draw(focus){keep();keepKit();
     C.forEach(x=>x.msgs.slice().forEach(m=>{if(m.poll&&!m.poll.closed&&m.poll.closes&&now()>m.poll.closes)closePoll(x,m)}));
     C.forEach(x=>{if(x._arch&&(x.all||x.msgs.some(m=>m.ts>x._arch)))x._arch=0});
@@ -4281,11 +4283,15 @@ function chatMount(cfg){
     if(!mode&&!rows.some(c=>c.id===sel))sel=rows[0]?rows[0].id:null;
     L.innerHTML=rows.length?rows.map(c=>{const l=last(c),u=unread(c),at=c.kind==="group"&&c.msgs.some(m=>isUnr(m)&&mentions(m,ME_K));return `<button class="ap-row ch-row${(u||c._unr)&&!muted(c)?" unread":""}" data-ch="${c.id}" aria-current="${!mode&&c.id===sel}">${pic(c)}<span class="t"><b>${esc(title(c))}${c._pin?`<svg class="i ch-pinned" aria-label="Pinned"><use href="#tack"/></svg>`:""}${l?`<time>${fmt(l.ts)}</time>`:""}</b><small>${c.typing?`<em>${esc(first(c.typing))} is typing…</em>`:written("c"+c.id)&&!(c.id===sel&&chatting())?`<em class="ch-draft">Draft:</em> ${esc(plain(draft["c"+c.id]))}`:l?(l.gone?"Message deleted":`${l.from===ME_K?tick(c,l):c.kind==="group"?esc(first(l.from))+": ":""}${chatQuote({...l,img:(l.img||[]).map(()=>({}))},txt(l.text),callOf(l)&&{title:callOf(l).title+" · "+callOf(l).sub})}`):"No messages yet"}</small></span>${muted(c)||u||c._unr?`<span class="ch-tags">${muted(c)?`<svg class="i ch-mut" aria-label="Muted"><use href="#bell-off"/></svg>`:""}${u&&at?`<span class="n at" aria-label="You were mentioned">@</span>`:""}${u||c._unr?`<span class="n${muted(c)?" mut":""}"${u?"":` aria-label="Marked as unread"`}>${u||"&nbsp;"}</span>`:""}</span>`:""}</button>`}).join(""):`<p class="empty">No messages yet.</p>`;
     const c=C.find(x=>x.id===sel);
-    if(mode){D.innerHTML=newView();if(focus){const i=D.querySelector("[data-ch-q]");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}
+    if(mode){const html=newView();
+      // a message arriving must not rebuild the list under the finger
+      if(D._new!==html||D.firstElementChild!==D._first){const was=D.querySelector(".ch-pick"),top=was&&D._q===q&&D._mode===mode?was.scrollTop:0,a=D.contains(document.activeElement)?document.activeElement:null,back=a&&(a.id==="ch-gn"?"#ch-gn":a.matches("[data-ch-q]")?"[data-ch-q]":"");
+        D.innerHTML=html;D._new=html;D._first=D.firstElementChild;D._q=q;D._mode=mode;const list=D.querySelector(".ch-pick");if(list)list.scrollTop=top;
+        const i=D.querySelector(back||"[data-ch-q]");if(i&&(focus||back)){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}
     else if(c){const vis=!root.hidden&&(innerWidth>900||wrap.classList.contains("show-detail"));
       if(vis){c._unr=false;if(c._newAt==null){const f=c.msgs.find(isUnr);c._newAt=f?f.id:0}c.msgs.forEach(m=>{m.read=m.read||[];if(m.from!==ME_K&&!m.read.includes(ME_K))m.read.push(ME_K)})}
-      const st=D.querySelector("[data-ch-msgs]"),keepY=st&&D.dataset.c==String(c.id)&&focus==="keep"?st.scrollTop:null;
-      D.innerHTML=thread(c);D.dataset.c=c.id;const ms=D.querySelector("[data-ch-msgs]");
+      const st=D.querySelector("[data-ch-msgs]"),keepY=st&&D.dataset.c==String(c.id)&&focus==="keep"?st.scrollTop:null,addY=D.dataset.c==String(c.id)?D.querySelector(".ch-add .ch-pick")?.scrollTop:0;
+      D.innerHTML=thread(c);D.dataset.c=c.id;D._new=null;const adds=D.querySelector(".ch-add .ch-pick");if(adds&&addY)adds.scrollTop=addY;const ms=D.querySelector("[data-ch-msgs]");
       // where a chat opens: at the New line if something came in, else where you stopped reading last time, else at the latest message
       const at=c._at&&ms?ms.querySelector("#chm-"+c._at.id):null;
       if(ms){if(keepY!=null)ms.scrollTop=keepY;else{const nw=ms.querySelector(".ch-new");if(nw&&focus!=="end")ms.scrollTop=nw.offsetTop-ms.offsetTop-20;else if(at&&focus!=="end"&&!c._q)ms.scrollTop+=at.getBoundingClientRect().top-ms.getBoundingClientRect().top-c._at.off;else ms.scrollTop=ms.scrollHeight}
@@ -4363,14 +4369,23 @@ function chatMount(cfg){
       if(/^image\//.test(f.type)&&!o.bad){n++;const r=new FileReader();r.onload=()=>{o.src=r.result;if(!--n)draw("keep")};r.readAsDataURL(f)}p.push(o)});if(!n)draw("keep")}
   const flash=id=>{const el=root.querySelector("#chm-"+id);if(!el)return;el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600)};
   // @mentions in groups
+  function mentList(c,qq){
+    const ppl=mem(c).filter(p=>p.k!==ME_K&&(!qq||p.name.toLowerCase().split(" ").some(w=>w.startsWith(qq))||(p.u||"").startsWith(qq)));
+    // whole groups: only the people who run the chat (and coordinators) can call everyone at once, so it is not used to spam
+    const inChat=new Set(mem(c).map(p=>p.k));
+    const grp=isMgr(c)?[{id:"everyone",label:"everyone",n:mem(c).length-1}].concat(MG().map(g=>({id:g.id,label:g.label,n:g.keys.filter(k=>inChat.has(k)&&k!==ME_K).length})).filter(g=>g.n>0)).filter(g=>!qq||g.label.toLowerCase().replace(/\s+/g,"").startsWith(qq)||g.label.toLowerCase().split(" ").some(w=>w.startsWith(qq))):[];
+    return{ppl,grp}}
+  // picked from the Members list: each goes into the message as a mention
+  function mentAdd(k,keys){const ed=root.querySelector(`[data-ch-ed="${k}"]`);if(!ed)return;
+    keys.forEach(key=>{const g=key.startsWith("g:"),name=g?(key==="g:everyone"?"everyone":((MG().find(x=>"g:"+x.id===key)||{}).label||"group")):P(key).name;
+      const sp=document.createElement("span");sp.className="cw-at";sp.dataset.at=key;sp.contentEditable="false";sp.textContent="@"+name;
+      if(ed.textContent&&!/\s$/.test(ed.textContent))ed.append(" ");ed.append(sp,"\u00a0")});
+    ed.dispatchEvent(new Event("input",{bubbles:true}))}
   function mentShow(ed){const box=ed.closest(".ch-comp").querySelector(".ch-ment"),c=cur();if(!c||c.kind!=="group"){box.hidden=true;return}
     const s=getSelection();if(!s.rangeCount||!s.isCollapsed){box.hidden=true;return}const n=s.anchorNode;if(!n||n.nodeType!==3||!ed.contains(n)){box.hidden=true;return}
     const before=n.textContent.slice(0,s.anchorOffset),m=before.match(/(^|[\s\u200b])@([\w.]*)$/);if(!m){box.hidden=true;mentAt=null;return}
     mentAt={n,start:s.anchorOffset-m[2].length-1,end:s.anchorOffset};const qq=m[2].toLowerCase();
-    const ppl=mem(c).filter(p=>p.k!==ME_K&&(!qq||p.name.toLowerCase().split(" ").some(w=>w.startsWith(qq))||(p.u||"").startsWith(qq)));
-    // whole groups: only the people who run the chat (and coordinators) can call everyone at once, so it is not used to spam
-    const inChat=new Set(mem(c).map(p=>p.k));
-    const grp=isMgr(c)?[{id:"everyone",label:"everyone",n:mem(c).length-1}].concat(MG().map(g=>({id:g.id,label:g.label,n:g.keys.filter(k=>inChat.has(k)&&k!==ME_K).length})).filter(g=>g.n>0)).filter(g=>!qq||g.label.toLowerCase().replace(/\s+/g,"").startsWith(qq)||g.label.toLowerCase().split(" ").some(w=>w.startsWith(qq))).slice(0,4):[];
+    const {ppl,grp:all}=mentList(c,qq),grp=all.slice(0,4);
     box.innerHTML=`<p class="ch-menth">Members</p>`+grp.map((g,i)=>`<button type="button" class="cw-mi${i?"":" hl"}" data-ch-ment="g:${esc(g.id)}" role="option"><span class="ini c-purple"><svg class="i"><use href="#team"/></svg></span><b>@${esc(g.label)}</b><small>${g.n} ${g.n===1?"person":"people"} here</small></button>`).join("")
       +ppl.map((p,i)=>`<button type="button" class="cw-mi${i||grp.length?"":" hl"}" data-ch-ment="${esc(p.k)}" role="option">${p.pic}<b>${esc(p.name)}</b></button>`).join("");box.hidden=!ppl.length&&!grp.length}
   function mentPick(k){if(!mentAt)return;const p=k.startsWith("g:")?{name:k==="g:everyone"?"everyone":((MG().find(g=>"g:"+g.id===k)||{}).label||"group")}:P(k),{n,start,end}=mentAt,r=document.createRange();r.setStart(n,start);r.setEnd(n,end);r.deleteContents();
@@ -4378,7 +4393,7 @@ function chatMount(cfg){
     const sp2=document.createTextNode("\u00a0");sp.after(sp2);const s=getSelection(),r2=document.createRange();r2.setStartAfter(sp2);r2.collapse(true);s.removeAllRanges();s.addRange(r2);
     root.querySelectorAll(".ch-ment").forEach(b=>b.hidden=true);mentAt=null}
   root.addEventListener("click",e=>{const on=s=>e.target.closest(s),c=cur();
-    if(on("[data-ch-new]")){mode="dm";q="";err="";wrap.classList.add("show-detail");draw(true);return}
+    if(on("[data-ch-new]")){mode="dm";q="";err="";wrap.classList.add("show-detail");draw(typing());return}
     const tb=on("[data-ch-tabs] .ap-tab");if(tb){tab=tb.dataset.k;mode=null;sel=null;wrap.classList.remove("show-detail");draw();return}
     const it=on("[data-ch-item]");if(it){const [k,...id]=it.dataset.chItem.split(":");if(cfg.openItem)cfg.openItem(k,id.join(":"));return}
     const pc=on("[data-ch-card]");if(pc){cardOpen(pc.dataset.chCard,pc);return}
@@ -4398,7 +4413,7 @@ function chatMount(cfg){
       if(on("[data-ch-ropen]")){r.state="open";draw();return}
       return}
     const to=on("[data-ch-to]");if(to){openDm(to.dataset.chTo);return}
-    if(on("[data-ch-gmode]")){mode="group";q="";pick=new Set();gname="";err="";draw(true);return}
+    if(on("[data-ch-gmode]")){mode="group";q="";pick=new Set();gname="";err="";draw(typing());return}
     const pk=on("[data-ch-pick]");if(pk){const k=pk.dataset.chPick;pick.has(k)?pick.delete(k):pick.add(k);gname=root.querySelector("#ch-gn")?.value||gname;draw();return}
     if(on("[data-ch-cancel]")){mode="dm";err="";draw();return}
     if(on("[data-ch-make]")){gname=(root.querySelector("#ch-gn")?.value||"").trim();if(!gname){err="Give the group a name.";draw();return}if(!pick.size){err="Pick at least one person.";draw();return}
@@ -4422,7 +4437,7 @@ function chatMount(cfg){
     if(on("[data-ch-blockno]")){askBlock=false;draw("keep");return}
     if(on("[data-ch-block]")){const k=other(c);askBlock=false;blocked.has(k)?blocked.delete(k):blocked.add(k);toast=blocked.has(k)?"":`You unblocked ${P(k).name}.`;draw("keep");return}
     if(on("[data-ch-rename]")){const v=(root.querySelector("[data-ch-name]")?.value||"").trim();if(v){c.name=v;toast="Group renamed."}draw("keep");return}
-    if(on("[data-ch-addopen]")){addOpen=true;addQ="";draw("addq");return}
+    if(on("[data-ch-addopen]")){addOpen=true;addQ="";draw(typing()?"addq":"keep");return}
     const ap=on("[data-ch-addp]");if(ap){c.members.push(ap.dataset.chAddp);draw("addq");return}
     const rm=on("[data-ch-rm]");if(rm){askRm=rm.dataset.chRm;addOpen=false;draw("keep");return}
     const rg=on("[data-ch-rmgo]");if(rg){const k=rg.dataset.chRmgo;askRm=null;if(!immune(k))c.members=c.members.filter(x=>x!==k);draw("keep");return}
@@ -4482,7 +4497,8 @@ function chatMount(cfg){
       if(evIn(E,k))E.came=E.came.filter(x=>x.k!==k);else E.came.push({k,ts:now(),by:ME_K});draw("keep");if(cfg.onChange)cfg.onChange();return}
     const gv=on("[data-ch-go]");if(gv&&c){const [mid,a]=gv.dataset.chGo.split(":"),m=c.msgs.find(x=>x.id===+mid);if(!m)return;const E=m.event,y=a==="y",L1=y?E.going:E.no,L2=y?E.no:E.going;
       if(L1.includes(ME_K))L1.splice(L1.indexOf(ME_K),1);else{L1.push(ME_K);if(L2.includes(ME_K))L2.splice(L2.indexOf(ME_K),1)}draw("keep");if(cfg.onChange)cfg.onChange();return}
-    if(on("[data-ch-at]")){const ed=root.querySelector("[data-ch-ed]");ed.focus();document.execCommand("insertText",false,(ed.textContent&&!/\s$/.test(ed.textContent)?" ":"")+"@");mentShow(ed);return}
+    if(on("[data-ch-at]")){const at=on("[data-ch-at]"),k=at.closest(".ch-comp").dataset.chComp,{ppl,grp}=mentList(c,"");
+      at.dispatchEvent(new CustomEvent("ch-members",{bubbles:true,detail:{id:k,add:keys=>mentAdd(k,keys),items:grp.map(g=>({k:"g:"+g.id,name:"@"+g.label,sub:`${g.n} ${g.n===1?"person":"people"} here`,pic:`<span class="ini c-purple"><svg class="i"><use href="#team"/></svg></span>`})).concat(ppl.map(p=>({k:p.k,name:p.name,sub:p.sub||"",pic:p.pic})))}}));return}
     const f=on("[data-ch-fmt]");if(f){const comp=f.closest(".ch-comp"),ed=comp.querySelector("[data-ch-ed]");
       if(f.dataset.chFmt==="link"){const s=getSelection();range=s.rangeCount&&ed.contains(s.anchorNode)?s.getRangeAt(0).cloneRange():null;const lb=comp.querySelector(".cw-lbar");lb.hidden=false;lb.querySelector("input").focus();return}
       ed.focus();document.execCommand(f.dataset.chFmt);return}
@@ -5393,7 +5409,7 @@ function pjDraw(){const L=document.getElementById("pj-list"),Dt=document.getElem
     if(on("[data-pj-setlead]")){const s=Dt.querySelector("[data-pj-newlead]");const k=s&&s.value;if(!k){s&&s.closest(".dd")?.querySelector(".dd-btn")?.focus();return}
       d.members=d.members.filter(x=>x!==k);d.lead=k;d.added[k]=Date.now();pjLeadPick="";pjSync(p);pjDraw();return}
     // people: leads and coordinators add and remove; a coordinator can only be removed by a coordinator
-    if(on("[data-pj-addopen]")){pjAdd=true;pjAddQ="";pjDraw();Dt.querySelector("[data-pj-addq]").focus();return}
+    if(on("[data-pj-addopen]")){pjAdd=true;pjAddQ="";pjDraw();if(matchMedia("(pointer:fine)").matches)Dt.querySelector("[data-pj-addq]").focus();return}
     if(on("[data-pj-addx]")){pjAdd=false;pjDraw();return}
     const ap=on("[data-pj-addp]");if(ap&&pjCanRun(d)){const k=ap.dataset.pjAddp;d.members.push(k);d.added[k]=Date.now();pjSync(p);pjDraw();const q=Dt.querySelector("[data-pj-addq]");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return}
     const mr=on("[data-pj-mrm]");if(mr&&pjCanRun(d)){pjAsk="m:"+mr.dataset.pjMrm;pjAdd=false;pjDraw();return}

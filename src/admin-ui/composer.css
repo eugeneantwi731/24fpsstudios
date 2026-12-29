@@ -236,3 +236,26 @@ input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{transit
   .login .l-btn{height:44px;margin-top:12px}.login .l-or{margin:10px 0 8px}.login .l-google{height:44px}
 }
 @media (max-height:720px){.login .l-art .l-line,.login .l-doodle{display:none}.login .l-art h1{font-size:21px}.login .l-art .l-logo-img{width:46px;height:46px}.login .l-art .logo-stk{max-width:70px}}
+
+/* Members, picked from the add menu. */
+.ch-comp .ch-people{display:flex;flex-direction:column;overflow:hidden;background:#fff}
+.ch-comp .ch-phead{display:flex;flex:none;gap:8px;padding:10px 12px}
+.ch-comp .ch-phead input{flex:1;min-width:0;height:40px;padding:0 14px;border:0;border-radius:99px;background:#F4F2F6;font:600 16px Raleway,sans-serif;color:#1A1A1A;-webkit-appearance:none;appearance:none}
+.ch-comp .ch-phead .btn2{flex:none;height:40px}
+.ch-comp .ch-phead .btn2:disabled{opacity:.45;cursor:default}
+.ch-comp .ch-plist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 8px}
+.ch-comp .ch-prow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 6px;border:0;border-radius:12px;background:none;text-align:left;font:inherit;color:#1A1A1A;cursor:pointer}
+.ch-comp .ch-prow[hidden]{display:none}
+.ch-comp .ch-prow[aria-pressed="true"]{background:#FFF1F5}
+.ch-comp .ch-prow .ini{flex:none;width:38px;height:38px;border-radius:50%}
+.ch-comp .ch-pt{display:grid;flex:1;min-width:0}
+.ch-comp .ch-pt b{font-size:14.5px}
+.ch-comp .ch-pt small{font-size:12px;font-weight:600;color:var(--muted)}
+.ch-comp .ch-ptick{flex:none;width:22px;height:22px;box-sizing:border-box;border:2px solid #C9C5CF;border-radius:50%}
+.ch-comp [aria-pressed="true"]>.ch-ptick{border-color:#E9295D;background:#E9295D url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat}
+/* While searching, the keyboard is up too, so the list takes less. */
+.ch-comp .ch-people.ch-under:focus-within{height:230px}
+/* Lists scroll inside themselves and never drag the page along. */
+.ch-pick{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ch-pick>.ap-row{flex:none}
+.dd-list{max-height:min(320px,42vh);overflow-y:auto;overscroll-behavior:contain}

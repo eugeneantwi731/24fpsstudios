@@ -14,6 +14,59 @@
     if (document.activeElement === ed) ed.blur();
   }
 
+  // Members, chosen from the add menu: tick who to mention and they go into the message together.
+  function people(detail) {
+    var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    var panel = el('div', 'ch-people ch-under'), head = el('div', 'ch-phead'), find = el('input'), done = el('button', 'btn2 pink', 'Add'), list = el('div', 'ch-plist');
+    var chosen = [];
+    find.type = 'search';
+    find.name = 'search';
+    find.placeholder = 'Search members';
+    find.setAttribute('aria-label', 'Search members');
+    done.type = 'button';
+    done.disabled = true;
+    head.append(find, done);
+    var rows = detail.items.map(function (item) {
+      var row = el('button', 'ch-prow'), words = el('span', 'ch-pt');
+      row.type = 'button';
+      row.setAttribute('aria-pressed', 'false');
+      row.innerHTML = item.pic;
+      words.append(el('b', '', item.name), el('small', '', item.sub));
+      row.append(words, el('i', 'ch-ptick'));
+      row.addEventListener('click', function () {
+        var at = chosen.indexOf(item.k);
+        if (at < 0) chosen.push(item.k); else chosen.splice(at, 1);
+        row.setAttribute('aria-pressed', String(at < 0));
+        done.disabled = !chosen.length;
+        done.textContent = chosen.length ? 'Add ' + chosen.length : 'Add';
+      });
+      list.append(row);
+      return { row: row, words: (item.name + ' ' + item.sub).toLowerCase() };
+    });
+    var none = el('p', 'empty', 'Nobody found.');
+    none.hidden = !!rows.length;
+    list.append(none);
+    find.addEventListener('input', function () {
+      var want = find.value.trim().toLowerCase().replace(/^@/, '');
+      none.hidden = rows.reduce(function (n, r) { r.row.hidden = r.words.indexOf(want) < 0; return r.row.hidden ? n : n + 1; }, 0) > 0;
+    });
+    done.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var keys = chosen.slice();
+      show(null);
+      detail.add(keys);
+    });
+    panel.append(head, list);
+    return panel;
+  }
+  document.addEventListener('ch-members', function (e) {
+    var box = e.target.closest('.ch-comp[data-ch-comp]');
+    if (!box) return;
+    if (open && open.id === e.detail.id && open.kind === 'members') return show(null);
+    putAway(box);
+    show({ id: e.detail.id, kind: 'members', node: people(e.detail) });
+  });
+
   function paint() {
     var found = false;
     boxes().forEach(function (box) {
@@ -25,6 +78,9 @@
         tray.classList.toggle('ch-under', kind === 'add');
         if (kind === 'add' && box.lastElementChild !== tray) box.append(tray);
       }
+      var who = box.querySelector('.ch-people');
+      if (who && (kind !== 'members' || who !== open.node)) who.remove();
+      if (kind === 'members' && open.node.parentNode !== box) box.append(open.node);
       if (pick && kind !== 'emoji') pick.remove();
       if (!pick && kind === 'emoji' && window.chatPicker) {
         pick = window.chatPicker(box, Number(box.dataset.chComp.slice(1)));
@@ -73,11 +129,13 @@
       } else {
         var file = box.querySelector('[data-ch-file]');
         if (add.dataset.chAdd === 'photos') file.accept = 'image/*,video/*';
+        // With nothing asked for, a phone offers its camera and gallery instead of its files.
+        if (add.dataset.chAdd === 'doc') file.accept = 'application/*,text/*';
         file.click();
         file.removeAttribute('accept');
       }
     }
-    if (add || e.target.closest('.ch-tray [data-ch-at],.ch-tray [data-ch-kit]')) show(null);
+    if (add || e.target.closest('.ch-tray [data-ch-fmt],.ch-tray [data-ch-kit]')) show(null);
   });
 
   document.addEventListener('focusin', function (e) {
