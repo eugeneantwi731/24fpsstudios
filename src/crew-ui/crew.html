@@ -4858,7 +4858,8 @@ function mbDraw(){if(!coCan()){location.hash="#home";return}
   TL.hidden=mbSel!=null;
   {const xb=document.querySelector("[data-mb-export]");if(xb){xb.disabled=!rows.length}}
   L.innerHTML=rows.length?rows.map(m=>{const s=mbStats(m.id);const bits=[`${s.done+s.check+s.again} of ${s.got} sent in`,s.check?`<span style="color:#087073">${s.check} to check</span>`:"",s.missing?`<span class="late">${s.missing} missing</span>`:"",s.again?`<span style="color:#9A5B00">${s.again} to send again</span>`:"",s.risk?`<span class="late">At risk</span>`:""].filter(Boolean).join(" · ");
-    return `<button class="ap-row" data-mb="${m.id}" aria-current="${m.id===mbSel}">${tmPic(m,"ini")}<span class="t"><b>${esc(tmName(m))}</b><small>${s.got?bits:"No challenges yet"}</small></span></button>`}).join(""):`<p class="empty">${mbQ?"Nobody found.":"Nobody here yet."}</p>`;
+    const crew=m.joined&&!(m.crew&&m.crew.off)?"":`<span style="color:${mbCrew(m)[1]}">${esc(mbCrew(m)[0])}</span> · `;
+    return `<button class="ap-row" data-mb="${m.id}" aria-current="${m.id===mbSel}">${tmPic(m,"ini")}<span class="t"><b>${esc(tmName(m))}</b><small>${crew}${s.got?bits:"No challenges yet"}</small></span></button>`}).join(""):`<p class="empty">${mbQ?"Nobody found.":"Nobody here yet."}</p>`;
   if(mbTab==="risk"){const sel=(k,opts,v,lab)=>`<div class="mb-sort mb-rf"><span class="mb-sl">${lab}</span><select data-mb-rule="${k}" aria-label="${lab}">${opts.map(([o,t])=>`<option value="${o}"${o===v?" selected":""}>${t}</option>`).join("")}</select></div>`;
     L.insertAdjacentHTML("afterbegin",`<div class="mb-rule">${sel("row",[2,3,4,5].map(n=>[n,n+" in a row"]),CW_RULE.row,"Missed")}<span class="mb-or">or</span>${sel("pct",[[25,"a quarter"],[50,"half"],[75,"three quarters"]],CW_RULE.pct,"Sent less than")}</div>`);
     L.querySelectorAll("[data-mb-rule]").forEach(ddMake)}

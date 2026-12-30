@@ -56,6 +56,7 @@
     '.ov-chat .ch-m.gone .ch-b{background:#fff;box-shadow:inset 0 0 0 1.5px #EBA9A4}',
     '.ov-chat audio,.ov-chat video{display:block;max-width:100%;width:260px;margin:2px 0 6px}.ov-chat video{width:320px;border-radius:12px}',
     '.ov-only[hidden]{display:none}.ov-report{display:grid;gap:8px;margin:12px 0 0;padding:14px 16px;border-radius:14px;background:#FFF5F7;box-shadow:inset 3px 0 0 var(--pink)}.ov-report b{font-size:13.5px;font-weight:900}.ov-report p{font-size:14px;font-weight:600;overflow-wrap:anywhere}.ov-report-acts{display:flex;flex-wrap:wrap;gap:8px}.ov-report-acts .btn2{height:36px}.ov-chat .ch-m.hit .ch-b{box-shadow:0 0 0 2px var(--pink)}',
+    '#ov-wrap.ov-calls{grid-template-columns:minmax(0,1fr)}#ov-wrap.ov-calls #ov-read,.ov-only[hidden]{display:none}.ov-call{cursor:default}.ov-call .t small{white-space:normal}.ov-call .t b>span{white-space:normal}',
     '.ov-none{padding:14px;font-weight:700;color:#6B6773}',
     '@media (max-width:900px){.ov-chat .ch-m{max-width:100%}.ov-chat .ch-m .ov-more{opacity:1}section[data-view="overseer"]:has(.show-detail) .lhead{display:none}}',
   ].join('');
@@ -126,7 +127,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
 
   const TABS = { crew: 'Crew', admin: 'Admin' };
-  let deletedOnly = false, reports = [], report = null, wanted = null, arriving = false, convs = [], tab = 'crew', open = '', asked = 0, busy = false;
+  let deletedOnly = false, reports = [], calls = [], report = null, wanted = null, arriving = false, convs = [], tab = 'crew', open = '', asked = 0, busy = false;
   const key = (c) => c.room + c.id;
   const hasDeleted = (c) => c.tag === 'Deleted' || c.msgs.some((m) => m.state === 'deleted' || m.hiddenFor?.length);
   // What a message says, whatever it is made of, for previews, search and saved copies.
@@ -452,18 +453,47 @@
   };
   addEventListener('resize', fit);
 
+  // Who called who: one line each, newest first.
+  const length = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`);
+  const callsFound = () => {
+    const q = find.value.trim().toLowerCase();
+    return calls.filter((c) => !q || [c.from, c.group, ...c.to, ...c.answered].some((n) => n.toLowerCase().includes(q)));
+  };
+  const drawCalls = () => {
+    const shown = callsFound();
+    list.textContent = '';
+    read.textContent = '';
+    if (!shown.length) list.append(el('p', 'ov-none', find.value ? 'Nothing matches.' : 'No calls yet.'));
+    for (const c of shown) {
+      const row = el('div', 'ap-row ov-row ov-call'), text = el('span', 't'), top = el('b');
+      const who = c.group || c.to.join(', ') || 'a meeting';
+      const name = el('span', null, `${c.from} called ${who}`);
+      if (c.state !== 'answered') name.append(el('em', 'ov-tag', c.state === 'missed' ? 'Missed' : 'Declined'));
+      top.append(name, el('time', null, `${short(c.at)}, ${time(c.at)}`));
+      text.append(top, el('small', null, [
+        `${TABS[c.room]} ${c.video ? 'video' : 'voice'} call`,
+        c.state === 'answered' && length(c.seconds),
+        (c.group || c.to.length > 1) && c.answered.length && `Joined: ${c.answered.join(', ')}`,
+      ].filter(Boolean).join(' · ')));
+      row.append(face(c.from, c.photo), text);
+      list.append(row);
+    }
+  };
+
   const draw = () => {
     tabs.textContent = '';
-    for (const [k, name] of Object.entries({ ...TABS, reports: 'Reports' })) {
+    for (const [k, name] of Object.entries({ ...TABS, reports: 'Reports', calls: 'Calls' })) {
       const b = button('ap-tab', name + ' ', () => { tab = k; wrap.classList.remove('show-detail'); draw(); });
       b.dataset.ovTab = k;
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(k === tab));
-      b.append(el('b', null, k === 'reports' ? reports.filter((r) => r.state === 'open').length : convs.filter((c) => c.room === k && found(c)).length));
+      b.append(el('b', null, k === 'reports' ? reports.filter((r) => r.state === 'open').length : k === 'calls' ? callsFound().length : convs.filter((c) => c.room === k && found(c)).length));
       tabs.append(b);
     }
-    only.hidden = tab === 'reports';
+    wrap.classList.toggle('ov-calls', tab === 'calls');
+    only.hidden = tab === 'reports' || tab === 'calls';
     if (tab === 'reports') { drawReports(); return; }
+    if (tab === 'calls') { drawCalls(); fit(); return; }
     const shown = convs.filter((c) => c.room === tab && found(c));
     // On a wide screen the newest chat is already open beside the list.
     if (!shown.some((c) => key(c) === open)) open = shown[0] && innerWidth > 900 ? key(shown[0]) : '';
@@ -504,6 +534,7 @@
     if (mine !== asked) return;
     if (!data) { list.textContent = 'The chats did not load. Open this page again to retry.'; return; }
     convs = data.convs;
+    calls = data.calls || [];
     reports = data.reports || [];
     // A report pressed in the chat opens here, on its message.
     const asked4 = wanted && reports.find((r) => r.room === wanted.room && r.id === wanted.id);

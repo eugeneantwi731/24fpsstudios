@@ -4393,7 +4393,7 @@ wbOn("dragend",()=>{wbDrag=null;wbClear();WBH.querySelectorAll(".wb[draggable]")
 
 
 // text size (limited to WB_SIZES) and text colour (site colours only)
-const wbSel=el=>{const ed=el.querySelector("[data-wb-text]");ed.focus();if(wbRange){const s=getSelection();s.removeAllRanges();s.addRange(wbRange)}return ed};
+const wbSel=el=>{const ed=el.querySelector("[data-wb-text]");ed.focus();if(wbRange&&!ed.contains(getSelection().anchorNode)){const s=getSelection();s.removeAllRanges();s.addRange(wbRange)}return ed};
 wbOn("mousedown",e=>{if(e.target.closest("[data-wb-size],[data-wb-col],[data-wb-colbtn]"))e.preventDefault()});
 wbOn("click",e=>{const sz=e.target.closest("[data-wb-size]"),cb=e.target.closest("[data-wb-colbtn]"),col=e.target.closest("[data-wb-col]");if(!sz&&!cb&&!col)return;
   const el=e.target.closest(".wb");

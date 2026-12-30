@@ -14,7 +14,7 @@ describe('the scripts the admin page sends', () => {
     expect(() => parses(client)).not.toThrow();
   });
   it('has screen and cropper scripts that parse', () => {
-    for (const file of ['src/admin-ui/pages.js', 'src/admin-ui/crop.js']) expect(() => parses(read(file)), file).not.toThrow();
+    for (const file of ['src/admin-ui/pages.js', 'src/admin-ui/crop.js', 'src/admin-ui/format-tools.js']) expect(() => parses(read(file)), file).not.toThrow();
   });
   it('has design scripts that parse', () => {
     const page = read('src/admin-ui/admin.html');

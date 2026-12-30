@@ -7,6 +7,7 @@ import notice from '../../admin-ui/notice.js?raw';
 import extras from '../../admin-ui/chat-extras.js?raw';
 import camera from '../../admin-ui/chat-camera.js?raw';
 import more from '../../admin-ui/more.js?raw';
+import formatTools from '../../admin-ui/format-tools.js?raw';
 import calls from '../../admin-ui/calls.js?raw';
 import bounce from '../../admin-ui/bounce.js?raw';
 import password from '../../admin-ui/password.js?raw';
@@ -40,7 +41,7 @@ export const prerender = false;
 const shells: Record<string, string> = {};
 export const crewShell = (isIn: boolean) => shells[String(isIn)] ??= externalise(
   sendIcons(isIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page)
-    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${notifyAsk}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
+    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${formatTools}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${notifyAsk}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
 
 const KIND: Record<string, string> = { student: 'Student', alumni: 'Alumni', faculty: 'Faculty' };
 const COLOURS = ['pink', 'teal', 'yellow', 'purple'];

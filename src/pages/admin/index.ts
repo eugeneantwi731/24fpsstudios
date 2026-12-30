@@ -28,6 +28,7 @@ import watermark from '../../admin-ui/watermark.js?raw';
 import { stickerMaker } from '../../lib/sticker-maker';
 import { streamPage, withLoader } from '../../lib/stream-page';
 import more from '../../admin-ui/more.js?raw';
+import formatTools from '../../admin-ui/format-tools.js?raw';
 import { historyView } from '../../lib/admin/history-view';
 import { canManage, isAdmin } from '../../lib/admin/permissions';
 import { site as siteDetails } from '../../lib/public/site';
@@ -268,7 +269,7 @@ document.querySelector('.mm-head span').textContent=DATA.me.email;
 let shell = '';
 const codes: Record<string, string> = {};
 export function adminShell(main = false) {
-  shell ||= externalise(sendIcons(page).replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/admin/app/');
+  shell ||= externalise(sendIcons(page).replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${formatTools}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/admin/app/');
   return codes[String(main)] ??= keepFile('js', `${client}${updater}${cropper}${screens}${main ? overseer : ''}`);
 }
 

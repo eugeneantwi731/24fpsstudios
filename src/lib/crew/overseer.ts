@@ -141,6 +141,19 @@ export async function overseerReport(db: any, room: Room, op: { report: number; 
   return { ok: true };
 }
 
+/** Who called who, newest first. */
+export function overseerCalls(log: Row[], nameOf: (key: string) => string, room: string, photoOf: (key: string) => string = () => '') {
+  return log.map((c) => ({
+    room, id: String(c.id), at: c.at as number, video: !!c.video,
+    from: nameOf(c.by), photo: photoOf(c.by),
+    to: c.to === 'all' ? ['Everyone'] : ((c.to ?? []) as string[]).map(nameOf),
+    group: c.dm ? '' : String(c.title ?? ''),
+    answered: ((c.joined ?? []) as string[]).filter((k) => k !== c.by).map(nameOf),
+    seconds: Math.round((c.ms ?? 0) / 1000),
+    state: c.ms ? 'answered' : c.why === 'declined' ? 'declined' : 'missed',
+  })).sort((a, b) => b.at - a.at);
+}
+
 export interface Act { act: 'delete' | 'restore' | 'version'; conv: number; msg?: number; version?: number; person?: string }
 
 /** The Super admin deletes or puts back a chat, or a message for one person or for everyone. */
