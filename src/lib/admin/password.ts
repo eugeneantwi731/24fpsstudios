@@ -3,7 +3,7 @@ import { passwordChanged } from './link';
 import { voidTokens } from './tokens';
 
 export function passwordError(password: string, again: string): string | null {
-  if (password.length < 8) return 'Your password needs at least 8 characters.';
+  if (password.trim().length < 8) return 'Your password needs at least 8 characters.';
   if (password !== again) return 'The two passwords do not match.';
   return null;
 }

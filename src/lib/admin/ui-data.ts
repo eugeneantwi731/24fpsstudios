@@ -13,7 +13,7 @@ const text = (v: unknown) => String(v ?? '').replace(/</g, '‹').replace(/>/g, 
 const attr = (v: unknown) => text(v).replace(/"/g, '”');
 const web = (v: unknown) => (/^https?:\/\//i.test(String(v ?? '')) ? attr(v) : '');
 const short = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => [...w][0]).slice(0, 2).join('').toUpperCase();
 
 function profile(p: any, i: number) {
   const words = text(p.name).split(/\s+/).filter(Boolean);

@@ -1,0 +1,3 @@
+/* Arabic, Hebrew and the like read right to left: each line takes its direction from its own first letter.
+   Left to right text looks exactly as before. */
+p,li,h1,h2,h3,h4,b,small,blockquote,.ch-b,.ch-b span,input,textarea,[contenteditable]{unicode-bidi:plaintext}

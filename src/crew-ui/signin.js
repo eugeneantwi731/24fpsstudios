@@ -3,7 +3,7 @@
   const wf=document.getElementById("w-form"),uf=document.getElementById("u-form"),xc=document.getElementById("x-card"),pf=document.getElementById("p-form"),C={l:lf,r:rf,n:nc,w:wf,x:xc,p:pf,u:uf};
   const card=k=>{Object.entries(C).forEach(([q,el])=>el.hidden=q!==k);const f=C[k].querySelector("input:not([readonly]),button");f?.focus()};
   const err=(id,t)=>{const e=document.getElementById(id);e.textContent=t;e.classList.toggle("show",!!t)};
-  const PW=v=>v.length<8?"Use at least 8 characters.":"";
+  const PW=v=>v.trim().length<8?"Use at least 8 characters.":"";
   const val=id=>document.getElementById(id).value;
   const gone=(h,sub,back)=>{document.getElementById("x-h").textContent=h;document.getElementById("x-sub").textContent=sub;document.getElementById("x-back").textContent=back;card("x")};
   const press=(id,run)=>document.getElementById(id).addEventListener("click",async e=>{e.preventDefault();const b=e.currentTarget;b.disabled=true;try{await run()}finally{b.disabled=false}});

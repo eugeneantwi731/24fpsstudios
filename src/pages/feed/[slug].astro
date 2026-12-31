@@ -47,7 +47,7 @@ function formatDate(dateStr: string | null) {
   return new Date(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 function initialsFor(name: string | null) {
-  return (name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]?.toUpperCase()).slice(0, 2).join('');
+  return (name || '?').split(/\s+/).filter(Boolean).map((w) => [...w][0]?.toUpperCase()).slice(0, 2).join('');
 }
 
 const tags: string[] = Array.isArray(post.tags) ? post.tags : [];

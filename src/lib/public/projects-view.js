@@ -12,7 +12,7 @@ export const tIcon=t=>(TYPES[t]||["t-spark"])[0];
 export const tKind=t=>(TYPES[t]||["t-spark","screen"])[1];
 export const cover=p=>p.cover==="slides"&&p.slides&&p.slides.length?p.slides:[{src:p.still,cap:""}];
 export const people=p=>{const all=[];p.credits.forEach(([,n])=>n.split(",").forEach(x=>{x=x.trim();if(x&&!all.includes(x))all.push(x)}));return all};
-const ini=n=>n.split(" ").filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+const ini=n=>n.split(" ").filter(Boolean).map(w=>[...w][0]).slice(0,2).join("").toUpperCase();
 const av=(n,MEM)=>{const m=MEM[n];return m&&m.photo?`<span class="av av-${m.color}"><img src="${m.photo}" alt=""></span>`:`<span class="av av-${m?m.color:"purple"}">${ini(n)}</span>`};
 
 function embed(url){let m;

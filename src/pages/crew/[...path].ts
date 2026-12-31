@@ -15,6 +15,9 @@ import about from '../../admin-ui/about.js?raw';
 import { releaseScript } from '../../lib/version';
 import empty from '../../admin-ui/empty.css?raw';
 import composer from '../../admin-ui/composer.css?raw';
+import direction from '../../styles/direction.css?raw';
+import weakNetwork from '../../admin-ui/weak-network.js?raw';
+import backCloses from '../../admin-ui/back-closes.js?raw';
 import typedFormat from '../../admin-ui/typed-format.js?raw';
 import chatPanel from '../../admin-ui/chat-panel.js?raw';
 import emojiSearch from '../../admin-ui/emoji-search.js?raw';
@@ -41,11 +44,11 @@ export const prerender = false;
 const shells: Record<string, string> = {};
 export const crewShell = (isIn: boolean) => shells[String(isIn)] ??= externalise(
   sendIcons(isIn ? page.replace('<div class="login" id="login">', '<div class="login" id="login" hidden>') : page)
-    .replace('</head>', () => `${SHARE}<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${formatTools}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${notifyAsk}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
+    .replace('</head>', () => `${SHARE}<style>${empty}${composer}${direction}</style><script>${weakNetwork}</script><script>${backCloses}</script><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${formatTools}</script><script>${extras}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${tour}</script><script>${notifyAsk}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/crew/app/');
 
 const KIND: Record<string, string> = { student: 'Student', alumni: 'Alumni', faculty: 'Faculty' };
 const COLOURS = ['pink', 'teal', 'yellow', 'purple'];
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase();
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => [...w][0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase();
 
 /** What a shared link to the Crew app shows. Added here because crew.html is rebuilt from the design. */
 const SHARE = '<meta property="og:site_name" content="24FPS"><meta property="og:title" content="24FPS Crew">'

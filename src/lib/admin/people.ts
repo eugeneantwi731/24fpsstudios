@@ -82,7 +82,7 @@ export async function addPerson(db: any, env: Env, actor: Actor, input: NewPerso
   const username = clean(input.username).toLowerCase();
   const email = clean(input.email).toLowerCase() || null;
   const first = String(input.firstPassword ?? '');
-  if (!email && first.length < 8) return invalid([['firstPassword', SHORT]]);
+  if (!email && first.trim().length < 8) return invalid([['firstPassword', SHORT]]);
   if (await taken(db, 'username', username)) return fail(409, 'That username is taken.', [['username', 'That username is taken.']]);
   if (email && (await taken(db, 'email', email))) return fail(409, 'That email is already in use.', [['email', 'That email is already in use.']]);
 
@@ -166,7 +166,7 @@ export async function resetPerson(db: any, env: Env, actor: Actor, id: string, f
     await must(db.from('admin_users').update({ password_hash: await hashPassword(crypto.randomUUID()), session_version }).eq('id', id));
     await voidTokens(db, id, 'reset');
   } else {
-    if (String(firstPassword ?? '').length < 8) return invalid([['firstPassword', SHORT]]);
+    if (String(firstPassword ?? '').trim().length < 8) return invalid([['firstPassword', SHORT]]);
     await must(db.from('admin_users').update({ password_hash: await hashPassword(firstPassword!), must_change_password: true, session_version }).eq('id', id));
     await voidTokens(db, id);
   }
@@ -224,7 +224,7 @@ export async function updateAccount(db: any, actor: Actor, input: AccountInput):
   const changing = Boolean(input.newPassword || input.again);
   if (changing) {
     if (!input.currentPassword || !(await verifyPassword(input.currentPassword, person.password_hash))) errors.push(['currentPassword', 'Enter your current password.']);
-    else if ((input.newPassword ?? '').length < 8) errors.push(['newPassword', SHORT]);
+    else if ((input.newPassword ?? '').trim().length < 8) errors.push(['newPassword', SHORT]);
     else if (input.newPassword !== input.again) errors.push(['again', 'The two passwords do not match.']);
   }
   if (errors.length) return invalid(errors);

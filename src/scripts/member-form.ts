@@ -514,7 +514,7 @@ import { gradProblem } from '../lib/public/grad';
   const initialsInput = document.getElementById('initials');
 
   function derivedInitials(name) {
-    return name.trim().split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).slice(0, 3).join('');
+    return name.trim().split(/\s+/).filter(Boolean).map(w => [...w][0].toUpperCase()).slice(0, 3).join('');
   }
   function nameToSlug(name) {
     return name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');

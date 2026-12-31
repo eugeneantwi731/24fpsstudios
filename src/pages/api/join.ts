@@ -7,6 +7,7 @@ import { rateLimit, clientIp, tooManyRequests } from '../../lib/rate-limit';
 import { siteDetails } from '../../lib/public/content';
 import { GRAD, gradProblem } from '../../lib/public/grad';
 import { joinClosed } from '../../lib/public/site';
+import { alreadyApplied } from '../../lib/public/applied';
 
 import { notifySoon } from '../../lib/admin/notify';
 
@@ -112,6 +113,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const runtimeEnv = (locals as any).runtime?.env;
     const supabase = getAdminSupabase(runtimeEnv);
+    if (await alreadyApplied(supabase, email)) return jsonError(409, 'We already have your application for this email. We will be in touch.');
 
     const { data, error } = await supabase
       .from('join_submissions')

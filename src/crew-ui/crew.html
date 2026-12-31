@@ -3416,7 +3416,7 @@ const COL={pink:"c-pink",teal:"c-teal",yellow:"c-yellow",purple:"c-purple"};
 const nmSplit=o=>{if(o&&o.other==null&&o.first){const w=o.first.trim().split(/\s+/),k=w.length>1&&/\.$/.test(w[0])?2:1;o.first=w.slice(0,k).join(" ");o.other=w.slice(k).join(" ")}return o};
 MEMBERS.forEach(nmSplit);
 const tmName=m=>[m.first,m.other,m.last].filter(Boolean).join(" ").trim();
-const iniOf=full=>{const w=full.trim().split(/\s+/).filter(Boolean);return w.length?(w[0][0]+(w.length>1?w[w.length-1][0]:"")).toUpperCase():""};
+const iniOf=full=>{const w=full.trim().split(/\s+/).filter(Boolean);return w.length?([...w[0]][0]+(w.length>1?[...w[w.length-1]][0]:"")).toUpperCase():""};
 const tmIni=m=>iniOf(tmName(m));
 function tmImgFail(img){const top=img.closest(".tm-top");img.remove();if(top)top.querySelector(".tm-phl")?.remove()}
 const tmPic=(m,cls="tm-photo",photo)=>{const p=photo===undefined?m.photo:photo;return `<span class="${cls} ${COL[m.color]||"c-pink"}">${esc(tmIni(m).toUpperCase())}${p?`<img src="${esc(p)}" alt="" onerror="tmImgFail(this)">`:""}</span>`};
@@ -3516,7 +3516,7 @@ const cwAuthor=()=>ME.mid!=null?{m:ME.mid}:{who:ME.name};
 let CW_DEL=CREW.CW_DEL;
 function trPut(kind,item,arr){const i=arr.indexOf(item);if(i>-1)arr.splice(i,1);CW_DEL.unshift({c:item,on:new Date().toISOString().slice(0,10)})}
 let wbPendSize=0;
-const trIni=n=>esc((n||"?").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase());
+const trIni=n=>esc((n||"?").split(" ").map(w=>[...w][0]).join("").slice(0,2).toUpperCase());
 // coordinators see classwork grouped by what needs doing; a challenge can sit in more than one group
 const CWT={check:"Ready to check",up:"Upcoming",past:"Past due",draft:"Drafts",all:"All"};
 const cwInTab=(c,k)=>k==="all"||(k==="check"?c.state!=="draft"&&cwCheck(c)>0:k==="draft"?c.state==="draft":k==="up"?c.state==="scheduled"||(c.state==="live"&&!cwPast(c)):k==="past"?c.state==="closed"||(c.state==="live"&&cwPast(c)):false);
@@ -4518,7 +4518,7 @@ function chatMount(cfg){
       ...(some.some(c=>c.all)?[]:[{label:stored?"Move out of the archive":"Archive",icon:use("inbox"),run:each(c=>{c._arch=stored?0:now();if(c._arch){c._pin=0;shut(c)}})}]))});
   // Lines held in the call log: take them off your own screens, or go to the chat.
   root.addEventListener("call-rows",e=>{const L=e.detail.ids.map(x=>x.split(":").map(Number)),of=id=>C.find(c=>c.id===id),use=id=>`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
-    if(L.length===1&&of(L[0][0]))e.detail.actions.push({label:"Open the chat",icon:use("chat"),run:()=>{sel=L[0][0];mode=null;tab="all";wrap.classList.add("show-detail");draw()}});
+    if(L.length===1&&of([...L[0]][0]))e.detail.actions.push({label:"Open the chat",icon:use("chat"),run:()=>{sel=[...L[0]][0];mode=null;tab="all";wrap.classList.add("show-detail");draw()}});
     e.detail.actions.push({label:"Delete from my call log",icon:use("trash"),run:()=>{L.forEach(([conv,id])=>{const c=of(conv);if(c)hideMsgs(c,[id])});draw();badge()}})});
   const msgAt=t=>{const b=t.closest&&t.closest(".ch-msgs .ch-m");return b&&b.id.startsWith("chm-")?{el:b,id:+b.id.slice(4)}:null};
   let hold=0,hx=0,hy=0;const drop=()=>clearTimeout(hold);
@@ -5098,7 +5098,7 @@ function stDraw(){const box=document.getElementById("st");setTimeout(stPushSync,
   $("st-pw-btn").addEventListener("click",()=>{pw.hidden=false;$("st-pw-btn").hidden=true;$("st-ok").hidden=true;$("st-cur").closest(".box").hidden=!ME.auth.pw;(ME.auth.pw?$("st-cur"):$("st-new")).focus()});
   $("st-cancel").addEventListener("click",()=>{pw.hidden=true;$("st-pw-btn").hidden=false;err("");pw.querySelectorAll("input").forEach(i=>i.value="")});
   $("st-save").addEventListener("click",()=>{const c=$("st-cur").value,n=$("st-new").value,a=$("st-again").value;
-    if(ME.auth.pw&&!c){err("Enter your current password.");return}if(n.length<8){err("The new password needs at least 8 characters.");return}if(n!==a){err("The two new passwords are not the same.");return}
+    if(ME.auth.pw&&!c){err("Enter your current password.");return}if(n.trim().length<8){err("The new password needs at least 8 characters.");return}if(n!==a){err("The two new passwords are not the same.");return}
     crewCall("password",{current:c,password:n}).then(()=>{const first=!ME.auth.pw;ME.auth.pw=true;$("st-pw-btn").textContent="Change password";$("st-ok").textContent=first?"Password set. You can sign in with Google or with your email and password.":"Password changed.";stG();
     err("");pw.querySelectorAll("input").forEach(i=>i.value="");pw.hidden=true;$("st-pw-btn").hidden=false;$("st-ok").hidden=false;crewCall("devices-out",{}).then(d=>{ST_SESS=d.sessions;sessDraw()})}).catch(x=>err(x.message))})}
 
@@ -5970,7 +5970,7 @@ const ACC={pink:{c:"#E9295D",soft:"#FFE1EA",ink:"#fff"},teal:{c:"#3FD3D5",soft:"
 const LINKS=[[/instagram\.com/,"Instagram"],[/behance\.net/,"Behance"],[/artstation\.com/,"ArtStation"],[/linkedin\.com/,"LinkedIn"],[/youtube\.com|youtu\.be/,"YouTube"],[/vimeo\.com/,"Vimeo"],[/tiktok\.com/,"TikTok"],[/x\.com|twitter\.com/,"X"],[/github\.com/,"GitHub"],[/dribbble\.com/,"Dribbble"]];
 const linkName=u=>{for(const [r,n] of LINKS)if(r.test(u))return n;return u.replace(/^https?:\/\//,"").replace(/^www\./,"").split("/")[0]};
 const pe=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const pfIni=n=>n.split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+const pfIni=n=>n.split(/\s+/).filter(Boolean).map(w=>[...w][0]).slice(0,2).join("").toUpperCase();
 const pfHref=u=>/^https?:\/\//.test(u)?u:"https://"+u;
 // the work shown: 24FPS projects they picked, then their own
 function pfWork(p){const W=[];(p.projects||[]).forEach(id=>{const w=PROJ.find(x=>x.id===id);if(w)W.push({title:w.title,kind:w.type,year:w.year,img:w.still,role:pfRoleIn(w,p.name),href:"https://24fpsstudios.com/projects/"+w.slug,from24:true})});
@@ -7057,7 +7057,7 @@ function ntfItems(){const L=[];
     CW.filter(mwGot).forEach(c=>{const st=mwState(c),s=mwSub(c);
       if(c.state==="live")L.push({k:"new:"+c.id,ic:star,t:`New challenge: <b>${esc(c.title)}</b>`,when:c.posted,go:"mw",id:c.id+":subs"});
       if(st==="todo"){const d=cwDueFor(c,ME.mid);if(d&&d-new Date()<2*864e5)L.push({k:"due:"+c.id,ic:`<span class="ini c-yellow"><svg class="i"><use href="#t-clock"/></svg></span>`,t:`<b>${esc(c.title)}</b> is due ${d-new Date()<864e5?"today":"tomorrow"}`,when:"",go:"mw",id:c.id+":subs"})}
-      if(s)s.fb.forEach((f,i)=>{if(f[3])return;L.push({k:`fb:${s.id}:${i}`,ic:`<span class="ini c-purple">${esc(f[0].split(" ").map(w=>w[0]).slice(0,2).join(""))}</span>`,t:st==="again"&&i===s.fb.length-1?`<b>${esc(f[0])}</b> asked you to send ${esc(c.title)} again`:`<b>${esc(f[0])}</b> left feedback on ${esc(c.title)}`,when:f[2],go:"mw",id:c.id+":subs"})});
+      if(s)s.fb.forEach((f,i)=>{if(f[3])return;L.push({k:`fb:${s.id}:${i}`,ic:`<span class="ini c-purple">${esc(f[0].split(" ").map(w=>[...w][0]).slice(0,2).join(""))}</span>`,t:st==="again"&&i===s.fb.length-1?`<b>${esc(f[0])}</b> asked you to send ${esc(c.title)} again`:`<b>${esc(f[0])}</b> left feedback on ${esc(c.title)}`,when:f[2],go:"mw",id:c.id+":subs"})});
       (c.disc||[]).forEach(d=>{(d.replies||[]).forEach(r=>{if(r.m===ME.mid)return;const w=cwWho1(r);
           if(d.m===ME.mid)L.push({k:"rep:"+r.id,ic:w.pic,t:`<b>${esc(w.name)}</b> replied to your question in ${esc(c.title)}`,when:r.when,go:"mwd",id:c.id+":"+d.id});
           else if((r.text||"").includes(`data-at="${ME.mid}"`))L.push({k:"at:"+r.id,ic:w.pic,t:`<b>${esc(w.name)}</b> mentioned you in ${esc(c.title)}`,when:r.when,go:"mwd",id:c.id+":"+d.id})});
@@ -7168,7 +7168,7 @@ function goSpot(k){// the spot is the control itself (the button or the box), so
   const wf=document.getElementById("w-form"),uf=document.getElementById("u-form"),xc=document.getElementById("x-card"),pf=document.getElementById("p-form"),C={l:lf,r:rf,n:nc,w:wf,x:xc,p:pf,u:uf};
   const card=k=>{Object.entries(C).forEach(([q,el])=>el.hidden=q!==k);const f=C[k].querySelector("input:not([readonly]),button");f?.focus()};
   const err=(id,t)=>{const e=document.getElementById(id);e.textContent=t;e.classList.toggle("show",!!t)};
-  const PW=v=>v.length<8?"Use at least 8 characters.":"";
+  const PW=v=>v.trim().length<8?"Use at least 8 characters.":"";
   const val=id=>document.getElementById(id).value;
   const gone=(h,sub,back)=>{document.getElementById("x-h").textContent=h;document.getElementById("x-sub").textContent=sub;document.getElementById("x-back").textContent=back;card("x")};
   const press=(id,run)=>document.getElementById(id).addEventListener("click",async e=>{e.preventDefault();const b=e.currentTarget;b.disabled=true;try{await run()}finally{b.disabled=false}});

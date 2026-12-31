@@ -20,6 +20,9 @@ import about from '../../admin-ui/about.js?raw';
 import { releaseScript } from '../../lib/version';
 import empty from '../../admin-ui/empty.css?raw';
 import composer from '../../admin-ui/composer.css?raw';
+import direction from '../../styles/direction.css?raw';
+import weakNetwork from '../../admin-ui/weak-network.js?raw';
+import backCloses from '../../admin-ui/back-closes.js?raw';
 import typedFormat from '../../admin-ui/typed-format.js?raw';
 import chatPanel from '../../admin-ui/chat-panel.js?raw';
 import emojiSearch from '../../admin-ui/emoji-search.js?raw';
@@ -257,7 +260,7 @@ document.addEventListener('visibilitychange',()=>{
 sessionStorage.setItem('fps-in','1');
 const hello=document.querySelector('.hello h1');
 if(hello)hello.firstChild.textContent=window.greeting()+', '+DATA.me.first;
-const initials=DATA.me.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const initials=DATA.me.name.split(' ').map(w=>[...w][0]).slice(0,2).join('').toUpperCase();
 document.querySelector('.me .av').textContent=initials;
 document.querySelector('.me b').textContent=DATA.me.name;
 document.querySelector('.me div span').textContent=DATA.me.role;
@@ -269,7 +272,7 @@ document.querySelector('.mm-head span').textContent=DATA.me.email;
 let shell = '';
 const codes: Record<string, string> = {};
 export function adminShell(main = false) {
-  shell ||= externalise(sendIcons(page).replace('</head>', () => `<style>${empty}${composer}</style><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${formatTools}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/admin/app/');
+  shell ||= externalise(sendIcons(page).replace('</head>', () => `<style>${empty}${composer}${direction}</style><script>${weakNetwork}</script><script>${backCloses}</script><script>${typedFormat}</script><script>${notice}</script><script>${more}</script><script>${formatTools}</script><script>${extras}</script><script>${stickerMaker}</script><script>${camera}</script><script>${emojiSearch}</script><script>${chatPanel}</script><script>${calls}</script><script>${watermark}</script><script>${keepPlace}</script><script>${bounce}</script><script>${password}</script><script>${releaseScript}</script><script>${about}</script></head>`), '/api/admin/app/');
   return codes[String(main)] ??= keepFile('js', `${client}${updater}${cropper}${screens}${main ? overseer : ''}`);
 }
 

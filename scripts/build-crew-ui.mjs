@@ -3,6 +3,7 @@ import { chatHeader } from './chat-header.mjs';
 // Turns the Crew design into the page the site serves: sample data out, real accounts in.
 // Run again whenever the design changes: node scripts/build-crew-ui.mjs "<path to 24fps-crew.html>"
 import { chatSwaps } from './chat-swaps.mjs';
+import { wholeLetters } from './whole-letters.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parse } from 'acorn';
 
@@ -192,5 +193,6 @@ page = cardTouches(page);
 // The studio's name is written in capitals wherever people read it; addresses and file names stay as they are.
 page = page.replace(/(?<![\w/.\-@#+=])24fps(?![\w/\-+=]|\.[a-z])/g, '24FPS')
   .replace(/("help","support","status"[^\]]*)"24FPS"/g, '$1"24fps"').replace(/(\["admin","crew",)"24FPS"/g, '$1"24fps"');
+page = wholeLetters(page);
 writeFileSync('src/crew-ui/crew.html', page);
 console.log('written', page.length);

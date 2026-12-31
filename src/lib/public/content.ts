@@ -166,7 +166,7 @@ export async function addMessage(db: any, input: { name?: string; email?: string
     const list: any[] = row?.data ?? [];
     const message = {
       id: list.reduce((max, m) => Math.max(max, m.id ?? 0), 0) + 1,
-      name, ini: name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), email, subject,
+      name, ini: name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join('').toUpperCase(), email, subject,
       at: now.toISOString(), when: 'Just now',
       date: now.toLocaleString('en-GB', { timeZone: 'Africa/Accra', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }),
       state: blocked ? 'spam' : 'new', read: false, handler: null, draft: null, body, replies: [], notes: [],

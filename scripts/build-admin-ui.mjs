@@ -1,4 +1,5 @@
 import { chatHeader } from './chat-header.mjs';
+import { wholeLetters } from './whole-letters.mjs';
 // Makes src/admin-ui/admin.html from the designer's prototype, unchanged except
 // where made-up data becomes real data and actions are saved.
 //   node scripts/build-admin-ui.mjs path/to/24fps-admin.html
@@ -462,5 +463,6 @@ s = s.replace(/(?<![\w/.\-@#+=])24fps(?![\w/\-+=]|\.[a-z])/g, '24FPS')
   .replace(/("help","support","status"[^\]]*)"24FPS"/g, '$1"24fps"').replace(/(\["admin","crew",)"24FPS"/g, '$1"24fps"');
 // The role is called Super admin, whatever a design upload says.
 s = s.replace(/[Mm]ain admin/g, 'Super admin');
+s = wholeLetters(s);
 fs.writeFileSync('src/admin-ui/admin.html', s);
 console.log('written', s.length);

@@ -31,7 +31,7 @@ const rest = posts.filter((p) => p.id !== top?.id);
 
 const categoryLabel = (c: string | null) => BLOG_CATEGORIES.find((x) => x.value === c)?.label?.toUpperCase() || (c || 'article').toUpperCase();
 const initialsFor = (name: string | null) =>
-  (name || '24').split(/\s+/).filter(Boolean).map((w) => w[0]?.toUpperCase()).slice(0, 2).join('');
+  (name || '24').split(/\s+/).filter(Boolean).map((w) => [...w][0]?.toUpperCase()).slice(0, 2).join('');
 const firstName = (name: string | null) => (name || '24FPS').split(/\s+/)[0];
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const monthOf = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Earlier');

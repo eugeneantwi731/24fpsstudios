@@ -14,7 +14,7 @@
   const me = DATA.account, people = DATA.people, s = DATA.site;
   const names = (n) => { const w = String(n).trim().split(/\s+/).filter(Boolean); return w.length > 1 ? [w.slice(0, -1).join(' '), w[w.length - 1]] : [w[0] ?? '', '']; };
   const full = (...parts) => parts.map((x) => x.trim()).filter(Boolean).join(' ');
-  const initials = (n) => String(n).split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const initials = (n) => String(n).split(/\s+/).map((w) => [...w][0]).slice(0, 2).join('').toUpperCase();
 
   // ── your account ──
   const av = root.querySelector('.photo .av');

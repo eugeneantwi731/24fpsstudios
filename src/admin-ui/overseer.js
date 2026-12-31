@@ -87,7 +87,7 @@
   const short = (t) => (t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
   const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
   const TONES = ['c-pink', 'c-teal', 'c-purple', 'c-yellow'];
-  const initials = (name) => el('span', 'ini ' + TONES[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 4], name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
+  const initials = (name) => el('span', 'ini ' + TONES[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 4], name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join('').toUpperCase());
   const face = (name, photo) => {
     if (!photo) return initials(name);
     const img = el('img', 'ini');

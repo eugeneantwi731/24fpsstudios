@@ -50,7 +50,7 @@ export function displayRole(role: string | null): string {
 }
 
 function initialsOf(name: string): string {
-  return name.split(/\s+/).filter(Boolean).map((w) => w[0]?.toUpperCase()).slice(0, 2).join('');
+  return name.split(/\s+/).filter(Boolean).map((w) => [...w][0]?.toUpperCase()).slice(0, 2).join('');
 }
 
 // Fisher-Yates shuffle: a fresh random order on every call

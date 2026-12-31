@@ -179,7 +179,7 @@ export async function acceptInvite(db: any, token: string, chosen: { username: s
   const others = (await listAccounts(db)).filter((a) => a.id !== account.id).map((a) => a.username);
   const bad = usernameError(username, others);
   if (bad) return fail(bad);
-  if (chosen.password.length < 8) return fail('Use at least 8 characters.');
+  if (chosen.password.trim().length < 8) return fail('Use at least 8 characters.');
   return { ok: true, account: await save(db, { ...account, username, passwordHash: await hashPassword(chosen.password), invite: null, joinedAt: now.toISOString() }) };
 }
 
@@ -238,7 +238,7 @@ export async function requestReset(db: any, email: string, now = new Date(), giv
 export async function useReset(db: any, token: string, password: string, now = new Date()): Promise<{ ok: true } | Fail> {
   const account = await openReset(db, token, now);
   if (!account) return fail('This link has run out.');
-  if (password.length < 8) return fail('Use at least 8 characters.');
+  if (password.trim().length < 8) return fail('Use at least 8 characters.');
   const passwordHash = await hashPassword(password);
   await save(db, { ...account, passwordHash, reset: null, sessionVersion: account.sessionVersion + 1 });
   await passwordChanged(db, 'crew', account.id, passwordHash);

@@ -1,6 +1,7 @@
 import { gradProblem } from '../lib/public/grad';
 import { nameParts } from './name-parts';
 import { formView } from './form-view';
+import { keepDraft } from './join-draft';
 nameParts();
   const TAG_COLORS = 4;
   let skills: string[] = [];
@@ -292,12 +293,13 @@ nameParts();
       form.style.display = 'none';
       document.getElementById('hero-inner')!.querySelector('.hero__logo')!.parentElement!.style.padding = '0';
       successState.style.display = 'block';
+      draft?.done();
       // "Fill this in" no longer applies once it has been sent.
       document.querySelector<HTMLElement>('.hero__sub')!.hidden = true;
       window.scrollTo({ top: 0, behavior: 'smooth' });
       requestAnimationFrame(() => requestAnimationFrame(() => successState.classList.add('is-visible')));
     } catch (err: any) {
-      formLevelError.textContent = err?.message || 'Something went wrong. Please try again.';
+      formLevelError.textContent = err instanceof TypeError ? 'No connection. Check your internet and try again.' : err?.message || 'Something went wrong. Please try again.';
       formLevelError.style.display = 'block';
       formLevelError.scrollIntoView({ behavior: 'smooth', block: 'center' });
       submitBtn.disabled = false;
@@ -306,4 +308,13 @@ nameParts();
   });
 
 // Last, once everything above is wired up.
-formView(fillSent);
+// What was typed comes back after a reload, except while the admin is looking at an application.
+  const draft = formView(fillSent) ? null : keepDraft({
+    fill: fillSent,
+    read: () => ({
+      full_name: v('full-name'), email: v('email'), phone: v('phone'), status_type: v('status'),
+      student_program: v('student-program'), student_year: v('student-year'), why_join: v('why-join'),
+      heard_about: v('heard-about'), experience: v('experience'), portfolio: v('portfolio'), skills,
+      consent: (document.getElementById('consent-checkbox') as HTMLInputElement).checked,
+    }),
+  });

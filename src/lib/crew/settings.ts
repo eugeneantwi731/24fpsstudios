@@ -34,7 +34,7 @@ export async function changePassword(db: any, id: string, current: string, next:
   const account = await getAccount(db, id);
   if (!account) return { ok: false, error: 'Sign in again.' };
   if (account.passwordHash && !(await verifyPassword(current, account.passwordHash))) return { ok: false, error: 'That is not your current password.' };
-  if (next.length < 8) return { ok: false, error: 'The new password needs at least 8 characters.' };
+  if (next.trim().length < 8) return { ok: false, error: 'The new password needs at least 8 characters.' };
   const passwordHash = await hashPassword(next);
   const saved = await updateAccount(db, id, { passwordHash, reset: null, sessionVersion: account.sessionVersion + 1 });
   await passwordChanged(db, 'crew', id, passwordHash);
