@@ -8,4 +8,5 @@ jobs:
   send:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS -m 60 -X POST -H 'Content-Type: application/json' https://24fpsstudios.com/api/notify
+      - run: |
+          curl -fsS -m 60 -X POST -H 'Content-Type: application/json' https://24fpsstudios.com/api/notify
